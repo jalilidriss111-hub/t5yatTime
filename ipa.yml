@@ -1,0 +1,20 @@
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          if [ -f T5yatTime-iOS.zip ]; then unzip -oq T5yatTime-iOS.zip; fi
+      - name: Build
+        run: bash T5yatTime-iOS/build.sh || bash build.sh
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: T5yatTime-IPA
+          path: |
+            **/T5yatTime-unsigned.ipa
