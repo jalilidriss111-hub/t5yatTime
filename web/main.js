@@ -278,7 +278,7 @@ function frame(now){requestAnimationFrame(frame);
  if(now-last<1000/save.set.fps-3)return;const dt=Math.min((now-last)/1000||.016,.05);last=now;time+=dt;
  blinkT+=dt;game.blink=(blinkT%.72)<.38;
  if(game.on&&!game.paused){const n=Math.max(1,Math.ceil(dt*120-.25));for(let i=0;i<n&&game.on;i++)sim(dt/n);}
- render(dt);
+ if(game.on||screen==='garage'||screen==='shop'||(W&&game.menu3d)){render(dt);const im=$('#poster');if(im)im.remove();}
  if(game.on){if(game.ind&&game.blink!==tickState)AU.tone(game.blink?900:650,.05,.03);tickState=game.blink;
   $('#indL').classList.toggle('blink',(game.ind===-1||game.ind===2)&&game.blink);$('#indR').classList.toggle('blink',(game.ind===1||game.ind===2)&&game.blink);$('#haz').classList.toggle('blink',game.ind===2&&game.blink);}
  const live=game.on&&!game.paused,c=live?P.car:null;
@@ -286,5 +286,5 @@ function frame(now){requestAnimationFrame(frame);
   skid:live?P.skid:0,speed:live?Math.abs(P.v):0,rain:save.race.weather===2&&live,horn:live&&inp.horn});
 }
 applySettings();markCam();
-addEventListener('load',()=>{if(!TRACKDATA[save.race.track])save.race.track='arc';setTimeout(()=>{buildWorld(save.race.track,Q());show('main');$('#load').hidden=true;requestAnimationFrame(frame);},60);});
+addEventListener('load',()=>{if(!TRACKDATA[save.race.track])save.race.track='arc';setTimeout(()=>{show('main');$('#load').hidden=true;requestAnimationFrame(frame);},60);});
 window.claude?.hot?.snapshot(()=>({screen}));

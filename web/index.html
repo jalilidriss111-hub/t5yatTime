@@ -5,7 +5,7 @@
 <meta name="claude:search" content="An Arabic 3D phone driving game with ten cars, traffic weaving on four roads built from map data, weather, day and night, a garage with tuning and a dyno.">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<canvas id="gl"></canvas><canvas id="h2d"></canvas>
+<canvas id="gl"></canvas><img id="poster" src="poster.jpg" alt="" fetchpriority="high"><canvas id="h2d"></canvas>
 <div id="load">تخياط تايم<small>جاري التحميل…</small></div>
 <div id="screen"></div>
 <div id="hud" hidden>
@@ -31,14 +31,14 @@
  <button class="c round" data-k="nitro" id="nitro">N₂O</button>
 </div>
 <div id="rotate"><div>📱↻</div>أدر الهاتف إلى الوضع الأفقي<button id="norot">المتابعة هكذا</button></div>
-<script src="models.js"></script><script src="models_lo.js"></script><script src="tracks.js"></script>
-<script src="data.js"></script><script src="physics.js"></script><script src="mapdata.js"></script>
-<script src="gfx.js"></script><script src="world.js"></script>
-<script src="cars3d.js"></script><script src="fx.js"></script><script src="traffic.js"></script><script src="store.js"></script><script src="ui.js"></script><script src="main.js"></script><script src="npc.js"></script><script src="events.js"></script>
-<script src="sounds.js"></script>
-<script src="highway.js"></script>
-<script src="avoid.js"></script>
-<script src="road8.js"></script>
-<script src="touch.js"></script>
-<script src="music.js"></script>
+<script defer src="loader.js"></script><script defer src="tracks.js"></script>
+<script defer src="data.js"></script><script defer src="physics.js"></script><script defer src="mapdata.js"></script>
+<script defer src="gfx.js"></script><script defer src="world.js"></script>
+<script defer src="cars3d.js"></script><script defer src="fx.js"></script><script defer src="traffic.js"></script><script defer src="store.js"></script><script defer src="ui.js"></script><script defer src="main.js"></script><script defer src="events.js"></script>
+<script defer src="highway.js"></script>
+<script defer src="avoid.js"></script>
+<script defer src="road8.js"></script>
+<script defer src="touch.js"></script>
+<script defer src="lazy.js"></script>
+<script defer src="music.js"></script>
 </body></html>

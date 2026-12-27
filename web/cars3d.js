@@ -68,6 +68,7 @@ function smoothNormals(mesh,b){const f=b.f,n=b.n,fn=[],map=new Map(),key=i=>Math
 function drawCar(P,id,pos,yaw,st,look,lo,depth){
  const u=P.u,base=chain(T(pos[0],pos[1],pos[2]),Ry(yaw),Rx(st.slope||0));
  if(lo){const m=lightMesh(id);if(!depth){gl.uniform3fv(u.paint,look.paint||[-1,0,0]);gl.uniform1f(u.tint,.45);}gl.uniformMatrix4fv(u.M,false,base);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);return;}
+ if(!lo&&!MODELS[id]){LD.car(id).catch(()=>{});return;}
  const c=prepCar(id,lo);
  const bodyM=chain(base,T(0,.55,0),Rz(st.roll||0),Rx(st.pitch||0),T(0,-.55,0));
  const draw=(m,M)=>{if(!m)return;gl.uniformMatrix4fv(u.M,false,M);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};

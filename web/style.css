@@ -85,3 +85,6 @@ input[type=range]{width:calc(var(--u)*45);accent-color:var(--o);touch-action:pan
 @media (orientation:portrait){#rotate:not(.off){display:flex}}
 
 .win{max-height:96vh;display:flex;flex-direction:column}.win .body{overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+
+#poster{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#load i{display:block;width:60vw;max-width:320px;height:6px;margin-top:14px;background:#ffffff22;border-radius:3px;overflow:hidden}#load b{display:block;height:100%;background:#f5a12a}
