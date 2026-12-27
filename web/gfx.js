@@ -7,7 +7,7 @@ const QUALITY=[
  {name:'Low',scale:.6,dist:260,shadow:0,bloom:0,msaa:0,rain:250,traffic:7,mirror:1,detail:0},
  {name:'Medium',scale:.85,dist:420,shadow:0,bloom:0,msaa:2,rain:600,traffic:10,mirror:1,detail:1},
  {name:'High',scale:1,dist:480,shadow:1024,bloom:1,msaa:2,rain:1100,traffic:13,mirror:1,detail:2},
- {name:'Ultra',scale:1.35,dist:1100,shadow:1024,bloom:1,msaa:2,rain:2000,traffic:17,mirror:1,detail:3}];
+ {name:'Ultra',scale:1.35,dist:620,shadow:1024,bloom:1,msaa:2,rain:1300,traffic:15,mirror:1,detail:2}];
 function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(h);
  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h);}
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));

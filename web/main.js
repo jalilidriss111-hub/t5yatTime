@@ -101,7 +101,7 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
  const hx=Math.sin(camYaw),hz=Math.cos(camYaw),behind=(x,z)=>game.on?-((x-P.st.x)*hx+(z-P.st.z)*hz):-1e9;
  if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
- if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>130)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
+ if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
   drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},true,depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
@@ -135,7 +135,8 @@ function effects(cam,E,q,h,dt){
 let hudN=0,hudDt=0;
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
- const w=Math.max(2,Math.round(cw*Math.min(2,dpr*q.scale)*save.set.res)),h=Math.max(2,Math.round(chh*Math.min(2,dpr*q.scale)*save.set.res));
+ // سقف أمان لعدد البكسلات حتى في الشاشات الكبيرة
+ const k=Math.min(2,dpr*q.scale,Math.sqrt(1.4e6/(cw*chh)))*save.set.res*(window.autoK||1),w=Math.max(2,Math.round(cw*k)),h=Math.max(2,Math.round(chh*k));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  ensureTargets(w,h,q);const asp=w/h,garage=screen==='garage'||screen==='shop';
  let E=envNow(),cam,pos,fwd;
@@ -172,7 +173,7 @@ function render(dt){
    gl.uniform3fv(m.hlPos,[s.x+g[0]*1.6,P.y+1,s.z+g[1]*1.6]);gl.uniform3fv(m.hlDir,vnorm([g[0],-.09+(P.slope||0),g[1]]));gl.uniform1f(m.hlRange,inp.high?120:55);}
   gl.uniform1f(m.hlPow,hp);
   if(garage){drawMesh(m,garageMesh());drawCar(main3,gCar,[0,.1,0],0,{},look(gCar),false,false);sky(cm);return;}
-  drawScene(m,cm.eye,cm.fwd,q,mirror?120:q.dist,false,player&&!mirror);
+  drawScene(m,cm.eye,cm.fwd,q,mirror?70:q.dist,false,player&&!mirror);
   if(!player)drawCar(main3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{lights:E.night>0},look(save.car),false,false);sky(cm);};
  rimColor=RIMS[carState(garage?gCar:save.car).rim]||RIMS[1];
  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -182,7 +183,7 @@ function render(dt){
   const ex=s.x-g[0]*.3-g[1]*o,ez=s.z-g[1]*.3+g[0]*o,py=P.y+(side?1.25:1.75);
   const m=camera([ex,py,ez],[ex-g[0]*20-g[1]*side*4,py-.95-(P.slope||0)*20,ez-g[1]*20+g[0]*side*4],side?.5:.42,mw/mh,500);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
   gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms);gl.viewport(mx,my,mw,mh);gl.enable(gl.SCISSOR_TEST);gl.scissor(mx,my,mw,mh);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);scene(m,true);
-  if(side)drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer},look(save.car),false,false);gl.disable(gl.SCISSOR_TEST);}
+  if(side){gl.useProgram(main3.p);drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer},look(save.car),false,false);}gl.disable(gl.SCISSOR_TEST);}
  postProcess(save.set.bloom?q:{...q,bloom:0});
  hudDt+=dt;if(++hudN%2||game.paused||!game.on){overlay(cam,E,q,hudDt,cw,chh,dpr);hudDt=0;}
 }
