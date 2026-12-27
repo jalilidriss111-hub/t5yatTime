@@ -3,6 +3,7 @@
 {const F=FRANKLIN,L=F.L,COP=3,X0=850;
  const cx=z=>{const f=(((z%L)+L)%L)/F.step,i=f|0,t=f-i;return X0+F.x[i]*(1-t)+F.x[Math.min(F.x.length-1,i+1)]*t;};
  const cy=()=>0;
+ TRACKDATA.highway={nx:0,nz:0,cell:16,k:'',path:Array.from({length:17},(_,i)=>[cx(i*L/16),i*L/16])};
  TRACKS.push({id:'highway',name:'الطريق السريع',diff:2,desc:'طريق سريع بلا نهاية',free:1,loop:1});
  function build(q){
   const info=TRACKS.find(t=>t.id==='highway'),P=[],Y=[],Tn=[],Nr=[],N=L*COP/4+1;

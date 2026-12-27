@@ -281,5 +281,5 @@ function frame(now){requestAnimationFrame(frame);
   skid:live?P.skid:0,speed:live?Math.abs(P.v):0,rain:save.race.weather===2&&live,horn:live&&inp.horn});
 }
 applySettings();markCam();
-setTimeout(()=>{buildWorld(save.race.track,Q());show('main');$('#load').hidden=true;requestAnimationFrame(frame);},60);
+addEventListener('load',()=>{if(!TRACKDATA[save.race.track])save.race.track='arc';setTimeout(()=>{buildWorld(save.race.track,Q());show('main');$('#load').hidden=true;requestAnimationFrame(frame);},60);});
 window.claude?.hot?.snapshot(()=>({screen}));
