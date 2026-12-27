@@ -51,7 +51,8 @@ function prepCar(id,lo){
  const plate=(y,front,col)=>{const r=patch(0,y,.47,.115,front,col,0,.024,14);if(r.mesh)L.lens.push(r.mesh);};
  plate(g.pf,true,[.92,.93,.9]);plate(g.pr,false,[.95,.75,.08]);
  const bm=body.mesh();smoothNormals(bm,body);
- return carCache[key]={body:bm,wheels:wheels.map((w,k)=>({tire:w.tire.n?w.tire.mesh():null,rim:w.rim.n?w.rim.mesh():null,
+ let far=null;if(lo){const a=new Builder();a.f=body.f.slice();a.n=body.n;wheels.forEach((w,k)=>{const h=[k%2?hw-.2:-(hw-.2),R,wz[k>>1]];for(const p of[w.tire,w.rim]){const f=p.f;for(let i=0;i<f.length;i+=7)a.f.push(f[i]+h[0],f[i+1]+h[1],f[i+2]+h[2],f[i+3],f[i+4],f[i+5],f[i+6]);a.n+=p.n;}});far=a.mesh();smoothNormals(far,a);}
+ return carCache[key]={far,body:bm,wheels:wheels.map((w,k)=>({tire:w.tire.n?w.tire.mesh():null,rim:w.rim.n?w.rim.mesh():null,
    hub:[k%2?hw-.2:-(hw-.2),R,wz[k>>1]],front:k>>1})),lights:L,pos,R,hw,z0,z1,ymax};
 }
 // نورمال ناعمة مع الحفاظ على الحواف الحادة
@@ -69,6 +70,7 @@ function drawCar(P,id,pos,yaw,st,look,lo,depth){
  const bodyM=chain(base,T(0,.55,0),Rz(st.roll||0),Rx(st.pitch||0),T(0,-.55,0));
  const draw=(m,M)=>{if(!m)return;gl.uniformMatrix4fv(u.M,false,M);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
  if(!depth){gl.uniform3fv(u.paint,look.paint||[-1,0,0]);gl.uniform1f(u.tint,look.tint===undefined?.45:look.tint);}
+ if(c.far&&(depth||st.far)){draw(c.far,base);return;}
  draw(c.body,bodyM);
  for(const w of c.wheels){const M=chain(base,T(...w.hub),Ry(w.front?-(st.steer||0)*.45:0),Rx(st.spin||0));draw(w.tire,M);
   if(!depth)gl.uniform3fv(u.paint,[-1,0,0]);const k=look.rimSize||1;draw(w.rim,chain(M,Sc(1,k,k)));

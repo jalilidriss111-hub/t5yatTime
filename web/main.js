@@ -68,7 +68,7 @@ function sim(dt){
  const rpm=Math.max(900,Math.min(7000,1800+(f-gears[gr-1])/(gears[gr]-gears[gr-1])*4700));if(gr>P.gear&&save.set.turbo&&carState(save.car).turbo)AU.burst(3200,.25,.25,'highpass');
  P.gear=gr;P.rpm+=((inp.gas&&v<2?3200:gr===1?900+f/gears[1]*5600:rpm)-P.rpm)*Math.min(1,dt*9);
  if(P.wasGas&&!inp.gas&&P.rpm>3800&&save.set.turbo&&carState(save.car).turbo)AU.burst(2600,.35,.4,'highpass');
- if(car.pops&&P.wasGas&&!inp.gas&&P.rpm>2800)for(let i=0;i<5;i++)setTimeout(()=>AU.burst(500+Math.random()*900,.55,.07),90+i*75+Math.random()*50); // فرقعة العادم
+ if(P.wasGas&&!inp.gas&&P.rpm>2800&&(car.pops||/RS|Golf R|AMG|Elantra N|GTI|335/i.test(car.name))&&AU.pops)AU.pops(.7); // فرقعة العادم
  P.wasGas=inp.gas;
  const st=carState(save.car);P.temp+=((inp.gas?.35+P.rpm/11000+(boost?.3:0):.2)-P.temp)*dt*.07;st.wear=Math.min(1,st.wear+dt*(P.temp>.72?.0016:.00012)*powerMult(st));
  P.spin=(P.spin+v*dt/.32)%6.283;
@@ -99,9 +99,9 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
  const hx=Math.sin(camYaw),hz=Math.cos(camYaw),behind=(x,z)=>game.on?-((x-P.st.x)*hx+(z-P.st.z)*hz):-1e9;
  if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
- for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>265)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;drawMesh(u,c.m);}
+ for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>265)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;drawMesh(u,c.m,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>150)continue;
-  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:envNow().night>0,slope:-Math.atan(r.slope)*t.dir},{paint:t.paint},true,depth);}
+  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:envNow().night>0,slope:-Math.atan(r.slope)*t.dir,far:d>28||dist<200},{paint:t.paint},true,depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
    brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}}
 function sprite(a,p,col,al,size){a.push(p[0],p[1],p[2],col[0],col[1],col[2],al,size);}
@@ -117,11 +117,12 @@ function effects(cam,E,q,h,dt){
  // توهج الأضواء
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
  const dusk=E.night?1:E.wet?.55:.3;
- for(const l of W.lamps){const d=Math.hypot(l.p[0]-cam.eye[0],l.p[2]-cam.eye[2]);if(d>q.dist*.7)continue;sprite(add,l.p,[1,.82,.5],.75*dusk,E.night?3:1.4);
-  if(E.night&&d<140){const c=[l.p[0],l.g+.07,l.p[2]],tr=[];for(let i=0;i<12;i++){const u=i/12*6.283,v=(i+1)/12*6.283;sprite(tr,c,[1,.75,.4],E.wet?.2:.28,0);sprite(tr,[c[0]+Math.cos(u)*7,c[1],c[2]+Math.sin(u)*7],[1,.75,.4],0,0);sprite(tr,[c[0]+Math.cos(v)*7,c[1],c[2]+Math.sin(v)*7],[1,.75,.4],0,0);}fxDraw(tr,gl.TRIANGLES);}}
+ const pool=[];for(const l of W.lamps){const d=Math.hypot(l.p[0]-cam.eye[0],l.p[2]-cam.eye[2]);if(d>q.dist*.7)continue;sprite(add,l.p,[1,.82,.5],.75*dusk,E.night?3:1.4);
+  if(E.night&&d<140){const c=[l.p[0],l.g+.07,l.p[2]],tr=[];for(let i=0;i<12;i++){const u=i/12*6.283,v=(i+1)/12*6.283;sprite(tr,c,[1,.75,.4],E.wet?.2:.28,0);sprite(tr,[c[0]+Math.cos(u)*7,c[1],c[2]+Math.sin(u)*7],[1,.75,.4],0,0);sprite(tr,[c[0]+Math.cos(v)*7,c[1],c[2]+Math.sin(v)*7],[1,.75,.4],0,0);}for(const n of tr)pool.push(n);}}
+ if(pool.length)fxDraw(pool,gl.TRIANGLES);
  const carGlow=(id,pos,yaw,st,lo)=>{const c=prepCar(id,lo),f=[Math.sin(yaw),0,Math.cos(yaw)],facing=(cam.eye[0]-pos[0])*f[0]+(cam.eye[2]-pos[2])*f[2];
   const put=(a,col,al,sz)=>{for(const[x,y,z]of a)sprite(add,[pos[0]+x*f[2]+z*f[0],pos[1]+y,pos[2]-x*f[0]+z*f[2]],col,al,sz);};
-  if(st.lights&&facing>0)put(c.pos.head,[1,.95,.82],st.high?1:.8*dusk+.1,st.high?2.6:1.1);
+  const fk=facing/(Math.hypot(cam.eye[0]-pos[0],cam.eye[2]-pos[2])||1);if(st.lights&&fk>.15&&!(!lo&&game.cam===2)){const k=Math.min(1,(fk-.15)*1.3);put(c.pos.head,[1,.95,.84],(st.high?.75:.35+.25*dusk)*k,st.high?.85:.55);if(st.high)put(c.pos.head,[.85,.9,1],.9*k,.28);}
   if(facing<0&&(st.brake||st.lights))put(c.pos.tail,[1,.1,.05],st.brake?.85:.4*dusk,st.brake?.9:.55);
   if(game.blink){if(st.indL)put(c.pos.indL,[1,.55,.05],.9,.8);if(st.indR)put(c.pos.indR,[1,.55,.05],.9,.8);}};
  for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0,brake:t.brake,indL:t.indL,indR:t.indR},true);}
@@ -129,9 +130,11 @@ function effects(cam,E,q,h,dt){
   if(P.boost){const f=[Math.sin(P.st.psi),Math.cos(P.st.psi)];for(const k of[2.3,2.55,2.8])sprite(add,[P.st.x-f[0]*k,P.y+.42,P.st.z-f[1]*k],[.3,.7,1],.8,.55);}}
  fxDraw(add,gl.POINTS,true);gl.disable(gl.BLEND);gl.depthMask(true);
 }
+const DR={k:1,t:0,n:0};
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
- const w=Math.max(2,Math.round(cw*dpr*q.scale)),h=Math.max(2,Math.round(chh*dpr*q.scale));
+ if(game.on&&!game.paused){DR.t+=dt;DR.n++;if(DR.t>2){const ms=DR.t/DR.n*1000,goal=1000/Math.min(save.set.fps,60);if(ms>goal*1.22&&DR.k>.62)DR.k-=.12;else if(ms<goal*1.06&&DR.k<1)DR.k+=.06;DR.k=Math.min(1,DR.k);DR.t=DR.n=0;}}
+ const w=Math.max(2,Math.round(cw*dpr*q.scale*DR.k)),h=Math.max(2,Math.round(chh*dpr*q.scale*DR.k));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  ensureTargets(w,h,q);const asp=w/h,garage=screen==='garage'||screen==='shop';
  let E=envNow(),cam,pos,fwd;
@@ -166,7 +169,7 @@ function render(dt){
    gl.uniform3fv(m.hlPos,[s.x+g[0]*1.6,P.y+1,s.z+g[1]*1.6]);gl.uniform3fv(m.hlDir,vnorm([g[0],-.09+(P.slope||0),g[1]]));gl.uniform1f(m.hlRange,inp.high?120:55);}
   gl.uniform1f(m.hlPow,hp);
   if(garage){drawMesh(m,garageMesh());drawCar(main3,gCar,[0,.1,0],0,{},look(gCar),false,false);return;}
-  drawScene(m,cm.eye,cm.fwd,q,mirror?170:q.dist,false,player&&!mirror);
+  drawScene(m,cm.eye,cm.fwd,q,mirror?120:q.dist,false,player&&!mirror);
   if(!player)drawCar(main3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{lights:E.night>0},look(save.car),false,false);};
  rimColor=RIMS[carState(garage?gCar:save.car).rim]||RIMS[1];
  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -204,7 +207,7 @@ function overlay(cam,E,q,dt,w,h,dpr){
  if(P.st.drift>11&&Math.abs(P.v)>7)text(`DRIFT ${P.st.drift|0}°`,w/2,h*.3,U*5,'#ffcf5a');
  // الوقت والنقاط والتقدم
  const tx=w/2,ty=U*18.5;g.fillStyle='rgba(10,18,32,.75)';g.fillRect(tx-U*17,ty,U*34,U*7);text(clock(P.time),tx-U*7,ty+U*3.5,U*4,'#fff');text('★ '+fmt(P.score),tx+U*9,ty+U*3.5,U*3.2,'#ffb13b');
- g.fillStyle='#ffffff30';g.fillRect(tx-U*17,ty+U*7,U*34,U*.8);g.fillStyle='#ffb13b';g.fillRect(tx-U*17,ty+U*7,U*34*P.s/W.len,U*.8);
+ if(W.info.loop)text((P.dist/1000).toFixed(1)+' كم',tx,ty+U*9,U*2.8,'#fff');else{g.fillStyle='#ffffff30';g.fillRect(tx-U*17,ty+U*7,U*34,U*.8);g.fillStyle='#ffb13b';g.fillRect(tx-U*17,ty+U*7,U*34*P.s/W.len,U*.8);}
  for(const[x,y,mw,mh,side]of mirrorRects(w,h)){g.strokeStyle='#0c0e13';g.lineWidth=U*1.5;g.beginPath();g.roundRect(x,y,mw,mh,U*(side?4:2.5));g.stroke();g.strokeStyle='#8fa6c9';g.lineWidth=U*.25;g.stroke();
   if(!side){g.fillStyle='#0c0e13';g.fillRect(w/2-U,0,U*2,y);}}
  // الخريطة الصغيرة

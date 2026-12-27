@@ -56,9 +56,15 @@ void main(){
  if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
  c+=sunCol*spec*pow(max(dot(r,sunDir),0.),mt==1?60.:28.)*sh*.6;
  // الأضواء الأمامية
- if(hlPow>0.){vec3 L=w-hlPos;float l=length(L);vec3 ld=L/l;float cone=smoothstep(.86,.98,dot(ld,hlDir));
-   float att=cone*clamp(1.-l/hlRange,0.,1.)*hlPow;c+=(base*1.6+.04)*att*vec3(1.,.95,.82);
-   if(wet>0.&&(mt==1||mt==9))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(ld,n),v),0.),40.)*att*1.5;}
+ if(hlPow>0.){vec3 q=w-hlPos;vec2 fw=normalize(hlDir.xz);float x=dot(q.xz,fw),z=dot(q.xz,vec2(-fw.y,fw.x));
+  if(x>0.&&x<hlRange){float hi=step(80.,hlRange);float wd=1.1+x*mix(.2,.12,hi);
+   float a=(z-.62)/wd,b=(z+.62)/wd;float lat=min(1.,exp(-a*a*1.6)+exp(-b*b*1.6));
+   float far=pow(1.-x/hlRange,1.3)*smoothstep(0.,5.,x);
+   float hgt=q.y+1.-hlDir.y*x;float cut=mix(1.-smoothstep(.75,1.15,hgt),1.-smoothstep(1.5,3.5+x*.08,hgt),hi);
+   float att=lat*far*cut*hlPow;att=att/(1.+att*.45);
+   float ndl=.55+.45*max(dot(n,-normalize(q)),0.);
+   c+=(base*2.1+.012)*att*ndl*vec3(1.,.95,.84);
+   if(wet>0.&&(mt==1||mt==9))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),60.)*att;}}
  c+=vec3(1.,.78,.42)*glow*.95;
  float f=1.-exp(-pow(dist*fogD,2.));
  f=max(f,backK*smoothstep(70.,150.,-dot(w.xz-ppos,pfwd)));
@@ -90,7 +96,7 @@ void main(){vec3 c=texture(t,q).rgb+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d
 // مؤثرات: نقاط/خطوط شفافة (دخان، مطر، أضواء)
 const fxP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=2) in float s;uniform mat4 VP;uniform float H;out vec4 col;
 void main(){gl_Position=VP*vec4(p,1.);gl_PointSize=clamp(s*H/gl_Position.w,0.,400.);col=c;}`,
-`in vec4 col;out vec4 o;uniform float round_;void main(){float a=col.a;if(round_>0.){float r=length(gl_PointCoord-.5)*2.;a*=clamp(1.-r,0.,1.);}o=vec4(col.rgb,a);}`);
+`in vec4 col;out vec4 o;uniform float round_;void main(){float a=col.a;if(round_>0.){float r=length(gl_PointCoord-.5)*2.;a*=clamp(1.-r,0.,1.);a*=clamp(1.-r,0.,1.);}o=vec4(col.rgb,a);}`);
 
 // ===== المجسمات =====
 class Builder{constructor(){this.f=[];this.n=0;}
