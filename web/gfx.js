@@ -6,7 +6,7 @@ if(!gl){document.body.innerHTML='<p style="padding:30px">هذا الهاتف ل�
 const QUALITY=[
  {name:'Low',scale:.6,dist:260,shadow:0,bloom:0,msaa:0,rain:250,traffic:7,mirror:1,detail:0},
  {name:'Medium',scale:.85,dist:420,shadow:0,bloom:0,msaa:2,rain:600,traffic:10,mirror:1,detail:1},
- {name:'High',scale:1,dist:650,shadow:1024,bloom:1,msaa:4,rain:1100,traffic:13,mirror:1,detail:2},
+ {name:'High',scale:1,dist:480,shadow:1024,bloom:1,msaa:4,rain:1100,traffic:13,mirror:1,detail:2},
  {name:'Ultra',scale:1.35,dist:1100,shadow:2048,bloom:2,msaa:4,rain:2000,traffic:17,mirror:1,detail:3}];
 function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(h);
  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h);}
@@ -18,7 +18,7 @@ void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c;nr=mat3(M)*nrm;mt=int(m+.5);sp=SVP
 const main3=prog(VS,`in vec3 w,col,nr;in vec4 sp;flat in int mt;out vec4 o;uniform mat4 SVP;
 uniform vec3 eye,fogc,sunDir,sunCol,amb,skyTop,paint,hlPos,hlDir;
 uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow;
-uniform sampler2DShadow smap;
+uniform sampler2DShadow smap;uniform sampler2D tA,tG;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
 void main(){
@@ -35,12 +35,11 @@ void main(){
    if(steep>0.){float band=noise(vec2((w.x+w.z)*.12,w.y*.9));base=mix(base,mix(vec3(.55,.47,.36),vec3(.8,.72,.58),band)*(.8+.4*noise(w.xz*.8+w.y)),steep);}
    base*=1.-wet*.2; }
  else if(mt==11){ base*=.8+.3*step(.45,fract(w.y*3.6))+.12*noise(w.xz*2.); spec=.12+wet*.4; }
- else if(mt==2&&abs(n.y)<.5){ vec2 t=normalize(vec2(-n.z,n.x));float u=dot(w.xz,t)/2.9,y=w.y/3.1;vec2 f=fract(vec2(u,y));
-   float fw=max(fwidth(u),fwidth(y))+.001;float aa=smoothstep(.07,.3,fw);vec2 bx=smoothstep(vec2(.28,.3)-fw,vec2(.28,.3)+fw,f)-smoothstep(vec2(.72,.78)-fw,vec2(.72,.78)+fw,f);float win=clamp(bx.x*bx.y,0.,1.);
-   if(detail>1.&&dist<150.){ base*=.97+.06*noise(w.xz*.6+w.y*.4); base*=1.-.25*step(f.y,.06)*(1.-aa); if(f.x>.24&&f.x<.76&&f.y>.24&&f.y<.3)base*=1.25; }
-   if(aa>0.){base=mix(base,mix(col,vec3(.16,.22,.3),.2),aa);win*=1.-aa;glow=night*.1*aa;}
-   if(win>.5){float lit=step(.55,h21(floor(vec2(u,y))+floor(w.xz*.05)));
-     base=mix(vec3(.14,.2,.28),skyTop*.6,.35);refl=.25;spec=.5;glow=max(glow,night*lit*win);} }
+ else if((mt==2||mt==12||mt==13)&&abs(n.y)<.5){ vec2 t=normalize(vec2(-n.z,n.x));float u=dot(w.xz,t);
+   vec3 tx=mt==13?texture(tG,vec2(u/11.,-w.y/11.)).rgb:texture(tA,vec2(u/10.5,-w.y/24.8)).rgb;
+   base=mt==2?tx*(col*.45+.6):tx; if(mt==13){spec=.6;refl=.22;}
+   float dark=1.-smoothstep(.35,.55,dot(tx,vec3(.33)));
+   glow=night*dark*step(.6,h21(floor(vec2(u/3.5,w.y/3.1))))*.9; }
  else if(mt==4){ base=paint.x<0.?col:paint*(.45+.75*clamp(dot(col,vec3(.33))*1.6,0.,1.));spec=.9;refl=.14+detail*.03; }
  else if(mt==5){ base=mix(vec3(.3,.42,.52),vec3(.015),tint);spec=1.;refl=.45-tint*.2; }
  else if(mt==7){ base=vec3(.12,.3,.42)+.05*noise(w.xz*.3+time*.6);spec=1.;refl=.5; }
@@ -49,7 +48,7 @@ void main(){
  if(mt==6){o=vec4(col*emis,1.);return;}
  float sh=1.;
  if(shadowOn>0.){vec4 so=SVP*vec4(w+n*.22,1.);vec3 s=so.xyz/so.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){float a=0.,px=1./float(textureSize(smap,0).x);
-   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)a+=texture(smap,vec3(s.xy+vec2(i,j)*px,s.z-.0016));sh=a/9.;}}
+   for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px,s.z-.0016));sh=a/4.;}}
  float d=max(dot(n,sunDir),0.)*sh;
  vec3 c=base*(amb*(.75+.25*n.y)+sunCol*d);
  vec3 r=reflect(-v,n);
@@ -67,7 +66,7 @@ void main(){
    if(wet>0.&&(mt==1||mt==9))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),60.)*att;}}
  c+=vec3(1.,.78,.42)*glow*.95;
  float f=1.-exp(-pow(dist*fogD,2.));
- f=max(f,backK*smoothstep(70.,150.,-dot(w.xz-ppos,pfwd)));
+ f=max(f,backK*smoothstep(30.,75.,-dot(w.xz-ppos,pfwd)));
  o=vec4(mix(c,fogc,clamp(f,0.,1.)),1.);}`);
 const depth3=prog(VS,`out vec4 o;void main(){o=vec4(1.);}`);
 // سماء متدرجة + شمس + غيوم + نجوم
@@ -161,3 +160,8 @@ function postProcess(q){const W=RT.w,H=RT.h;
  gl.bindTexture(gl.TEXTURE_2D,RT.t);gl.uniform1i(compP.u.t,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,RT.b);gl.uniform1i(compP.u.b,1);
  gl.uniform1f(compP.u.k,q.bloom?.75:0);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0);
 }
+
+{const load=(unit,src)=>{const t=gl.createTexture(),im=new Image(),put=data=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.activeTexture(gl.TEXTURE0);};
+  gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([200,205,205,255]));gl.activeTexture(gl.TEXTURE0);
+  im.onload=()=>put(im);im.src=src;};load(3,FACADE.a);load(4,FACADE.g);}

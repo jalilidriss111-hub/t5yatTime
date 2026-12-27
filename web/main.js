@@ -93,14 +93,14 @@ function garageMesh(){if(gbuild)return gbuild;const b=new Builder();b.quad([-14,
 function setScene(u,E,q,sh){const m=main3;gl.useProgram(m.p);
  gl.uniform3fv(m.u.sunDir,E.sun);gl.uniform3fv(m.u.sunCol,E.sc);gl.uniform3fv(m.u.amb,E.amb);gl.uniform3fv(m.u.skyTop,E.top);gl.uniform3fv(m.u.fogc,E.fog);
  gl.uniform1f(m.u.night,E.night);gl.uniform1f(m.u.wet,E.wet);gl.uniform1f(m.u.fogD,1.7/q.dist*E.fogK);gl.uniform1f(m.u.detail,q.detail);gl.uniform1f(m.u.time,time);
- gl.uniform1f(m.u.shadowOn,sh&&q.shadow?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
+ gl.uniform1f(m.u.shadowOn,sh&&q.shadow?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1i(m.u.tA,3);gl.uniform1i(m.u.tG,4);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
 function drawMesh(u,m,M){gl.uniformMatrix4fv(u.M,false,M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
 function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
  const hx=Math.sin(camYaw),hz=Math.cos(camYaw),behind=(x,z)=>game.on?-((x-P.st.x)*hx+(z-P.st.z)*hz):-1e9;
  if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
- for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>265)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;drawMesh(u,c.m,c.M);}
- for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>150)continue;
+ if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>130)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;drawMesh(u,c.m,c.M);}
+ for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
   drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:envNow().night>0,slope:-Math.atan(r.slope)*t.dir,far:d>28||dist<200},{paint:t.paint},true,depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
    brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}}
@@ -130,11 +130,9 @@ function effects(cam,E,q,h,dt){
   if(P.boost){const f=[Math.sin(P.st.psi),Math.cos(P.st.psi)];for(const k of[2.3,2.55,2.8])sprite(add,[P.st.x-f[0]*k,P.y+.42,P.st.z-f[1]*k],[.3,.7,1],.8,.55);}}
  fxDraw(add,gl.POINTS,true);gl.disable(gl.BLEND);gl.depthMask(true);
 }
-const DR={k:1,t:0,n:0};
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
- if(game.on&&!game.paused){DR.t+=dt;DR.n++;if(DR.t>2){const ms=DR.t/DR.n*1000,goal=1000/Math.min(save.set.fps,60);if(ms>goal*1.22&&DR.k>.62)DR.k-=.12;else if(ms<goal*1.06&&DR.k<1)DR.k+=.06;DR.k=Math.min(1,DR.k);DR.t=DR.n=0;}}
- const w=Math.max(2,Math.round(cw*dpr*q.scale*DR.k)),h=Math.max(2,Math.round(chh*dpr*q.scale*DR.k));
+ const w=Math.max(2,Math.round(cw*dpr*q.scale)),h=Math.max(2,Math.round(chh*dpr*q.scale));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  ensureTargets(w,h,q);const asp=w/h,garage=screen==='garage'||screen==='shop';
  let E=envNow(),cam,pos,fwd;
@@ -274,7 +272,7 @@ let last=0,acc=0,blinkT=0,tickState=false;
 function frame(now){requestAnimationFrame(frame);
  if(now-last<1000/save.set.fps-3)return;const dt=Math.min((now-last)/1000||.016,.05);last=now;time+=dt;
  blinkT+=dt;game.blink=(blinkT%.72)<.38;
- if(game.on&&!game.paused){acc+=dt;while(acc>1/120&&game.on){sim(1/120);acc-=1/120;}}
+ if(game.on&&!game.paused){const n=Math.max(1,Math.ceil(dt*120-.25));for(let i=0;i<n&&game.on;i++)sim(dt/n);}
  render(dt);
  if(game.on){if(game.ind&&game.blink!==tickState)AU.tone(game.blink?900:650,.05,.03);tickState=game.blink;
   $('#indL').classList.toggle('blink',(game.ind===-1||game.ind===2)&&game.blink);$('#indR').classList.toggle('blink',(game.ind===1||game.ind===2)&&game.blink);$('#haz').classList.toggle('blink',game.ind===2&&game.blink);}

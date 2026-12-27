@@ -1,2 +1,4 @@
 
 Sounds: freesound_community (engine-6000, car acceleration inside car #7087) via Pixabay; BMW 335i exhaust sound supplied by the project owner.
+Music: Adnino51 (DAY DAY, Zekari Remix, Roh), supplied by the project owner.
+Highway layout and building positions: East Franklin Street at Plant Road model (Map2Model / OpenStreetMap data), supplied by the project owner.

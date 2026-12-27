@@ -1,16 +1,16 @@
 'use strict';
 // ===== الطريق السريع: لا ينتهي، يُحمَّل أمامك ويختفي خلفك =====
-{const L=960,COP=4,X0=850;
- const cx=z=>X0+55*Math.sin(z/L*6.2832)+18*Math.sin(z/L*12.5664);
- const cy=z=>3-3*Math.cos(z/L*6.2832);
+{const F=FRANKLIN,L=F.L,COP=3,X0=850;
+ const cx=z=>{const f=(((z%L)+L)%L)/F.step,i=f|0,t=f-i;return X0+F.x[i]*(1-t)+F.x[Math.min(F.x.length-1,i+1)]*t;};
+ const cy=()=>0;
  TRACKS.push({id:'highway',name:'الطريق السريع',diff:2,desc:'طريق سريع بلا نهاية',free:1,loop:1});
  function build(q){
   const info=TRACKS.find(t=>t.id==='highway'),P=[],Y=[],Tn=[],Nr=[],N=L*COP/4+1;
   for(let i=0;i<N;i++){const z=i*4,d=(cx(z+1)-cx(z-1))/2,l=Math.hypot(d,1);P.push([cx(z),z]);Y.push(cy(z));Tn.push([d/l,1/l]);Nr.push([-1/l,d/l]);}
-  const chunks=new Map(),ch=z=>{const k=Math.min(5,(z/160)|0);let c=chunks.get(k);if(!c){c=new Builder();chunks.set(k,c);}return c;};
+  const chunks=new Map(),ch=z=>{const k=Math.min(L/160-1,(z/160)|0);let c=chunks.get(k);if(!c){c=new Builder();chunks.set(k,c);}return c;};
   let seed=77;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   // ارتفاع الأرض: يساير الطريق ثم تلال بعيدة (دورية كل 960 متر)
-  const gy=(x,z)=>{const d=Math.abs(x-cx(z)),far=Math.max(0,d-70)*.09*(1+.8*Math.sin(z/L*18.85+x*.02));return cy(z)-1.3+Math.max(0,far);};
+  const gy=(x,z)=>{const d=Math.abs(x-cx(z)),far=Math.max(0,d-70)*.09*(1+.8*Math.sin(z/L*37.7+x*.02));return -1.3+(d>150?far*.6:0);};
   const xs=[-420,-300,-200,-130,-80,-45,-17,0,17,45,80,130,200,300,420];
   for(let z=0;z<L;z+=16){const b=ch(z);for(let k=0;k<xs.length-1;k++){const p=(a,zz)=>{const x=cx(zz)+xs[a];return[x,gy(x,zz),zz];};
     const col=[[.40,.50,.21],[.47,.54,.25],[.55,.52,.29],[.36,.47,.2]][(k*3+(z/48|0))%4];b.quad(p(k,z),p(k+1,z),p(k+1,z+16),p(k,z+16),col,3);}}
@@ -34,9 +34,11 @@
   // أشجار وعمارات بعيدة
   const tree=(x,z,s)=>{const b=ch(z),y=gy(x,z)-.3,g=[.17+rnd()*.1,.36+rnd()*.14,.15],seg=q.detail>1?9:6;b.box(x,y,z,.2*s,1.8*s,.2*s,[.34,.25,.16],0);
    for(let lv=0;lv<3;lv++){const r=(2.2-lv*.55)*s,h=y+(1.2+lv*1.25)*s;for(let a=0;a<seg;a++){const u=a/seg*6.283,v=(a+1)/seg*6.283;b.tri([x+Math.cos(u)*r,h,z+Math.sin(u)*r],[x+Math.cos(v)*r,h,z+Math.sin(v)*r],[x,h+2.1*s,z],g.map(c=>c*(1+lv*.08)),8);}}};
-  for(let n=0;n<[40,90,170,260][q.detail];n++){const z=4+rnd()*(L-8),s=rnd()<.5?-1:1;tree(cx(z)+s*(18+rnd()*rnd()*120),z,.8+rnd()*.9);}
-  const walls=[[.93,.85,.71],[.89,.76,.6],[.95,.93,.86],[.85,.63,.49],[.8,.83,.83]];
-  for(const[z0,s]of[[200,-1],[560,1],[800,-1]])for(let k=0;k<5;k++){const z=z0+k*22,x=cx(z)+s*(48+(k%2)*22),y=gy(x,z)-.5,H=9+(rnd()*4|0)*3.1;ch(z).box(x,y,z,6+rnd()*2,H,7,walls[(rnd()*5)|0],2,0,[.6,.34,.26]);}
+  for(let n=0;n<[60,130,220,340][q.detail];n++){const z=4+rnd()*(L-8),s=rnd()<.5?-1:1;tree(cx(z)+s*(18+rnd()*rnd()*120),z,.8+rnd()*.9);}
+  // مباني المجسم بواجهات من الصور
+  const tints=[[.95,.93,.88],[1,.9,.76],[.98,.98,.98],[.93,.8,.68],[.86,.9,.94]];
+  for(const[bx,z,hw,hd,ang,h]of F.b){const x=X0+bx,glass=(hw*hd>90&&rnd()<.5)||rnd()<.12,H=Math.max(6.2,Math.min(34,h*1.1+(hw*hd>110?9:0)));
+   ch(z).box(x,-1.4,z,hw,H+1.4,hd,glass?[.6,.7,.8]:tints[(rnd()*5)|0],glass?13:2,ang,[.55,.52,.5]);}
   // جسر علوي ولوحات إرشادية
   const bridge=(z,h,deck,col)=>{const i=z/4,b=ch(z),ang=Math.atan2(Tn[i][1],Tn[i][0]);
    for(const o of[-13,13]){const p=at(i,o,0);b.box(p[0],p[1]-1.5,p[2],deck?1.4:.25,h+1.5,deck?.7:.25,col,0,ang);}
@@ -44,7 +46,7 @@
    if(deck)for(const d of[-3,3])b.box(P[i][0]+Tn[i][0]*d,Y[i]+h+1.1,P[i][1]+Tn[i][1]*d,.12,1,14.5,[.72,.74,.77],10,ang);
    else for(const o of[-5,5]){const p=at(i,o,h-1.9);b.box(p[0],p[1],p[2],.08,1.9,3,[.04,.36,.18],10,ang);
      for(const yy of[.45,1.2]){const a=at(i,o,h-1.9+yy);b.box(a[0]-Tn[i][0]*.1,a[1],a[2]-Tn[i][1]*.1,.04,.22,2.2,[.95,.96,.95],6,ang);}}};
-  bridge(400,6.6,true,[.68,.65,.58]);bridge(120,7.6,false,[.45,.47,.5]);bridge(720,7.6,false,[.45,.47,.5]);
+  bridge(960,6.6,true,[.68,.65,.58]);bridge(240,7.6,false,[.45,.47,.5]);bridge(1440,7.6,false,[.45,.47,.5]);
   const base=[...chunks.entries()].map(([k,b])=>{const m=b.mesh();flatNormals(m,b);const z=k*160+80;return{x:cx(z),z,m};});
   const list=[],all=[];
   for(let c=0;c<COP;c++){for(const o of base)list.push({x:o.x,z:o.z+c*L,m:o.m,M:T(0,0,c*L)});
