@@ -18,7 +18,7 @@ function makePath(id){
  return out;}
 function buildWorld(id,q){
  if(W&&W.id===id&&W.detail===q.detail)return;
- if(W)W.chunks.forEach(c=>freeMesh(c.m));
+ if(W)W.chunks.forEach(c=>{freeMesh(c.m);freeMesh(c.mt);freeMesh(c.mh);});
  const info=TRACKS.find(t=>t.id===id),d=TRACKDATA[id],nx=d.nx,nz=d.nz,cell=d.cell,hq=un64(d.h,Int16Array),kind=un64(d.k,Uint8Array);
  const G=Float32Array.from(hq,v=>v/10);
  const sample=(x,z)=>{const fx=Math.max(0,Math.min(nx-1.001,x/cell)),fz=Math.max(0,Math.min(nz-1.001,z/cell)),i=fx|0,j=fz|0,u=fx-i,v=fz-j;
@@ -39,7 +39,7 @@ function buildWorld(id,q){
   const R=cell*1.3+HW+(town?38:info.park&&k>N*.3&&k<N*.72?60:0);
   if(dd<R+40&&(h>t||h>t-9)){const w=Math.max(0,Math.min(1,(dd-R)/40));G[j*nx+i]=t*(1-w)+h*w;}}
  const chunks=new Map();
- const ch=(x,z)=>{const k=((x/160)|0)+','+((z/160)|0);let c=chunks.get(k);if(!c){c={b:new Builder(),x:(((x/160)|0)+.5)*160,z:(((z/160)|0)+.5)*160};chunks.set(k,c);}return c.b;};
+ const ch=(x,z,L='b')=>{const k=((x/160)|0)+','+((z/160)|0);let c=chunks.get(k);if(!c){c={b:new Builder(),t:new Builder(),h:new Builder(),x:(((x/160)|0)+.5)*160,z:(((z/160)|0)+.5)*160};chunks.set(k,c);}return c[L];};
  // التضاريس
  const earth=[[.40,.50,.21],[.47,.54,.25],[.56,.52,.30],[.35,.47,.20]];
  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -52,7 +52,7 @@ function buildWorld(id,q){
  const blob=(b,x,y,z,r,col,fy)=>{const V=IV.map(v=>{const k=r*(.78+rnd()*.44);return[x+v[0]*k,y+v[1]*k*(fy||1),z+v[2]*k];});
   for(const f of IF){const sh=.86+rnd()*.28;b.tri(V[f[0]],V[f[1]],V[f[2]],col.map(c=>c*sh),8);}};
  // الأشجار: صنوبر في الجبل، وأشجار مستديرة في المدينة
- const tree=(x,y,z,s)=>{const b=ch(x,z),pine=rnd()<(id==='jbel'?.75:.3);b.box(x,y,z,.2*s,(pine?1.6:2.4)*s,.2*s,[.36,.26,.17],0);
+ const tree=(x,y,z,s)=>{const b=ch(x,z,'t'),pine=rnd()<(id==='jbel'?.75:.3);b.box(x,y,z,.2*s,(pine?1.6:2.4)*s,.2*s,[.36,.26,.17],0);
   const g=[.18+rnd()*.12,.37+rnd()*.15,.14];
   if(pine){const seg=q.detail>1?9:6;for(let lv=0;lv<(q.detail>0?4:2);lv++){const r=(2.1-lv*.42)*s,h0=y+(1.1+lv*.95)*s;for(let a=0;a<seg;a++){const u=a/seg*6.283,v=(a+1)/seg*6.283;
      b.tri([x+Math.cos(u)*r,h0,z+Math.sin(u)*r],[x+Math.cos(v)*r,h0,z+Math.sin(v)*r],[x,h0+1.9*s,z],g,8);}}}
@@ -61,22 +61,22 @@ function buildWorld(id,q){
  const tuft=(x,y,z,s)=>{const b=ch(x,z),g=rnd()<.25?[.66,.62,.3]:[.3+rnd()*.16,.52+rnd()*.14,.17];
   for(let k=0;k<4;k++){const a=rnd()*6.283,cx=x+Math.cos(a)*.28*s,cz=z+Math.sin(a)*.28*s,dx=Math.cos(a+1.57)*.09*s,dz=Math.sin(a+1.57)*.09*s;
    b.tri([cx-dx,y,cz-dz],[cx+dx,y,cz+dz],[cx+Math.cos(a)*.22*s,y+(.35+rnd()*.45)*s,cz+Math.sin(a)*.22*s],g,8);}};
- const nTree=[1,2.5,5,9][q.detail]*(info.bare?45:260);
+ const nTree=[1,2.5,5,9][q.detail]*(info.bare?20:110);
  for(let n=0;n<nTree*3;n++){const i=(rnd()*(nx-1))|0,j=(rnd()*(nz-1))|0,x=(i+rnd())*cell,z=(j+rnd())*cell;
   if(kind[j*nx+i]!==1&&(n%7||kind[j*nx+i]===2))continue;const [dd,nk]=near(x,z);if(dd<16||(info.park&&dd<70&&nk>N*.28&&nk<N*.74))continue;tree(x,sample(x,z)-.3,z,.8+rnd()*.9);}
  // أشجار على حافة الطريق
- for(let i=8;i<N;i+=[14,9,6,4][q.detail]){const s=rnd()<.5||(info.park&&i>N*.28&&i<N*.74)?-1:1,o=HW+4+rnd()*14,x=P[i][0]+Nr[i][0]*o*s,z=P[i][1]+Nr[i][1]*o*s;
+ for(let i=8;i<N;i+=[30,22,16,12][q.detail]){const s=rnd()<.5||(info.park&&i>N*.28&&i<N*.74)?-1:1,o=HW+4+rnd()*14,x=P[i][0]+Nr[i][0]*o*s,z=P[i][1]+Nr[i][1]*o*s;
   if(near(x,z)[0]<HW+3||(s>0&&Math.abs(i-N*.24)<9))continue;const y=sample(x,z);if(y<Y[i]-6)continue;
   if(rnd()<.25&&q.detail>0){const b=ch(x,z);b.box(x,y-.4,z,.8+rnd()*1.6,.8+rnd()*1.4,.8+rnd(),[.55,.5,.43],0,rnd()*3);}else tree(x,y-.3,z,.7+rnd()*.6);}
  // الحشيش والشجيرات على حافتي الطريق
- for(let i=2;i<N-2;i++){const n=[0,3,8,14][q.detail];for(let k=0;k<n;k++){if(info.park&&k%2&&i>N*.28&&i<N*.74)continue;const sd=k%2?1:-1,o=HW+1.5+rnd()*rnd()*14,x=P[i][0]+Nr[i][0]*o*sd+Tn[i][0]*rnd()*4,z=P[i][1]+Nr[i][1]*o*sd+Tn[i][1]*rnd()*4;
+ for(let i=2;i<N-2;i++){const n=[0,2,5,8][q.detail];for(let k=0;k<n;k++){if(info.park&&k%2&&i>N*.28&&i<N*.74)continue;const sd=k%2?1:-1,o=HW+1.5+rnd()*rnd()*14,x=P[i][0]+Nr[i][0]*o*sd+Tn[i][0]*rnd()*4,z=P[i][1]+Nr[i][1]*o*sd+Tn[i][1]*rnd()*4;
   if(Y[i]-sample(P[i][0],P[i][1])>3||near(x,z)[0]<HW+1.35)continue;const gy=sample(x,z),y=o<HW+5?Math.max(gy,Y[i]-(o-HW-1.3)/3.7*1.24):gy;if(y<Y[i]-5)continue;
    if(k===0&&rnd()<.3&&o>HW+3.5)blob(ch(x,z),x,y+.45,z,.55+rnd()*.6,[.22+rnd()*.1,.4+rnd()*.1,.16],.75);else tuft(x,y-.04,z,.8+rnd()*.8);}}
  // البنايات: من الخريطة بألوان العمارات، ثم عمارات إضافية على أطراف المدينة
  const walls=[[.93,.85,.71],[.89,.76,.6],[.95,.93,.86],[.85,.63,.49],[.91,.8,.59],[.8,.83,.83],[.86,.55,.4]],roofs=[[.66,.34,.25],[.6,.55,.5],[.72,.4,.3]];
  const house=(cx,cz,hw,hd,ang,h)=>{const c=Math.cos(ang),s=Math.sin(ang);let y=1e9,lo=-1e9;
   for(const[u,v]of[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd],[0,0]]){const x=cx+u*c-v*s,z=cz+u*s+v*c;if(near(x,z)[0]<HW+4)return;const e=sample(x,z);y=Math.min(y,e);lo=Math.max(lo,e);}
-  const b=ch(cx,cz),col=walls[(rnd()*walls.length)|0],roof=roofs[(rnd()*3)|0];
+  const b=ch(cx,cz,'h'),col=walls[(rnd()*walls.length)|0],roof=roofs[(rnd()*3)|0];
   if(lo-y>9)return;                    // منحدر حاد جدًا: لا نبني هنا
   if(lo-y>4){b.box(cx,y-.5,cz,hw+.25,lo-y-2.5,hd+.25,[.6,.53,.43],0,ang);y=lo-2.5;}  // أساس حجري على المنحدرات
   const H=h+(lo-y),Y0=y-.5,top=Y0+H;
@@ -138,7 +138,7 @@ function buildWorld(id,q){
  for(const[k,col]of[[11,[.2,.75,.35]],[N-6,[.95,.6,.1]]]){const b=ch(...P[k]),ang=Math.atan2(Tn[k][1],Tn[k][0]);for(const s of[-1,1]){const p=at(k,s*(HW+.6),0);b.box(p[0],p[1],p[2],.3,6.6,.3,[.3,.32,.36],10,ang);}
   b.box(P[k][0],Y[k]+5.6,P[k][1],.25,1.3,HW+.9,col,6,ang);for(let s=-9;s<9;s+=2)b.box(P[k][0]+Nr[k][0]*s,Y[k]+5.6,P[k][1]+Nr[k][1]*s,.3,.65,.5,[.05,.05,.05],0,ang);}
  for(let i=60;i<N-20;i+=110){const b=ch(...P[i]),p=at(i,HW+1.5,0),ang=Math.atan2(Tn[i][1],Tn[i][0]);b.box(p[0],p[1],p[2],.1,3,.1,[.4,.4,.42],10);b.box(p[0],p[1]+3,p[2],.1,1.5,1.8,[.08,.3,.6],10,ang);b.box(p[0],p[1]+3.6,p[2],.13,.2,1.4,[.95,.95,.95],0,ang);}
- const list=[...chunks.values()].map(c=>{const m=c.b.mesh();flatNormals(m,c.b);return{x:c.x,z:c.z,m};});
+ const list=[...chunks.values()].map(c=>{const mk=b=>{if(!b.n)return null;const m=b.mesh();flatNormals(m,b);return m;};return{x:c.x,z:c.z,m:mk(c.b),mt:mk(c.t),mh:mk(c.h)};});
  W={id,detail:q.detail,info,P,Y,T:Tn,Nr,N,chunks:list,lamps,bumps,len:(N-1)*4};
 }
 // نورمال ثابتة لكل وجه (حتى لا تتشوّه نوافذ الحيطان)

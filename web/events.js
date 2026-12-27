@@ -105,14 +105,14 @@ function evSim(dt){
   h.s+=h.v*dt;h.spin=(h.spin+h.v*dt/.32)%6.283;
   for(const t of traffic)if(t.dir>0&&t.s-h.s>0&&t.s-h.s<14&&Math.abs(t.lat-h.lat)<2)h.lat+=((t.lat>4.8?2.9:6.8)-h.lat)*dt*3;
   if(h.s-P.s>190||(h.mode==='leave'&&h.s-P.s<-60)||h.s>W.len-20){EV.ch=null;EV.chalT=35+Math.random()*30;}}
- for(const o of[EV.rear,EV.ch]){if(!o)continue;const ds=o.s-P.s,dl=o.lat-P.lat;if(Math.abs(ds)<4&&Math.abs(dl)<1.8){const side=dl>0?1:-1;o.lat=Math.max(2.4,Math.min(7.6,o.lat+side*dt*3));s.x-=W.Nr[P.idx][0]*side*dt*2;s.z-=W.Nr[P.idx][1]*side*dt*2;}}
+ for(const o of[EV.rear,EV.ch]){if(!o)continue;const ds=o.s-P.s,dl=o.lat-P.lat;if(Math.abs(ds)<4&&Math.abs(dl)<1.8){const side=dl>0?1:-1;o.lat=Math.max(2.4,Math.min((W.hi||8.8)-1.2,o.lat+side*dt*3));s.x-=W.Nr[P.idx][0]*side*dt*2;s.z-=W.Nr[P.idx][1]*side*dt*2;}}
 }
 // ===== مطاردة الشرطة =====
 function startChase(){EV.state='chase';$('#ask').hidden=true;EV.chase={s:Math.max(8,P.s-38),lat:P.lat,v:Math.max(0,P.v)*.6,t:0,far:0,near:0,beep:0};say('🚨 لم تمتثل! الشرطة تطاردك',3.5);}
 function chaseSim(dt){const q=EV.chase,gap=P.s-q.s,v=Math.max(0,P.v),top=Math.min(60,P.car.vmax/3.6*.93);q.t+=dt;
  const want=q.t<1?v*.6:gap>14?Math.min(top,v+12):gap>4?Math.min(top,v+3):Math.max(0,v-2);
  q.v+=Math.max(-18*dt,Math.min(8*dt,want-q.v));q.s=Math.min(W.len-6,q.s+q.v*dt);
- const goal=gap<9?(P.lat>4.8?P.lat-2.4:P.lat+2.4):Math.min(8.2,Math.max(2,P.lat)),dl=Math.max(-3.5*dt,Math.min(3.5*dt,goal-q.lat));q.lat+=dl;q.turn=dl/dt/Math.max(q.v,8)*.7;
+ const goal=gap<9?(P.lat>4.8?P.lat-2.4:P.lat+2.4):Math.min((W.hi||8.8)-.6,Math.max(2,P.lat)),dl=Math.max(-3.5*dt,Math.min(3.5*dt,goal-q.lat));q.lat+=dl;q.turn=dl/dt/Math.max(q.v,8)*.7;
  q.beep-=dt;if(q.beep<0){q.beep=.45;q.hi=!q.hi;AU.tone(q.hi?960:720,.05*Math.max(.25,1-Math.abs(gap)/150),.4);}
  if(Math.abs(gap)<4.6&&Math.abs(q.lat-P.lat)<1.9){const side=P.lat>q.lat?1:-1;P.st.x+=W.Nr[P.idx][0]*side*dt*2.5;P.st.z+=W.Nr[P.idx][1]*side*dt*2.5;P.st.vx*=1-dt*.6;P.st.vz*=1-dt*.6;}
  q.near=Math.abs(gap)<8?q.near+dt:Math.max(0,q.near-dt*.5);q.far=gap>190?q.far+dt:0;

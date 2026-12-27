@@ -83,3 +83,5 @@ input[type=range]{width:calc(var(--u)*45);accent-color:var(--o);touch-action:pan
 .toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#000c;padding:8px 18px;border-radius:10px;white-space:nowrap}
 #rotate{position:fixed;inset:0;background:#0b111cf5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:20px;z-index:30}#rotate div{font-size:60px}#rotate button{padding:8px 20px;font-size:14px}
 @media (orientation:portrait){#rotate:not(.off){display:flex}}
+
+.win{max-height:96vh;display:flex;flex-direction:column}.win .body{overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch;touch-action:pan-y}

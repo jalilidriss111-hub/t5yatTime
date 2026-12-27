@@ -47,7 +47,7 @@ function sim(dt){
  const tx=W.T[bi][0],tz=W.T[bi][1],nx=W.Nr[bi][0],nz=W.Nr[bi][1],dx=s.x-W.P[bi][0],dz=s.z-W.P[bi][1];
  let sPos=Math.max(0,Math.min(W.len,bi*4+dx*tx+dz*tz)),lat=dx*nx+dz*nz;
  // الحواجز
- const lo=1.35,hi=typeof inPark==='function'&&inPark(sPos)?60:8.8;if(lat<lo||lat>hi){const side=lat>hi?1:-1,push=lat>hi?lat-hi:lo-lat;s.x-=nx*side*push;s.z-=nz*side*push;lat=side>0?hi:lo;
+ const lo=1.35,hi=typeof inPark==='function'&&inPark(sPos)?60:W.hi||8.8;if(lat<lo||lat>hi){const side=lat>hi?1:-1,push=lat>hi?lat-hi:lo-lat;s.x-=nx*side*push;s.z-=nz*side*push;lat=side>0?hi:lo;
   const vn=(s.vx*nx+s.vz*nz)*side;if(vn>0){s.vx-=nx*side*vn*1.25;s.vz-=nz*side*vn*1.25;const k=Math.max(.6,1-vn*.022);s.vx*=k;s.vz*=k;s.r*=.4;if(vn>2.5)hit(vn);
     else if(Math.random()<.3)puff([s.x+nx*side,P.y+.5,s.z+nz*side],[-tx*3,1+Math.random()*2,-tz*3],[1,.8,.3],1,.08,.25,-.01);}
   // ساعد السيارة ترجع موازية للطريق
@@ -93,15 +93,15 @@ function garageMesh(){if(gbuild)return gbuild;const b=new Builder();b.quad([-14,
 function setScene(u,E,q,sh){const m=main3;gl.useProgram(m.p);
  gl.uniform3fv(m.u.sunDir,E.sun);gl.uniform3fv(m.u.sunCol,E.sc);gl.uniform3fv(m.u.amb,E.amb);gl.uniform3fv(m.u.skyTop,E.top);gl.uniform3fv(m.u.fogc,E.fog);
  gl.uniform1f(m.u.night,E.night);gl.uniform1f(m.u.wet,E.wet);gl.uniform1f(m.u.fogD,1.7/q.dist*E.fogK);gl.uniform1f(m.u.detail,q.detail);gl.uniform1f(m.u.time,time);
- gl.uniform1f(m.u.shadowOn,sh&&q.shadow?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1i(m.u.tA,3);gl.uniform1i(m.u.tG,4);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
+ gl.uniform1f(m.u.shadowOn,sh&&q.shadow&&save.set.shadows?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1i(m.u.tA,3);gl.uniform1i(m.u.tG,4);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
 function drawMesh(u,m,M){gl.uniformMatrix4fv(u.M,false,M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
 function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
  const hx=Math.sin(camYaw),hz=Math.cos(camYaw),behind=(x,z)=>game.on?-((x-P.st.x)*hx+(z-P.st.z)*hz):-1e9;
  if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
- if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>130)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;drawMesh(u,c.m,c.M);}
+ if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>130)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
-  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:envNow().night>0,slope:-Math.atan(r.slope)*t.dir,far:d>28||dist<200},{paint:t.paint},true,depth);}
+  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:envNow().night>0,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},true,depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
    brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}}
 function sprite(a,p,col,al,size){a.push(p[0],p[1],p[2],col[0],col[1],col[2],al,size);}
@@ -117,7 +117,7 @@ function effects(cam,E,q,h,dt){
  // توهج الأضواء
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
  const dusk=E.night?1:E.wet?.55:.3;
- const pool=[];for(const l of W.lamps){const d=Math.hypot(l.p[0]-cam.eye[0],l.p[2]-cam.eye[2]);if(d>q.dist*.7)continue;sprite(add,l.p,[1,.82,.5],.75*dusk,E.night?3:1.4);
+ const pool=[];for(const l of save.set.lamps?W.lamps:[]){const d=Math.hypot(l.p[0]-cam.eye[0],l.p[2]-cam.eye[2]);if(d>q.dist*.7)continue;sprite(add,l.p,[1,.82,.5],.75*dusk,E.night?3:1.4);
   if(E.night&&d<140){const c=[l.p[0],l.g+.07,l.p[2]],tr=[];for(let i=0;i<12;i++){const u=i/12*6.283,v=(i+1)/12*6.283;sprite(tr,c,[1,.75,.4],E.wet?.2:.28,0);sprite(tr,[c[0]+Math.cos(u)*7,c[1],c[2]+Math.sin(u)*7],[1,.75,.4],0,0);sprite(tr,[c[0]+Math.cos(v)*7,c[1],c[2]+Math.sin(v)*7],[1,.75,.4],0,0);}for(const n of tr)pool.push(n);}}
  if(pool.length)fxDraw(pool,gl.TRIANGLES);
  const carGlow=(id,pos,yaw,st,lo)=>{const c=prepCar(id,lo),f=[Math.sin(yaw),0,Math.cos(yaw)],facing=(cam.eye[0]-pos[0])*f[0]+(cam.eye[2]-pos[2])*f[2];
@@ -130,9 +130,10 @@ function effects(cam,E,q,h,dt){
   if(P.boost){const f=[Math.sin(P.st.psi),Math.cos(P.st.psi)];for(const k of[2.3,2.55,2.8])sprite(add,[P.st.x-f[0]*k,P.y+.42,P.st.z-f[1]*k],[.3,.7,1],.8,.55);}}
  fxDraw(add,gl.POINTS,true);gl.disable(gl.BLEND);gl.depthMask(true);
 }
+let hudN=0,hudDt=0;
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
- const w=Math.max(2,Math.round(cw*dpr*q.scale)),h=Math.max(2,Math.round(chh*dpr*q.scale));
+ const w=Math.max(2,Math.round(cw*dpr*q.scale*save.set.res)),h=Math.max(2,Math.round(chh*dpr*q.scale*save.set.res));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  ensureTargets(w,h,q);const asp=w/h,garage=screen==='garage'||screen==='shop';
  let E=envNow(),cam,pos,fwd;
@@ -152,7 +153,7 @@ function render(dt){
  const player=game.on;
  // ١. خريطة الظل
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);let SVP=I4();
- if(q.shadow&&!garage){const c=player?[P.st.x+Math.sin(camYaw)*18,P.y,P.st.z+Math.cos(camYaw)*18]:[pos.x,pos.y,pos.z];
+ if(q.shadow&&save.set.shadows&&!garage){const c=player?[P.st.x+Math.sin(camYaw)*18,P.y,P.st.z+Math.cos(camYaw)*18]:[pos.x,pos.y,pos.z];
   SVP=ortho(c,E.sun,q.detail>2?38:45);gl.bindFramebuffer(gl.FRAMEBUFFER,shadowRT.f);gl.viewport(0,0,shadowRT.n,shadowRT.n);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(depth3.p);gl.uniformMatrix4fv(depth3.u.VP,false,SVP);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);drawScene(depth3.u,c,[0,0,1],q,110,true,player);
   if(!player)drawCar(depth3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{},look(save.car),false,true);gl.disable(gl.POLYGON_OFFSET_FILL);}
@@ -163,7 +164,7 @@ function render(dt){
   gl.uniform3fv(u.fwd,cm.fwd);gl.uniform3fv(u.rgt,cm.rgt);gl.uniform3fv(u.up,cm.up);gl.uniform3fv(u.skyTop,E.top);gl.uniform3fv(u.fogc,E.fog);gl.uniform3fv(u.sunDir,E.sun);gl.uniform3fv(u.sunCol,E.sc);
   gl.uniform1f(u.clouds,E.clouds);gl.uniform1f(u.night,E.night);gl.uniform1f(u.time,time);gl.uniform1f(u.detail,q.detail);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.DEPTH_TEST);setScene(main3.u,E,q,!mirror&&!garage);const m=main3.u;gl.uniformMatrix4fv(m.VP,false,cm.VP);gl.uniformMatrix4fv(m.SVP,false,SVP);gl.uniform3fv(m.eye,cm.eye);
-  let hp=0;if(player&&(game.lights||inp.high)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)];hp=(E.night?1:E.wet?.4:.18)*(inp.high?1.9:1);
+  let hp=0;if(player&&save.set.beam&&(game.lights||inp.high)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)];hp=(E.night?1:E.wet?.4:.18)*(inp.high?1.9:1);
    gl.uniform3fv(m.hlPos,[s.x+g[0]*1.6,P.y+1,s.z+g[1]*1.6]);gl.uniform3fv(m.hlDir,vnorm([g[0],-.09+(P.slope||0),g[1]]));gl.uniform1f(m.hlRange,inp.high?120:55);}
   gl.uniform1f(m.hlPow,hp);
   if(garage){drawMesh(m,garageMesh());drawCar(main3,gCar,[0,.1,0],0,{},look(gCar),false,false);return;}
@@ -173,13 +174,13 @@ function render(dt){
  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  scene(cam);if(!garage)effects(cam,E,q,h,dt);
  // ٣. المرايا: الوسطى في كل الكاميرات، والجانبيتان في الكاميرا الأمامية
- if(player&&!game.ghost)for(const[fx,fy,fw,fh,side]of mirrorRects(cw,chh)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)],mw=w*fw/cw|0,mh=h*fh/chh|0,mx=w*fx/cw|0,my=h-mh-(h*fy/chh|0),o=side*1.1;
+ if(player&&!game.ghost&&save.set.mirrors)for(const[fx,fy,fw,fh,side]of mirrorRects(cw,chh)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)],mw=w*fw/cw|0,mh=h*fh/chh|0,mx=w*fx/cw|0,my=h-mh-(h*fy/chh|0),o=side*1.1;
   const ex=s.x-g[0]*.3-g[1]*o,ez=s.z-g[1]*.3+g[0]*o,py=P.y+(side?1.25:1.75);
   const m=camera([ex,py,ez],[ex-g[0]*20-g[1]*side*4,py-.95-(P.slope||0)*20,ez-g[1]*20+g[0]*side*4],side?.5:.42,mw/mh,500);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
   gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms);gl.viewport(mx,my,mw,mh);gl.enable(gl.SCISSOR_TEST);gl.scissor(mx,my,mw,mh);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);scene(m,true);
   if(side)drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer},look(save.car),false,false);gl.disable(gl.SCISSOR_TEST);}
- postProcess(q);
- overlay(cam,E,q,dt,cw,chh,dpr);
+ postProcess(save.set.bloom?q:{...q,bloom:0});
+ hudDt+=dt;if(++hudN%2||game.paused||!game.on){overlay(cam,E,q,hudDt,cw,chh,dpr);hudDt=0;}
 }
 // أماكن المرايا بالبكسل على الشاشة: [س، ص، عرض، ارتفاع، الجهة]
 function mirrorRects(w,h){const U=Math.min(h/100,w*.0056),mw=U*52,mh=U*14,r=[[(w-mw)/2,U*2,mw,mh,0]];
@@ -206,7 +207,7 @@ function overlay(cam,E,q,dt,w,h,dpr){
  // الوقت والنقاط والتقدم
  const tx=w/2,ty=U*18.5;g.fillStyle='rgba(10,18,32,.75)';g.fillRect(tx-U*17,ty,U*34,U*7);text(clock(P.time),tx-U*7,ty+U*3.5,U*4,'#fff');text('★ '+fmt(P.score),tx+U*9,ty+U*3.5,U*3.2,'#ffb13b');
  if(W.info.loop)text((P.dist/1000).toFixed(1)+' كم',tx,ty+U*9,U*2.8,'#fff');else{g.fillStyle='#ffffff30';g.fillRect(tx-U*17,ty+U*7,U*34,U*.8);g.fillStyle='#ffb13b';g.fillRect(tx-U*17,ty+U*7,U*34*P.s/W.len,U*.8);}
- for(const[x,y,mw,mh,side]of mirrorRects(w,h)){g.strokeStyle='#0c0e13';g.lineWidth=U*1.5;g.beginPath();g.roundRect(x,y,mw,mh,U*(side?4:2.5));g.stroke();g.strokeStyle='#8fa6c9';g.lineWidth=U*.25;g.stroke();
+ for(const[x,y,mw,mh,side]of save.set.mirrors?mirrorRects(w,h):[]){g.strokeStyle='#0c0e13';g.lineWidth=U*1.5;g.beginPath();g.roundRect(x,y,mw,mh,U*(side?4:2.5));g.stroke();g.strokeStyle='#8fa6c9';g.lineWidth=U*.25;g.stroke();
   if(!side){g.fillStyle='#0c0e13';g.fillRect(w/2-U,0,U*2,y);}}
  // الخريطة الصغيرة
  const M=U*28,mx=w-M-U*2,my=U*2,sc=M/420,s=P.st;g.save();g.beginPath();g.roundRect(mx,my,M,M*.96,U*2);g.fillStyle='rgba(14,24,40,.85)';g.fill();g.clip();
