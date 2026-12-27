@@ -1,0 +1,12 @@
+'use strict';
+// ===== الحفظ =====
+const SAVE_KEY='t5yat-save-v1';
+const DEF={money:0,best:{},car:'polo',owned:['polo'],cars:{},set:{steer:'arrows',sens:1,us:false,fps:60,q:2,sfx:.8,turbo:true,music:.35,nitro:'manual',unlock:true,traffic:1,assist:true,gearbox:'auto'},race:{track:'arc',time:1,weather:0}};
+let save=JSON.parse(JSON.stringify(DEF));
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s){save={...save,...s,set:{...save.set,...s.set},race:{...save.race,...s.race}};}}catch(e){}
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+function carState(id){return save.cars[id]||(save.cars[id]={paint:null,rim:0,rimSize:1,tint:1,spoiler:false,intake:false,turbo:false,stage:0,smoke:.4,wear:0,parts:[]});}
+const isOwned=id=>save.set.unlock||save.owned.includes(id);
+function powerMult(st){return (st.intake?1.08:1)*(st.turbo?1.35:1)*[1,1.15,1.28][st.stage];}
+function tunedCar(id){const c=CARS.find(c=>c.id===id),st=carState(id),m=powerMult(st)*(1-Math.max(0,st.wear-.5)*.6);
+ return{...c,hp:Math.round(c.hp*m),P:c.P*m,a0:c.a0*(1+(m-1)*.65),turn:c.turn*(1-st.wear*.1)};}
