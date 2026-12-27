@@ -56,7 +56,7 @@
  }
  const bw=buildWorld;buildWorld=function(id,q){if(id!=='highway')return bw(id,q);if(W&&W.id===id&&W.detail===q.detail)return;if(W)W.chunks.forEach(c=>{freeMesh(c.m);freeMesh(c.mt);freeMesh(c.mh);});build(q);};
  // تجهيز موديلات الزحمة مسبقا (يمنع التقطيع أثناء اللعب) ووضع البداية
- const it=initTraffic;initTraffic=function(n,f){for(const c of CARS)prepCar(c.id,true);
+ const it=initTraffic;initTraffic=function(n,f){for(const c of CARS){prepCar(c.id,true);lightMesh(c.id);}
   if(W.info.loop){const r=roadAt(W.period+14,2.9);P.s=f=W.period+14;P.idx=r.i;P.y=r.y;P.st.x=r.x;P.st.z=r.z;P.st.psi=camYaw=r.yaw;}
   it(n,f);if(W.info.loop){EV.cp=P.s+900;EV.cpOn=!W.nocp;EV.bus=false;EV.stopS=-1e5;EV.lastS=P.s;}};
  // عند قطع دورة كاملة نرجع كل شيء 960 مترا للخلف دون أن يلاحظ اللاعب

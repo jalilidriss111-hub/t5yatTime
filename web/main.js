@@ -33,12 +33,14 @@ function sim(dt){
  const s=P.st,car=P.car,env=envNow();P.time+=dt;
  let steer=inp.right-inp.left;if(save.set.steer==='wheel')steer=game.wheel;if(save.set.steer==='tilt'&&!steer)steer=game.tilt;
  // مساعدة المنعطف: نحسب انحناء الطريق أمام السيارة
- let curve=0;if(save.set.assist&&!P.rev){const yaw=i=>{const t=W.T[Math.max(0,Math.min(W.N-1,i))];return Math.atan2(t[0],t[1]);},i=P.idx,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ let curve=0;const ez=save.set.drive==='easy';if((save.set.assist||ez)&&!P.rev){const yaw=i=>{const t=W.T[Math.max(0,Math.min(W.N-1,i))];return Math.atan2(t[0],t[1]);},i=P.idx,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   curve=-wrap(yaw(i+4)-yaw(i-1))/20*Math.max(0,s.speed||0)*Math.max(0,Math.cos(s.psi-yaw(i)));}
  // علبة السرعة: في الوضع اليدوي يحدّ الغيار من السرعة ومن العزم
  let power=1;if(save.set.gearbox==='manual'){const f=Math.max(0,s.speed||0)/(car.vmax/3.6),g=P.man;if(f>GEARS[g])power=0;else if(g>1&&f<GEARS[g-1]*.7)power=Math.max(.25,f/(GEARS[g-1]*.7));}
- step(car,s,{steer:Math.max(-1,Math.min(1,steer*save.set.sens)),gas:inp.gas,brake:inp.brake,hand:inp.hand,rev:P.rev},{wet:env.wet>0,off:false,curve,power},dt);
+ step(ez?{...car,turn:11,lat:2.3,stab:1,v0:34,assist:1}:car,s,{steer:Math.max(-1,Math.min(1,steer*save.set.sens)),gas:inp.gas,brake:inp.brake,hand:inp.hand,rev:P.rev},{wet:env.wet>0,off:false,curve,power},dt);
  let v=s.speed;
+ // الوضع السهل: السيارة تستقيم مع الطريق وحدها كي ترفع يدك
+ if(ez&&!P.rev&&v>3&&Math.abs(steer)<.08){const t=W.T[P.idx];let d=Math.atan2(t[0],t[1])-s.psi;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.7)s.psi+=d*Math.min(1,dt*2);}
  // النيترو
  const boost=(inp.nitro||(save.set.nitro==='auto'&&inp.gas&&P.nitro>.95)||P.auto>0)&&P.nitro>0&&inp.gas;
  if(boost){if(save.set.nitro==='auto')P.auto=1;P.nitro=Math.max(0,P.nitro-dt*.28);s.vx+=Math.sin(s.psi)*5*dt;s.vz+=Math.cos(s.psi)*5*dt;}else P.auto=0;P.boost=boost;
@@ -101,7 +103,7 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
  if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
  if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>130)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
-  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:envNow().night>0,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},true,depth);}
+  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},true,depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
    brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}}
 function sprite(a,p,col,al,size){a.push(p[0],p[1],p[2],col[0],col[1],col[2],al,size);}
@@ -133,7 +135,7 @@ function effects(cam,E,q,h,dt){
 let hudN=0,hudDt=0;
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
- const w=Math.max(2,Math.round(cw*dpr*q.scale*save.set.res)),h=Math.max(2,Math.round(chh*dpr*q.scale*save.set.res));
+ const w=Math.max(2,Math.round(cw*Math.min(2,dpr*q.scale)*save.set.res)),h=Math.max(2,Math.round(chh*Math.min(2,dpr*q.scale)*save.set.res));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  ensureTargets(w,h,q);const asp=w/h,garage=screen==='garage'||screen==='shop';
  let E=envNow(),cam,pos,fwd;
@@ -159,17 +161,19 @@ function render(dt){
   if(!player)drawCar(depth3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{},look(save.car),false,true);gl.disable(gl.POLYGON_OFFSET_FILL);}
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowRT.t);gl.activeTexture(gl.TEXTURE0);
  // ٢. المشهد
- const scene=(cm,mirror)=>{
-  gl.disable(gl.DEPTH_TEST);gl.useProgram(skyP.p);gl.bindVertexArray(null);const u=skyP.u;
+ const sky=cm=>{
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.useProgram(skyP.p);gl.bindVertexArray(null);const u=skyP.u;
   gl.uniform3fv(u.fwd,cm.fwd);gl.uniform3fv(u.rgt,cm.rgt);gl.uniform3fv(u.up,cm.up);gl.uniform3fv(u.skyTop,E.top);gl.uniform3fv(u.fogc,E.fog);gl.uniform3fv(u.sunDir,E.sun);gl.uniform3fv(u.sunCol,E.sc);
-  gl.uniform1f(u.clouds,E.clouds);gl.uniform1f(u.night,E.night);gl.uniform1f(u.time,time);gl.uniform1f(u.detail,q.detail);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform1f(u.clouds,E.clouds);gl.uniform1f(u.night,E.night);gl.uniform1f(u.time,time);gl.uniform1f(u.detail,q.detail);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);gl.depthMask(true);
+ };
+ const scene=(cm,mirror)=>{
   gl.enable(gl.DEPTH_TEST);setScene(main3.u,E,q,!mirror&&!garage);const m=main3.u;gl.uniformMatrix4fv(m.VP,false,cm.VP);gl.uniformMatrix4fv(m.SVP,false,SVP);gl.uniform3fv(m.eye,cm.eye);
   let hp=0;if(player&&save.set.beam&&(game.lights||inp.high)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)];hp=(E.night?1:E.wet?.4:.18)*(inp.high?1.9:1);
    gl.uniform3fv(m.hlPos,[s.x+g[0]*1.6,P.y+1,s.z+g[1]*1.6]);gl.uniform3fv(m.hlDir,vnorm([g[0],-.09+(P.slope||0),g[1]]));gl.uniform1f(m.hlRange,inp.high?120:55);}
   gl.uniform1f(m.hlPow,hp);
-  if(garage){drawMesh(m,garageMesh());drawCar(main3,gCar,[0,.1,0],0,{},look(gCar),false,false);return;}
+  if(garage){drawMesh(m,garageMesh());drawCar(main3,gCar,[0,.1,0],0,{},look(gCar),false,false);sky(cm);return;}
   drawScene(m,cm.eye,cm.fwd,q,mirror?120:q.dist,false,player&&!mirror);
-  if(!player)drawCar(main3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{lights:E.night>0},look(save.car),false,false);};
+  if(!player)drawCar(main3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{lights:E.night>0},look(save.car),false,false);sky(cm);};
  rimColor=RIMS[carState(garage?gCar:save.car).rim]||RIMS[1];
  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.ms);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  scene(cam);if(!garage)effects(cam,E,q,h,dt);
@@ -225,8 +229,8 @@ function overlay(cam,E,q,dt,w,h,dpr){
 function askTilt(){const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)D.requestPermission().catch(()=>{});}
 addEventListener('deviceorientation',e=>{const a=(screen_angle()+360)%360,v=a===90?e.beta:a===270?-e.beta:e.gamma;if(v!=null)game.tilt=Math.abs(v)<3?0:Math.max(-1,Math.min(1,v/28));});
 const screen_angle=()=>(window.screen.orientation&&window.screen.orientation.angle)||window.orientation||0;
-document.querySelectorAll('#hud [data-k]').forEach(b=>{const k=b.dataset.k,up=()=>{inp[k]=0;if(k!=='nitro')b.classList.remove('on');else b.classList.remove('on');};
- b.addEventListener('pointerdown',e=>{e.preventDefault();AU.init();if(k==='high'&&P){game.flash=1;flashTraffic(P);AU.tone(1500,.06,.05);}if(k==='horn'&&P){flashTraffic(P);}inp[k]=1;b.classList.add('on');});
+document.querySelectorAll('#hud [data-k]').forEach(b=>{const k=b.dataset.k,up=e=>{if(e.pointerType==='touch')return;inp[k]=0;if(k!=='nitro')b.classList.remove('on');else b.classList.remove('on');};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='touch')return;AU.init();if(k==='high'&&P){game.flash=1;flashTraffic(P);AU.tone(1500,.06,.05);}if(k==='horn'&&P){flashTraffic(P);}inp[k]=1;b.classList.add('on');});
  for(const t of['pointerup','pointercancel','pointerleave','lostpointercapture'])b.addEventListener(t,up);b.addEventListener('contextmenu',e=>e.preventDefault());});
 const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();AU.init();f(e);});
 const setInd=v=>game.ind=game.ind===v?0:v;
@@ -256,9 +260,9 @@ function pause(){if(!game.on)return;game.paused=true;for(const k in inp)inp[k]=0
  scr.querySelector('.bar button').replaceWith(Object.assign(document.createElement('span'),{textContent:'⏸'}));}
 // المقود الدائري
 {const el=$('#wheel');let a0=null,rot=0;const ang=e=>{const r=el.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);};
- el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);a0=ang(e)-rot;});
+ el.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='touch')return;el.setPointerCapture(e.pointerId);a0=ang(e)-rot;});
  el.addEventListener('pointermove',e=>{if(a0===null)return;let d=ang(e)-a0;d=Math.atan2(Math.sin(d),Math.cos(d));rot=Math.max(-2.1,Math.min(2.1,d));game.wheel=rot/1.7;el.style.transform=`rotate(${rot}rad)`;});
- for(const t of['pointerup','pointercancel'])el.addEventListener(t,()=>{a0=null;rot=0;game.wheel=0;el.style.transform='';});}
+ for(const t of['pointerup','pointercancel'])el.addEventListener(t,e=>{if(e.pointerType==='touch')return;a0=null;rot=0;game.wheel=0;el.style.transform='';});}
 const KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',' ':'hand',a:'left',d:'right',w:'gas',s:'brake',h:'high',n:'nitro',g:'horn'};
 addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){if((k==='high'||k==='horn')&&!e.repeat&&game.on)flashTraffic(P);inp[k]=1;e.preventDefault();}
  if(!game.on||e.repeat)return;if(e.key==='c'){game.cam=(game.cam+1)%4;markCam();}if(e.key==='Escape')pause();});

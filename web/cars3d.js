@@ -66,7 +66,9 @@ function smoothNormals(mesh,b){const f=b.f,n=b.n,fn=[],map=new Map(),key=i=>Math
  gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.BYTE,true,4,0);gl.bindVertexArray(null);}
 // look: {paint,rim,rimSize,spoiler}
 function drawCar(P,id,pos,yaw,st,look,lo,depth){
- const c=prepCar(id,lo),u=P.u,base=chain(T(pos[0],pos[1],pos[2]),Ry(yaw),Rx(st.slope||0));
+ const u=P.u,base=chain(T(pos[0],pos[1],pos[2]),Ry(yaw),Rx(st.slope||0));
+ if(lo){const m=lightMesh(id);if(!depth){gl.uniform3fv(u.paint,look.paint||[-1,0,0]);gl.uniform1f(u.tint,.45);}gl.uniformMatrix4fv(u.M,false,base);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);return;}
+ const c=prepCar(id,lo);
  const bodyM=chain(base,T(0,.55,0),Rz(st.roll||0),Rx(st.pitch||0),T(0,-.55,0));
  const draw=(m,M)=>{if(!m)return;gl.uniformMatrix4fv(u.M,false,M);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
  if(!depth){gl.uniform3fv(u.paint,look.paint||[-1,0,0]);gl.uniform1f(u.tint,look.tint===undefined?.45:look.tint);}
@@ -91,3 +93,15 @@ function rimMesh(R){const k=(R*100|0)+'_'+rimColor.join();if(rimCache[k])return 
 let rimColor=[.8,.82,.85];
 let _sp=null;function spoilerMesh(){if(_sp)return _sp;const b=new Builder(),k=[.05,.05,.06];
  b.box(0,.22,0,.82,.05,.17,k,4);for(const s of[-.55,.55])b.box(s,-.02,0,.04,.25,.06,k,10);for(const s of[-.83,.83])b.box(s,.14,0,.02,.17,.2,k,10);return _sp=b.mesh();}
+
+// نسخة خفيفة للزحمة: دمج النقاط المتقاربة (حوالي عُشر المثلثات)
+const lightCache={};
+function lightMesh(id){if(lightCache[id])return lightCache[id];const m=MODELS_LO[id],P=un64(m.p,Int16Array),C=un64(m.c,Uint8Array),I=un64(m.i,m.w?Uint32Array:Uint16Array),G=230;
+ const cl=new Map(),of=[];for(let i=0;i<P.length/3;i++){const k=Math.round(P[i*3]/G)+','+Math.round(P[i*3+1]/G)+','+Math.round(P[i*3+2]/G);let c=cl.get(k);if(!c)cl.set(k,c={x:0,y:0,z:0,n:0});c.x+=P[i*3];c.y+=P[i*3+1];c.z+=P[i*3+2];c.n++;of[i]=c;}
+ const hist={};for(let t=0;t<I.length;t+=3){const i=I[t];if(P[i*3+1]<450||C[i*3]+C[i*3+1]+C[i*3+2]<75)continue;const k=(C[i*3]>>5)+','+(C[i*3+1]>>5)+','+(C[i*3+2]>>5);hist[k]=(hist[k]||0)+1;}
+ const paint=Object.keys(hist).sort((a,b)=>hist[b]-hist[a])[0].split(',').map(v=>v*32+16),b=new Builder(),seen=new Set(),ids=new Map();
+ const id_=c=>{let v=ids.get(c);if(v===undefined)ids.set(c,v=ids.size);return v;},pt=c=>[c.x/c.n/1000,c.y/c.n/1000,c.z/c.n/1000];
+ for(let t=0;t<I.length;t+=3){const a=of[I[t]],c=of[I[t+1]],d=of[I[t+2]];if(a===c||c===d||a===d)continue;const k=[id_(a),id_(c),id_(d)].sort((x,y)=>x-y).join();if(seen.has(k))continue;seen.add(k);
+  const i=I[t],isP=Math.abs(C[i*3]-paint[0])<46&&Math.abs(C[i*3+1]-paint[1])<46&&Math.abs(C[i*3+2]-paint[2])<46&&P[i*3+1]>280;
+  b.tri(pt(a),pt(c),pt(d),[C[i*3]/255,C[i*3+1]/255,C[i*3+2]/255],isP?4:0);}
+ const mesh=b.mesh();flatNormals(mesh,b);return lightCache[id]=mesh;}
