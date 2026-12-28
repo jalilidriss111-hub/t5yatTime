@@ -8,7 +8,7 @@
  // مستقيم أمام الجامع، ومنعرجات خفيفة بعده
  const cx=z=>{const f=((z%L)+L)%L;return X0+40*g(f,1900,220)-48*g(f,2450,180)+22*g(f,2850,140);};
  TRACKDATA.mosque={nx:0,nz:0,cell:16,k:'',path:Array.from({length:81},(_,i)=>[cx(i*L/80),i*L/80])};
- TRACKS.push({id:'mosque',name:'طريق '+(TRACKS.length+1),diff:2,desc:'طريق الجامع الأعظم: أربعة مسارات في كل اتجاه، بلا نهاية',free:1,loop:1});
+ TRACKS.push({id:'mosque',name:'طريق '+(TRACKS.length+1),diff:2,desc:'طريق الجامع الأعظم: أربعة مسارات في كل اتجاه. التجوال الحر: حتى وهران',free:1,loop:1});
  function build(q){
   const info=TRACKS.find(t=>t.id==='mosque'),P=[],Y=[],Tn=[],Nr=[],N=L*COP/4+1;
   for(let i=0;i<N;i++){const z=i*4,d=(cx(z+1)-cx(z-1))/2,l=Math.hypot(d,1);P.push([cx(z),z]);Y.push(0);Tn.push([d/l,1/l]);Nr.push([-1/l,d/l]);}

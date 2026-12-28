@@ -43,6 +43,7 @@ void main(){
    vec2 t=normalize(vec2(-n.z,n.x));vec2 p=vec2(mod(dot(w.xz,t),6.)-3.,mod(w.y,11.));float x=abs(p.x);
    float d=p.y<6.?x-2.1:length(vec2(x+1.2,p.y-6.))-3.3;float in_=1.-smoothstep(-.08,.08,d),rim=(1.-smoothstep(.3,.45,abs(d-.35)));
    base=mix(base*(1.-.18*rim),vec3(.34,.28,.2)*(.55+.45*smoothstep(0.,8.,p.y)),in_);glow=night*in_*.45;spec=.1; }
+ else if(mt==22){ glow=step(.5,fract(time*1.4)); }
  else if(mt==3){ float big=noise(w.xz*.045);base*=.82+.36*noise(w.xz*.09);
    if(col.g>col.r){base=mix(base,base*vec3(1.3,1.08,.72),smoothstep(.45,.85,big));
      if(detail>0.&&dist<110.){float fine=noise(w.xz*3.1)*.6+noise(w.xz*9.7)*.4;base*=1.+(fine-.5)*.75*(1.-dist/110.);}}
