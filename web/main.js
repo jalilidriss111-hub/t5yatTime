@@ -94,7 +94,7 @@ function garageMesh(){if(gbuild)return gbuild;const b=new Builder();b.quad([-14,
  for(let i=0;i<5;i++)b.box(7.5,.0+i*.28,-4.5,.42,.26,.42,[.08,.08,.09],0,i);b.box(-7.5,0,-4,.7,1.6,.5,[.15,.35,.6],10);return gbuild=b.mesh();}
 function setScene(u,E,q,sh){const m=main3;gl.useProgram(m.p);
  gl.uniform3fv(m.u.sunDir,E.sun);gl.uniform3fv(m.u.sunCol,E.sc);gl.uniform3fv(m.u.amb,E.amb);gl.uniform3fv(m.u.skyTop,E.top);gl.uniform3fv(m.u.fogc,E.fog);
- gl.uniform1f(m.u.night,E.night);gl.uniform1f(m.u.wet,E.wet);gl.uniform1f(m.u.fogD,1.7/q.dist*E.fogK);gl.uniform1f(m.u.detail,q.detail);gl.uniform1f(m.u.time,time);
+ gl.uniform1f(m.u.night,E.night);gl.uniform1f(m.u.wet,E.wet);gl.uniform1f(m.u.fogD,1.7/q.dist*E.fogK*(W&&W.fog||1));gl.uniform1f(m.u.detail,q.detail);gl.uniform1f(m.u.time,time);
  gl.uniform1f(m.u.shadowOn,sh&&q.shadow&&save.set.shadows?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1i(m.u.tA,3);gl.uniform1i(m.u.tG,4);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
 function drawMesh(u,m,M){gl.uniformMatrix4fv(u.M,false,M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
 function drawScene(u,eye,fwd,q,dist,depth,player){
@@ -103,7 +103,7 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
  if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
  if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);
   // المعلم الكبير يُرى من بعيد
-  if(c.land){if(save.set.bld!==null&&d<1700&&behind(c.x,c.z)<330)drawMesh(u,c.m,c.M);continue;}if(d>dist+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
+  if(c.land){if(save.set.bld!==null&&d<1700&&behind(c.x,c.z)<330)drawMesh(u,c.m,c.M);continue;}if(d>dist*(W.cull||1)+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees&&!(W.lod&&d>W.lod))drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
   drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},t.mood!=='speed'||farCar(t,depth),depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
@@ -122,7 +122,7 @@ function effects(cam,E,q,h,dt){
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
  const dusk=E.night?1:E.wet?.55:.3;
  const pool=[];for(const l of save.set.lamps?W.lamps:[]){const d=Math.hypot(l.p[0]-cam.eye[0],l.p[2]-cam.eye[2]);if(d>q.dist*.7)continue;sprite(add,l.p,[1,.82,.5],.75*dusk,E.night?3:1.4);
-  if(E.night&&d<140){const c=[l.p[0],l.g+.07,l.p[2]],tr=[];for(let i=0;i<12;i++){const u=i/12*6.283,v=(i+1)/12*6.283;sprite(tr,c,[1,.75,.4],E.wet?.2:.28,0);sprite(tr,[c[0]+Math.cos(u)*7,c[1],c[2]+Math.sin(u)*7],[1,.75,.4],0,0);sprite(tr,[c[0]+Math.cos(v)*7,c[1],c[2]+Math.sin(v)*7],[1,.75,.4],0,0);}for(const n of tr)pool.push(n);}}
+  if(E.night&&d<140&&!W.baked){const c=[l.p[0],l.g+.07,l.p[2]],tr=[];for(let i=0;i<12;i++){const u=i/12*6.283,v=(i+1)/12*6.283;sprite(tr,c,[1,.75,.4],E.wet?.2:.28,0);sprite(tr,[c[0]+Math.cos(u)*7,c[1],c[2]+Math.sin(u)*7],[1,.75,.4],0,0);sprite(tr,[c[0]+Math.cos(v)*7,c[1],c[2]+Math.sin(v)*7],[1,.75,.4],0,0);}for(const n of tr)pool.push(n);}}
  if(pool.length)fxDraw(pool,gl.TRIANGLES);
  const carGlow=(id,pos,yaw,st,lo)=>{const c=prepCar(id,lo),f=[Math.sin(yaw),0,Math.cos(yaw)],facing=(cam.eye[0]-pos[0])*f[0]+(cam.eye[2]-pos[2])*f[2];
   const put=(a,col,al,sz)=>{for(const[x,y,z]of a)sprite(add,[pos[0]+x*f[2]+z*f[0],pos[1]+y,pos[2]-x*f[0]+z*f[2]],col,al,sz);};

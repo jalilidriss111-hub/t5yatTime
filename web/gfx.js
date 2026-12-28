@@ -25,8 +25,14 @@ void main(){
  vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
  if(dot(nr,nr)>.3){vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
  vec3 base=col;float spec=0.,refl=0.,glow=0.;float dist=length(eye-w);
- if(mt==1||mt==9){ if(detail>0.&&dist<90.){float g=noise(w.xz*9.);base*=.92+.16*g;if(detail>1.)base*=.93+.14*noise(w.xz*.7);}
+ if(mt==1||mt==9||mt==19){ if(mt==19)base=vec3(.2,.21,.24);
+   if(detail>0.&&dist<90.){float g=noise(w.xz*9.);base*=.92+.16*g;if(detail>1.)base*=.93+.14*noise(w.xz*.7);}
    refl=wet*.55;spec=.08+wet*.7;base*=1.-wet*.38; }
+ else if(mt==18&&abs(n.y)<.5){ // واجهة بنوافذ مرسومة في الشيدر بدل مثلثات
+   vec2 t=normalize(vec2(-n.z,n.x)),g=vec2(dot(w.xz,t)/3.1,(w.y-1.6)/3.3),f=fract(g),a=clamp(fwidth(g),.002,1.);
+   vec2 k=smoothstep(vec2(.22)-a,vec2(.22)+a,f)-smoothstep(vec2(.78,.6)-a,vec2(.78,.6)+a,f);
+   float m=mix(k.x*k.y,.21,clamp(max(a.x,a.y)*2.-.5,0.,1.))*step(0.,g.y);
+   base=mix(base,vec3(.2,.26,.34),m);spec=.6*m;refl=.2*m;glow=night*m*step(.6,h21(floor(g)))*.85; }
  else if(mt==3){ float big=noise(w.xz*.045);base*=.82+.36*noise(w.xz*.09);
    if(col.g>col.r){base=mix(base,base*vec3(1.3,1.08,.72),smoothstep(.45,.85,big));
      if(detail>0.&&dist<110.){float fine=noise(w.xz*3.1)*.6+noise(w.xz*9.7)*.4;base*=1.+(fine-.5)*.75*(1.-dist/110.);}}
@@ -56,7 +62,7 @@ void main(){
  vec3 c=base*(amb*(.75+.25*n.y)+sunCol*d);
  vec3 r=reflect(-v,n);
  if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
- c+=sunCol*spec*pow(max(dot(r,sunDir),0.),mt==1?60.:28.)*sh*.6;
+ c+=sunCol*spec*pow(max(dot(r,sunDir),0.),(mt==1||mt==19)?60.:28.)*sh*.6;
  // الأضواء الأمامية
  if(hlPow>0.){vec3 q=w-hlPos;vec2 fw=normalize(hlDir.xz);float x=dot(q.xz,fw),z=dot(q.xz,vec2(-fw.y,fw.x));
   if(x>0.&&x<hlRange){float hi=step(80.,hlRange);float wd=1.1+x*mix(.2,.12,hi);
@@ -66,8 +72,10 @@ void main(){
    float att=lat*far*cut*hlPow;att=att/(1.+att*.45);
    float ndl=.55+.45*max(dot(n,-normalize(q)),0.);
    c+=(base*2.1+.012)*att*ndl*vec3(1.,.95,.84);
-   if(wet>0.&&(mt==1||mt==9))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),60.)*att;}}
+   if(wet>0.&&(mt==1||mt==9||mt==19))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),60.)*att;}}
  c+=vec3(1.,.78,.42)*glow*.95;
+ // بقع أعمدة الإنارة مدمجة في الأسفلت (col.r = الموضع العرضي)
+ if(mt==19&&night>0.){float x=abs(col.r*43.-21.5)-17.6,z=mod(w.z,40.)-20.,p=max(0.,1.-length(vec2(x,z))/8.);c+=vec3(1.,.75,.4)*p*(wet>0.?.2:.3);}
  // إنارة الجامع ليلا
  if(mt==14)c+=night*base*vec3(.9,.68,.34)*.7;
  if(mt==15)c+=night*vec3(1.,.7,.24)*(.25+base.r*.55);

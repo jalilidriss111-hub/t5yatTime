@@ -26,7 +26,7 @@
   // ---- الطريق ----
   for(let i=0;i<L/4;i++){const j=i+1,z=P[i][1],b=ch(z);
    const at=(k,o,y)=>[P[k][0]+Nr[k][0]*o,y,P[k][1]+Nr[k][1]*o],band=(u,v,y,col,m)=>b.quad(at(i,u,y),at(i,v,y),at(j,v,y),at(j,u,y),col,m);
-   band(-HW,HW,0,[.2,.21,.24],1);
+   {const l=[0,.21,.24],r=[1,.21,.24],A=at(i,-HW,0),B=at(i,HW,0),C_=at(j,HW,0),D=at(j,-HW,0);b.v(A,l,19);b.v(B,r,19);b.v(C_,r,19);b.v(A,l,19);b.v(C_,r,19);b.v(D,l,19);}
    for(const s of[-1,1]){band(s*4.75,s*4.98,.02,[.96,.75,.15],9);band(s*20.55,s*20.8,.02,[.93,.93,.9],9);
     if(i%3<2)for(const o of[8.85,12.75,16.65])band(s*(o-.11),s*(o+.11),.02,[.93,.93,.9],9);
     band(s*HW,s*(HW+2),-.01,[.36,.36,.38],10);
@@ -98,9 +98,7 @@
   const house=(l,s,hl,hs,h,k,ang=0)=>{const R_=Math.hypot(hl,hs);if(IC.some(c=>{const d=Math.abs(s-c);return d<10+R_||(d<130+R_&&Math.abs(l)<135+hl);}))return;
     const b=ch(s,'h'),x=cx(s)-off(l),col=WALL[k%6],roof=TOP[(k*5+1)%6],red=roof[0]>roof[1]*1.4&&h<14,C=Math.cos(ang),S=Math.sin(ang);
     const at=(u,w_)=>[x+u*C-w_*S,s+u*S+w_*C],c=[at(-hl,-hs),at(hl,-hs),at(hl,hs),at(-hl,hs)],v=(p,y)=>[p[0],y,p[1]];
-    for(let e=0;e<4;e++){const a=c[e],d=c[(e+1)%4];b.quad(v(a,0),v(d,0),v(d,h),v(a,h),col,0);
-      const n=Math.hypot(d[0]-a[0],d[1]-a[1]),o=[(d[1]-a[1])/n*.09,-(d[0]-a[0])/n*.09],w=(t,y)=>[a[0]+(d[0]-a[0])*t+o[0],y,a[1]+(d[1]-a[1])*t+o[1]];
-      for(let y=2;y+1.4<h-.4;y+=3.3)b.quad(w(.08,y),w(.92,y),w(.92,y+1.35),w(.08,y+1.35),[.22,.28,.36],16);}
+    for(let e=0;e<4;e++){const a=c[e],d=c[(e+1)%4];b.quad(v(a,0),v(d,0),v(d,h),v(a,h),col,18);}
     if(red){const r0=v(at(-hl*.55,0),h+3),r1=v(at(hl*.55,0),h+3);b.quad(v(c[0],h),v(c[1],h),r1,r0,roof,0);b.quad(v(c[2],h),v(c[3],h),r0,r1,roof,0);b.tri(v(c[1],h),v(c[2],h),r1,roof,0);b.tri(v(c[3],h),v(c[0],h),r0,roof,0);}
     else{b.quad(v(c[0],h),v(c[1],h),v(c[2],h),v(c[3],h),roof,0);const p=at(hl*.3,-hs*.3);b.box(p[0],h,p[1],2,1.8,2,[.7,.68,.64],0,ang);}};
   // حي سكني: شوارع منحنية، وكل قطعة لها نوع واتجاه مختلف (فيلات، عمارات طويلة، مخازن، أرض فارغة، خضرة)
@@ -172,7 +170,7 @@
   const base=chunks.map((c,k)=>({x:cx(k*160+80),z:k*160+80,m:mk(c.b),mt:mk(c.t),mh:mk(c.h)})),list=[],all=[],n1=L/40;
   for(let c=0;c<COP;c++){const M=T(0,0,c*L);for(const o of base)list.push({x:o.x,z:o.z+c*L,m:o.m,mt:o.mt,mh:o.mh,M});
    list.push({x:X0-110,z:640+c*L,m:land,M,land:1});for(const l of lamps)all.push({p:[l.p[0],l.p[1],l.p[2]+c*L],i:l.i+c*n1,g:0});}
-  W={id:'mosque',period:L,detail:q.detail,info,P,Y,T:Tn,Nr,N,chunks:list,lamps:all,bumps:[],len:L*COP,lanes:[6.9,10.8,14.7,18.6],hi:20.3,lo:5.35,nocp:1,far:1700};
+  W={id:'mosque',period:L,detail:q.detail,info,P,Y,T:Tn,Nr,N,chunks:list,lamps:all,bumps:[],len:L*COP,lanes:[6.9,10.8,14.7,18.6],hi:20.3,lo:5.35,nocp:1,far:1700,baked:1,fog:1.15,cull:.85,lod:260};
  }
  // ======== الجامع الأعظم ======== (المحور على بعد 112 م، المئذنة غربا ثم الصحن ثم قاعة الصلاة)
  function mosque(cx){
