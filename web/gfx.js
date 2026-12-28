@@ -12,9 +12,9 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHAD
  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h);}
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
  const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name.replace('[0]','');u[n]=gl.getUniformLocation(p,n);}return{p,u};}
-const VS=`layout(location=0) in vec3 p;layout(location=1) in vec3 c;layout(location=2) in float m;layout(location=3) in vec3 nrm;
+const VS=`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=3) in vec3 nrm;
 uniform mat4 VP,M,SVP;out vec3 w,col,nr;out vec4 sp;flat out int mt;
-void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c;nr=mat3(M)*nrm;mt=int(m+.5);sp=SVP*q;gl_Position=VP*q;}`;
+void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mt=int(c.a*255.+.5);sp=SVP*q;gl_Position=VP*q;}`;
 const main3=prog(VS,`in vec3 w,col,nr;in vec4 sp;flat in int mt;out vec4 o;uniform mat4 SVP;
 uniform vec3 eye,fogc,sunDir,sunCol,amb,skyTop,paint,hlPos,hlDir;
 uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow;
@@ -110,8 +110,8 @@ class Builder{constructor(){this.f=[];this.n=0;}
    for(let k=0;k<3;k++)U[i*16+12+k]=Math.max(0,Math.min(255,this.f[s+3+k]*255));U[i*16+15]=this.f[s+6];}
   return upload(buf,n);}}
 function upload(buf,n){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);
- gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.UNSIGNED_BYTE,true,16,12);
- gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,1,gl.UNSIGNED_BYTE,false,16,15);gl.bindVertexArray(null);return{vao,n,b};}
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,16,12);
+ gl.bindVertexArray(null);return{vao,n,b};}
 function freeMesh(m){if(m){gl.deleteVertexArray(m.vao);gl.deleteBuffer(m.b);if(m.nb)gl.deleteBuffer(m.nb);}}
 
 // ===== مصفوفات =====
