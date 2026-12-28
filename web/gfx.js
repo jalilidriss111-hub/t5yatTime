@@ -70,7 +70,7 @@ void main(){
  c+=vec3(1.,.78,.42)*glow*.95;
  // إنارة الجامع ليلا
  if(mt==14)c+=night*base*vec3(.9,.68,.34)*.7;
- if(mt==15)c+=night*base*vec3(1.1,.85,.42)*.9;
+ if(mt==15)c+=night*vec3(1.,.7,.24)*(.25+base.r*.55);
  float f=1.-exp(-pow(dist*fogD,2.));
  if(mt==14||mt==15)f*=.4;
  f=max(f,backK*smoothstep(30.,75.,-dot(w.xz-ppos,pfwd)));

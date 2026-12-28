@@ -49,7 +49,7 @@ function sim(dt){
  const tx=W.T[bi][0],tz=W.T[bi][1],nx=W.Nr[bi][0],nz=W.Nr[bi][1],dx=s.x-W.P[bi][0],dz=s.z-W.P[bi][1];
  let sPos=Math.max(0,Math.min(W.len,bi*4+dx*tx+dz*tz)),lat=dx*nx+dz*nz;
  // الحواجز
- const lo=1.35,hi=typeof inPark==='function'&&inPark(sPos)?60:W.hi||8.8;if(lat<lo||lat>hi){const side=lat>hi?1:-1,push=lat>hi?lat-hi:lo-lat;s.x-=nx*side*push;s.z-=nz*side*push;lat=side>0?hi:lo;
+ const lo=W.lo||1.35,hi=typeof inPark==='function'&&inPark(sPos)?60:W.hi||8.8;if(lat<lo||lat>hi){const side=lat>hi?1:-1,push=lat>hi?lat-hi:lo-lat;s.x-=nx*side*push;s.z-=nz*side*push;lat=side>0?hi:lo;
   const vn=(s.vx*nx+s.vz*nz)*side;if(vn>0){s.vx-=nx*side*vn*1.25;s.vz-=nz*side*vn*1.25;const k=Math.max(.6,1-vn*.022);s.vx*=k;s.vz*=k;s.r*=.4;if(vn>2.5)hit(vn);
     else if(Math.random()<.3)puff([s.x+nx*side,P.y+.5,s.z+nz*side],[-tx*3,1+Math.random()*2,-tz*3],[1,.8,.3],1,.08,.25,-.01);}
   // ساعد السيارة ترجع موازية للطريق

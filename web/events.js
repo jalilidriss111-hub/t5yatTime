@@ -22,6 +22,7 @@
 }
 const PARK=[.3,.72];                       // مجال الساحة على طول طريق البارك
 const inPark=s=>W&&W.info.park&&s>W.len*PARK[0]&&s<W.len*PARK[1];
+const otherLane=l=>{const n=(W&&W.lanes)||[2.9,6.8];return l>(n[0]+n[1])/2?n[0]:n[1];};
 const isFree=()=>!!(W&&(W.info.free||save.race.free));
 // ===== موديلات الشرطة والحافلة =====
 const npcCache=new Map();
@@ -92,10 +93,10 @@ function evSim(dt){
   if(ds<-7&&same){a.v=Math.max(0,a.v+Math.max(-14*dt,Math.min(5*dt,v+(ds<-13?5:0)-a.v)));}
   else if(ds<0&&same){a.v=Math.min(a.v,v);}
   else{if(!a.passing){a.passing=true;a.fast=a.c.hp>me.hp&&Math.random()<.6;say(a.fast?'😤 انطلق مسرعًا، سيارته أقوى':'👋 شكرًا على المرور');}a.v+=((a.fast?v+16:v+6)-a.v)*dt;}
-  if(a.t>10&&!a.passing&&same){a.lat=a.lat>4.8?2.9:6.8;}       // ييأس ويتجاوزك من المسار الآخر
+  if(a.t>10&&!a.passing&&same){a.lat=otherLane(a.lat);}       // ييأس ويتجاوزك من المسار الآخر
   a.s+=a.v*dt;a.spin=(a.spin+a.v*dt/.32)%6.283;if(a.s-P.s>170||a.s-P.s<-90||a.s>W.len-20){EV.rear=null;EV.rearT=20+Math.random()*25;}}
  // تحدي السباق
- EV.chalT-=dt;if(EV.chalT<0&&!EV.ch&&!EV.rear&&calm&&v>6&&v<28&&P.s>60&&P.s<W.len-750){EV.ch=mk(18,P.lat>4.8?2.9:6.8,v+6);EV.ch.mode='come';}
+ EV.chalT-=dt;if(EV.chalT<0&&!EV.ch&&!EV.rear&&calm&&v>6&&v<28&&P.s>60&&P.s<W.len-750){EV.ch=mk(18,otherLane(P.lat),v+6);EV.ch.mode='come';}
  const h=EV.ch;if(h){const ds=h.s-P.s;h.t+=dt;
   if(h.mode==='come'){h.v+=((v+Math.max(-4,Math.min(7,-ds*.7)))-h.v)*Math.min(1,dt*2);
    if(Math.abs(ds)<3){h.mode='ask';h.t=0;ask('🏁 «تتسابق معي 500 متر؟»<br><small>'+h.c.name+' · الرهان 3000 دج</small>',[['نتسابق',()=>{h.mode='race';h.go=P.s+500;h.t=0;say('3… 2… 1… انطلق!',1.6);AU.tone(880,.15,.4);}],['لا',()=>{h.mode='leave';}]],7000);}}
@@ -104,7 +105,7 @@ function evSim(dt){
    if(P.s>=h.go||h.s>=h.go){const win=P.s>=h.go;if(win)save.money+=3000;else save.money=Math.max(0,save.money-3000);persist();say(win?'🏆 فزت بالسباق! +3000 دج':'خسرت السباق، -3000 دج',3.5);h.mode='leave';}}
   else h.v+=(v+14-h.v)*dt*.6;
   h.s+=h.v*dt;h.spin=(h.spin+h.v*dt/.32)%6.283;
-  for(const t of traffic)if(t.dir>0&&t.s-h.s>0&&t.s-h.s<14&&Math.abs(t.lat-h.lat)<2)h.lat+=((t.lat>4.8?2.9:6.8)-h.lat)*dt*3;
+  for(const t of traffic)if(t.dir>0&&t.s-h.s>0&&t.s-h.s<14&&Math.abs(t.lat-h.lat)<2)h.lat+=(otherLane(t.lat)-h.lat)*dt*3;
   if(h.s-P.s>190||(h.mode==='leave'&&h.s-P.s<-60)||h.s>W.len-20){EV.ch=null;EV.chalT=35+Math.random()*30;}}
  for(const o of[EV.rear,EV.ch]){if(!o)continue;const ds=o.s-P.s,dl=o.lat-P.lat;if(Math.abs(ds)<4&&Math.abs(dl)<1.8){const side=dl>0?1:-1;o.lat=Math.max(2.4,Math.min((W.hi||8.8)-1.2,o.lat+side*dt*3));s.x-=W.Nr[P.idx][0]*side*dt*2;s.z-=W.Nr[P.idx][1]*side*dt*2;}}
 }
