@@ -17,7 +17,7 @@ uniform mat4 VP,M,SVP;out vec3 w,col,nr;out vec4 sp;flat out int mt;
 void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mt=int(c.a*255.+.5);sp=SVP*q;gl_Position=VP*q;}`;
 const main3=prog(VS,`in vec3 w,col,nr;in vec4 sp;flat in int mt;out vec4 o;uniform mat4 SVP;
 uniform vec3 eye,fogc,sunDir,sunCol,amb,skyTop,paint,hlPos,hlDir;
-uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow;
+uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow,fx;
 uniform sampler2DShadow smap;uniform sampler2D tA,tG;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
@@ -39,6 +39,10 @@ void main(){
    vec3 pane=mix(vec3(.21,.29,.33),vec3(.17,.31,.43),glass);
    base=mix(base,mix(pane,col*.8,cross_*near),mix(.26,m,near)*ok);
    m*=ok*near;spec=.6*m;refl=(.2+.2*glass)*m;glow=night*mix(.2,m,near)*ok*step(.6,h21(floor(g)))*.85; }
+ else if(mt==20){ // رواق بأقواس مدببة
+   vec2 t=normalize(vec2(-n.z,n.x));vec2 p=vec2(mod(dot(w.xz,t),6.)-3.,mod(w.y,11.));float x=abs(p.x);
+   float d=p.y<6.?x-2.1:length(vec2(x+1.2,p.y-6.))-3.3;float in_=1.-smoothstep(-.08,.08,d),rim=(1.-smoothstep(.3,.45,abs(d-.35)));
+   base=mix(base*(1.-.18*rim),vec3(.34,.28,.2)*(.55+.45*smoothstep(0.,8.,p.y)),in_);glow=night*in_*.45;spec=.1; }
  else if(mt==3){ float big=noise(w.xz*.045);base*=.82+.36*noise(w.xz*.09);
    if(col.g>col.r){base=mix(base,base*vec3(1.3,1.08,.72),smoothstep(.45,.85,big));
      if(detail>0.&&dist<110.){float fine=noise(w.xz*3.1)*.6+noise(w.xz*9.7)*.4;base*=1.+(fine-.5)*.75*(1.-dist/110.);}}
@@ -64,8 +68,23 @@ void main(){
  float sh=1.;
  if(shadowOn>0.){vec4 so=SVP*vec4(w+n*.22,1.);vec3 s=so.xyz/so.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){float a=0.,px=1./float(textureSize(smap,0).x);
    for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px,s.z-.0016));sh=a/4.;}}
+ float ao=1.;
+ if(fx>0.&&mt!=4&&mt!=5&&mt!=6){ // Ultra: ظل تلامس وخامات إجرائية
+   float near=1.-smoothstep(60.,220.,dist),wall=step(abs(n.y),.5);
+   if(mt==0||mt==14||mt==18||mt==20)ao=mix(1.,mix(.62,1.,smoothstep(0.,4.5,w.y)),wall);
+   if(mt==19){float x=abs(col.r*43.-21.5),trk=exp(-pow((mod(x-6.9,3.9)-1.95)*1.6,2.));base*=1.-.1*trk+(noise(w.xz*7.)-.5)*.22*near;spec=max(spec,.16+.1*trk);}
+   else if(mt==14||mt==20){vec2 t=normalize(vec2(-n.z,n.x));vec2 g=wall>0.?vec2(dot(w.xz,t)/1.8,w.y/.9):w.xz/2.4;g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g);
+     base*=1.-.14*near*max(step(f.x,.04),step(f.y,.07));base*=.93+.14*h21(floor(g));}
+   else if(mt==0&&n.y>.9&&base.r>.55){vec2 g=w.xz/1.4;base*=(1.-.1*near*max(step(fract(g.x),.05),step(fract(g.y),.05)))*(.95+.1*h21(floor(g)));}
+   else if(mt==0&&base.r>base.g*1.45&&abs(n.y)>.3&&abs(n.y)<.97)base*=1.-.25*near*step(.6,fract(w.y*2.6));
+   else if(mt==8)base*=.72+.56*noise(w.xz*5.+w.y*3.);
+   else if(mt==3)base*=.9+.2*noise(w.xz*1.7);
+   else if(mt==7){vec2 p=w.xz*.55+time*vec2(.5,.3);float a=noise(p),bx=noise(p+vec2(.3,0.))-a,bz=noise(p+vec2(0.,.3))-a;n=normalize(vec3(-bx*.9,1.,-bz*.9));
+     float ca=pow(1.-abs(noise(w.xz*.21+time*.4)-noise(w.xz*.27-time*.3)),9.);base+=ca*vec3(.05,.13,.13);spec=1.4;refl=.62;}
+ }
  float d=max(dot(n,sunDir),0.)*sh;
- vec3 c=base*(amb*(.75+.25*n.y)+sunCol*d);
+ vec3 c=base*(amb*(.75+.25*n.y)*ao+sunCol*d*mix(1.,ao,.5));
+ if(fx>0.)c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.12),0.);
  vec3 r=reflect(-v,n);
  if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
  c+=sunCol*spec*pow(max(dot(r,sunDir),0.),(mt==1||mt==19)?60.:28.)*sh*.6;
