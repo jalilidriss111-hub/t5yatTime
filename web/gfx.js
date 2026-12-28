@@ -29,10 +29,16 @@ void main(){
    if(detail>0.&&dist<90.){float g=noise(w.xz*9.);base*=.92+.16*g;if(detail>1.)base*=.93+.14*noise(w.xz*.7);}
    refl=wet*.55;spec=.08+wet*.7;base*=1.-wet*.38; }
  else if(mt==18&&abs(n.y)<.5){ // واجهة بنوافذ مرسومة في الشيدر بدل مثلثات
-   vec2 t=normalize(vec2(-n.z,n.x)),g=vec2(dot(w.xz,t)/3.1,(w.y-1.6)/3.3),f=fract(g),a=clamp(fwidth(g),.002,1.);
-   vec2 k=smoothstep(vec2(.22)-a,vec2(.22)+a,f)-smoothstep(vec2(.78,.6)-a,vec2(.78,.6)+a,f);
-   float m=mix(k.x*k.y,.21,clamp(max(a.x,a.y)*2.-.5,0.,1.))*step(0.,g.y);
-   base=mix(base,vec3(.2,.26,.34),m);spec=.6*m;refl=.2*m;glow=night*m*step(.6,h21(floor(g)))*.85; }
+   vec2 t=normalize(vec2(-n.z,n.x)),g=vec2(dot(w.xz,t)/3.,(w.y-.9)/3.2),f=fract(g),a=clamp(fwidth(g),.002,1.);
+   #define BOX(lo,hi) (smoothstep(lo-a,lo+a,f)-smoothstep(hi-a,hi+a,f))
+   vec2 k=BOX(vec2(.2,.2),vec2(.8,.78)),fr=BOX(vec2(.14,.13),vec2(.86,.84));
+   float near=1.-clamp(max(a.x,a.y)*3.-.4,0.,1.),m=k.x*k.y,fm=max(fr.x*fr.y-m,0.),
+     cross_=max(1.-smoothstep(.015,.015+a.x,abs(f.x-.5)),1.-smoothstep(.02,.02+a.y,abs(f.y-.49))),
+     ledge=1.-smoothstep(.04,.04+a.y,abs(f.y-.97)),ok=step(0.,g.y),glass=step(col.r+.05,col.b);
+   base=mix(base,base*.72,max(fm,ledge)*near*ok);
+   vec3 pane=mix(vec3(.21,.29,.33),vec3(.17,.31,.43),glass);
+   base=mix(base,mix(pane,col*.8,cross_*near),mix(.26,m,near)*ok);
+   m*=ok*near;spec=.6*m;refl=(.2+.2*glass)*m;glow=night*mix(.2,m,near)*ok*step(.6,h21(floor(g)))*.85; }
  else if(mt==3){ float big=noise(w.xz*.045);base*=.82+.36*noise(w.xz*.09);
    if(col.g>col.r){base=mix(base,base*vec3(1.3,1.08,.72),smoothstep(.45,.85,big));
      if(detail>0.&&dist<110.){float fine=noise(w.xz*3.1)*.6+noise(w.xz*9.7)*.4;base*=1.+(fine-.5)*.75*(1.-dist/110.);}}

@@ -3,6 +3,7 @@
 {const L=3200,COP=3,X0=850,HW=21.5;
  // كل ما هو خارج الطريق يبتعد 4 م لإفساح الوسط العريض
  const off=l=>l+Math.sign(l)*4;
+ const coast=z=>-362+18*Math.sin(z*5*6.28318/L)+9*Math.sin(z*11*6.28318/L+1.7);
  const g=(z,c,w)=>Math.exp(-(((z-c)/w)**2));
  // مستقيم أمام الجامع، ومنعرجات خفيفة بعده
  const cx=z=>{const f=((z%L)+L)%L;return X0+40*g(f,1900,220)-48*g(f,2450,180)+22*g(f,2850,140);};
@@ -12,7 +13,7 @@
   const info=TRACKS.find(t=>t.id==='mosque'),P=[],Y=[],Tn=[],Nr=[],N=L*COP/4+1;
   for(let i=0;i<N;i++){const z=i*4,d=(cx(z+1)-cx(z-1))/2,l=Math.hypot(d,1);P.push([cx(z),z]);Y.push(0);Tn.push([d/l,1/l]);Nr.push([-1/l,d/l]);}
   const chunks=[],ch=(z,l='b')=>{const k=Math.max(0,Math.min(L/160-1,(z/160)|0));return(chunks[k]||(chunks[k]={b:new Builder(),t:new Builder(),h:new Builder()}))[l];};
-  let seed=77;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  let seed=77;const MAX=q.detail>2;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const pt=(lat,y,s)=>[cx(s)-off(lat),y>0&&y<1?y*2.2:y,s];
   const flat=(b,l0,l1,s0,s1,y,col,m)=>b.quad(pt(l0,y,s0),pt(l1,y,s0),pt(l1,y,s1),pt(l0,y,s1),col,m);
   const box=(b,lat,y,s,hl,h,hs,col,m,ang)=>b.box(cx(s)-off(lat),y,s,hl,h,hs,col,m,ang||0);
@@ -22,7 +23,11 @@
    if(river){flat(b,-330,460,z,z+40,-.04,[.12,.3,.42],7);}
    else{flat(b,-330,-22,z,z+40,-.06,gc,3);flat(b,22,460,z,z+40,-.06,gc,3);}
    flat(b,460,1200,z,z+40,-.06,river?[.12,.3,.42]:[.6,.55,.44],river?7:0);
-   flat(b,-22,22,z,z+40,-.07,gc,3);flat(b,-352,-330,z,z+40,-.05,[.78,.7,.52],0);flat(b,-1100,-352,z,z+40,-.08,[.07,.3,.48],7);}
+   flat(b,-22,22,z,z+40,-.07,gc,3);const u=coast(z),v2=coast(z+40);b.quad(pt(u,-.05,z),pt(-330,-.05,z),pt(-330,-.05,z+40),pt(v2,-.05,z+40),river?[.12,.3,.42]:[.8,.72,.54],river?7:0);b.quad(pt(-1100,-.08,z),pt(u,-.08,z),pt(v2,-.08,z+40),pt(-1100,-.08,z+40),[.07,.3,.48],7);}
+  // صخور الشاطئ ولسان صخري
+  const rock=(l,s,k)=>{const g_=.42+rnd()*.2;ch(s).box(cx(s)-off(l),-.3,s,1.5*k,.9+rnd()*1.1*k,1.8*k,[g_,g_*.97,g_*.92],0,rnd()*3);};
+  for(let s=4;s<L;s+=[16,11,8,6.5][q.detail]){if(Math.abs(s-RS)<42)continue;rock(coast(s)+rnd()*4-1,s,.8+rnd()*.7);}
+  for(let d=0;d<90;d+=4){rock(coast(1040)-d,1040+d*.25+rnd()*2,1.5);rock(coast(1040)-d,1045+d*.25,1.1);}
   // ---- الطريق ----
   for(let i=0;i<L/4;i++){const j=i+1,z=P[i][1],b=ch(z);
    const at=(k,o,y)=>[P[k][0]+Nr[k][0]*o,y,P[k][1]+Nr[k][1]*o],band=(u,v,y,col,m)=>b.quad(at(i,u,y),at(i,v,y),at(j,v,y),at(j,u,y),col,m);
@@ -36,7 +41,7 @@
    band(-3.9,3.9,.12,[.26,.45,.18],3);
    if(i%4===0){const m=at(i,0,0);for(let a=0;a<6;a++){const u=a/6*6.283,v=(a+1)/6*6.283,r=(t,d)=>[m[0]+Math.cos(t)*d*1.3,.2,m[2]+Math.sin(t)*d*2.6];b.quad(r(u,1),r(v,1),r(v,.55),r(u,.55),[.93,.91,.86],0);}}}
   // ---- النخيل والأعمدة ----
-  const palm=(lat,s,k)=>{const b=ch(s,'t'),x=cx(s)-off(lat),h=6.5*k;b.box(x,-.1,s,.16*k,h,.16*k,[.45,.35,.22],0);
+  const palm=(lat,s,k)=>{if(MAX)k*=1.3;const b=ch(s,'t'),x=cx(s)-off(lat),h=6.5*k;b.box(x,-.1,s,.16*k,h,.16*k,[.45,.35,.22],0);
    for(let a=0;a<7;a++){const u=a/7*6.283+rnd(),r=2.6*k,m=[x+Math.cos(u)*r*.55,h+.5,s+Math.sin(u)*r*.55],e=[x+Math.cos(u)*r,h-.7,s+Math.sin(u)*r];
     b.tri([x,h,s],[m[0]-Math.sin(u)*.5,m[1],m[2]+Math.cos(u)*.5],e,[.16,.42,.16],8);b.tri([x,h,s],e,[m[0]+Math.sin(u)*.5,m[1],m[2]-Math.cos(u)*.5],[.2,.48,.18],8);}};
   const PALMS=[5,8,11,16][q.detail];
@@ -91,16 +96,16 @@
   const line=(l0,s0,l1,s1,w,y,col,m)=>{const dl=l1-l0,ds=s1-s0,n=Math.hypot(dl,ds)||1,parts=Math.ceil(n/60);for(let k=0;k<parts;k++){const a=k/parts,c=(k+1)/parts,A=[l0+dl*a,s0+ds*a],B=[l0+dl*c,s0+ds*c],ol=-ds/n*w/2,os=dl/n*w/2;
     ch(A[1]).quad(pt(A[0]+ol,y,A[1]+os),pt(B[0]+ol,y,B[1]+os),pt(B[0]-ol,y,B[1]-os),pt(A[0]-ol,y,A[1]-os),col,m||0);}};
   const ring=(l,s,r0,r1,y,col,m,n=20)=>{const b=ch(s),p=(r,a)=>pt(l+Math.cos(a/n*6.283)*r,y,s+Math.sin(a/n*6.283)*r);for(let a=0;a<n;a++)b.quad(p(r0,a),p(r0,a+1),p(r1,a+1),p(r1,a),col,m||0);};
-  const ROAD=[.27,.28,.31],PAVE=[.82,.76,.62],GRASS=[.25,.45,.18],SOIL=[.64,.53,.38],DUST=[.66,.6,.5];
-  const WALL=[[.95,.93,.88],[.9,.83,.68],[.97,.96,.93],[.86,.72,.56],[.93,.87,.76],[.8,.8,.82]],TOP=[[.72,.33,.2],[.62,.28,.18],[.78,.75,.7],[.6,.58,.55],[.7,.42,.26],[.86,.84,.8]];
+  const ROAD=[.27,.28,.31],PAVE=[.82,.76,.62],GRASS=[.25,.45,.18],SOIL=[.64,.53,.38],DUST=[.62,.58,.51];
+  const WALL=[[.87,.83,.75],[.77,.62,.46],[.95,.93,.88],[.69,.66,.6],[.91,.86,.75],[.43,.52,.56]],TOP=[[.72,.33,.2],[.62,.28,.18],[.78,.75,.7],[.76,.38,.24],[.7,.42,.26],[.86,.84,.8]];
   const bush=(l,s,k)=>{if(q.detail<1&&rnd()<.5)return;const b=ch(s,'t'),x=cx(s)-off(l),col=[.14+rnd()*.08,.33+rnd()*.12,.14];for(let a=0;a<5;a++){const u=a/5*6.283,v=(a+1)/5*6.283,r=2.6*k;b.tri([x+Math.cos(u)*r,1,s+Math.sin(u)*r],[x+Math.cos(v)*r,1,s+Math.sin(v)*r],[x,4.6*k,s],col,8);}};
   // عمارة أو دار كبيرة: جدران، شرائط نوافذ، وسقف قرميد أو سطح (ang: دوران)
   const house=(l,s,hl,hs,h,k,ang=0)=>{const R_=Math.hypot(hl,hs);if(IC.some(c=>{const d=Math.abs(s-c);return d<10+R_||(d<130+R_&&Math.abs(l)<135+hl);}))return;
-    const b=ch(s,'h'),x=cx(s)-off(l),col=WALL[k%6],roof=TOP[(k*5+1)%6],red=roof[0]>roof[1]*1.4&&h<14,C=Math.cos(ang),S=Math.sin(ang);
+    const b=ch(s,'h'),x=cx(s)-off(l),col=WALL[k%6===5&&h<15?2:k%6],roof=TOP[(k*5+1)%6],red=roof[0]>roof[1]*1.4&&h<14,C=Math.cos(ang),S=Math.sin(ang);
     const at=(u,w_)=>[x+u*C-w_*S,s+u*S+w_*C],c=[at(-hl,-hs),at(hl,-hs),at(hl,hs),at(-hl,hs)],v=(p,y)=>[p[0],y,p[1]];
     for(let e=0;e<4;e++){const a=c[e],d=c[(e+1)%4];b.quad(v(a,0),v(d,0),v(d,h),v(a,h),col,18);}
     if(red){const r0=v(at(-hl*.55,0),h+3),r1=v(at(hl*.55,0),h+3);b.quad(v(c[0],h),v(c[1],h),r1,r0,roof,0);b.quad(v(c[2],h),v(c[3],h),r0,r1,roof,0);b.tri(v(c[1],h),v(c[2],h),r1,roof,0);b.tri(v(c[3],h),v(c[0],h),r0,roof,0);}
-    else{b.quad(v(c[0],h),v(c[1],h),v(c[2],h),v(c[3],h),roof,0);const p=at(hl*.3,-hs*.3);b.box(p[0],h,p[1],2,1.8,2,[.7,.68,.64],0,ang);}};
+    else{b.quad(v(c[0],h),v(c[1],h),v(c[2],h),v(c[3],h),roof,0);if(k%3===0){const p=at(hl*.3,-hs*.3);b.box(p[0],h,p[1],2,1.8,2,[.7,.68,.64],0,ang);}}};
   // حي سكني: شوارع منحنية، وكل قطعة لها نوع واتجاه مختلف (فيلات، عمارات طويلة، مخازن، أرض فارغة، خضرة)
   const district=(l0,l1,s0,s1,o={})=>{const sd=Math.sign(l0+l1),a=Math.min(Math.abs(l0),Math.abs(l1)),z=Math.max(Math.abs(l0),Math.abs(l1)),
       nc=Math.max(1,Math.round((z-a)/(o.w||115))),CW=(z-a)/nc,A=nc>1?11:0,bend=(i,s)=>i>0&&i<nc?A*Math.sin(s/150+i*2.1+sd):0;
@@ -111,19 +116,19 @@
       if(Math.abs(mid-RS)<60+hd)continue;const r=rnd()+(q.detail<1?.08:0),ang=(rnd()-.5)*(rnd()<.25?1.5:.75),C=Math.cos(ang),S=Math.sin(ang);
       const inside=(u,v,hl,hs)=>{const x=u*C-v*S,y=u*S+v*C;return Math.abs(x)+Math.abs(hl*C)+Math.abs(hs*S)<hw+3&&Math.abs(y)+Math.abs(hl*S)+Math.abs(hs*C)<hd+3;},
         put=(u,v,hl,hs,h,k)=>house(sd*(lc+u*C-v*S),mid+u*S+v*C,hl,hs,h,k,ang);
-      if(r<.55){for(let u=-hw;u<hw;u+=21+rnd()*7)for(let v=-hd;v<hd;v+=19+rnd()*9){const hl=7+rnd()*5,hs=6+rnd()*5;if(!inside(u,v,hl,hs)||rnd()<(o.gap||.1))continue;
-          put(u,v,hl,hs,(o.h||7)*.8+rnd()*(o.v||8),(rnd()*60)|0);if(rnd()<.2)bush(sd*(lc+u*C-v*S+13),mid+u*S+v*C+11,.8);}}
-      else if(r<.75){const k=rnd()<.7?(rnd()<.5?0:2):(rnd()*6)|0,h=(o.h||8)+7+rnd()*11;
+      if(r<.68){for(let u=-hw;u<hw;u+=MAX?13+rnd()*3:16.5+rnd()*4)for(let v=-hd;v<hd;v+=MAX?12.5+rnd()*3:15.5+rnd()*5){const hl=MAX?5+rnd()*2.2:6+rnd()*3,hs=MAX?4.6+rnd()*2.2:5.5+rnd()*3;if(!inside(u,v,hl,hs)||rnd()<(o.gap||.1)*.4)continue;
+          put(u,v,hl,hs,(o.h||7)*.8+rnd()*(o.v||8),(rnd()*60)|0);if(rnd()<(MAX?.6:.12))bush(sd*(lc+u*C-v*S+13),mid+u*S+v*C+11,.8);}}
+      else if(r<.84){const k=rnd()<.7?(rnd()<.5?0:2):(rnd()*6)|0,h=(o.h||8)+7+rnd()*11;
         for(let v=-hd+9;v<hd;v+=30){let hl=Math.min(48,hw-4);while(hl>14&&!inside(0,v,hl,6.5))hl-=5;if(hl>14){put((rnd()-.5)*6,v,hl,6.5,h+rnd()*3,k);for(let n=0;n<3;n++)bush(sd*(lc+(rnd()-.5)*hw),mid+v*C+13,.7);}}}
-      else if(r<.84){flat(ch(mid),sd*(lc-hw),sd*(lc+hw),mid-hd,mid+hd,.05,rnd()<.5?SOIL:[.55,.47,.34]);for(let n=0;n<7;n++)bush(sd*(lc+(rnd()-.5)*hw*1.8),mid+(rnd()-.5)*hd*1.8,.4+rnd()*.5);
+      else if(r<.88){flat(ch(mid),sd*(lc-hw),sd*(lc+hw),mid-hd,mid+hd,.05,rnd()<.5?SOIL:[.55,.47,.34]);for(let n=0;n<7;n++)bush(sd*(lc+(rnd()-.5)*hw*1.8),mid+(rnd()-.5)*hd*1.8,.4+rnd()*.5);
         if(rnd()<.5&&inside(0,0,20,11))put(0,0,20,11,6,5);}
-      else if(r<.92){flat(ch(mid),sd*(lc-hw),sd*(lc+hw),mid-hd,mid+hd,.05,GRASS,3);for(let n=0;n<18;n++)bush(sd*(lc+(rnd()-.5)*hw*1.8),mid+(rnd()-.5)*hd*1.8,.8+rnd()*.7);}
+      else if(r<.95){flat(ch(mid),sd*(lc-hw),sd*(lc+hw),mid-hd,mid+hd,.05,GRASS,3);for(let n=0;n<18;n++)bush(sd*(lc+(rnd()-.5)*hw*1.8),mid+(rnd()-.5)*hd*1.8,.8+rnd()*.7);}
       else{for(let v=-hd+12;v<hd-8;v+=27)if(inside(0,v,hw*.7,10))put(0,v,hw*.7,10,7+rnd()*3,rnd()<.5?2:5);}}}};
   // ---- الجهة الجنوبية (جهة الجامع) ----
   line(252,100,252,1600,14,.14,ROAD,10);                 // شارع أحمد عزوز
   district(265,640,-0,480,{});district(265,640,480,1000,{h:7,v:6});district(265,640,1000,1600,{});
   if(q.detail>0)district(660,900,200,1500,{w:140,h:12,v:10,gap:.15});
-  district(34,240,1150,1600,{h:9,v:9});
+  district(34,240,1150,1600,{h:9,v:9});district(192,250,480,900,{h:7,v:5});
   // الملعب (أول نوفمبر) وساحة المتحف
   {const l=150,s=235;area(30,240,165,300,.02,GRASS,3);ring(l,s,0,54,.04,PAVE);ring(l,s,0,30,.08,[.24,.5,.2],0,24);ring(l,s,32,46,.12,[.7,.32,.22],0,28);for(const sd of[-1,1]){box(ch(s,'h'),l+sd*58,0,s,6,7,38,[.86,.85,.82],0);box(ch(s,'h'),l+sd*54,0,s,3,3.5,34,[.2,.4,.7],0);}}
   area(30,240,360,470,.02,GRASS,3);area(52,230,370,460,.05,PAVE);for(let l=55;l<230;l+=44)for(const s of[390,440]){area(l-16,l+16,s-18,s+18,.1,GRASS,3);bush(l,s,1.2);}
@@ -137,13 +142,31 @@
   // الحديقة العربية: أرضية فاتحة وأشكال هندسية
   area(-296,-30,466,872,.02,PAVE);
   for(let l=-266,i=0;l<=-60;l+=68,i++)for(let s=476,j=0;s<=840;s+=72,j++){const b=ch(s);
+    if(l>=-130&&(s===620||s===692))continue;
     if(l===-198&&(s===548||s===692)){ring(l,s,24,29,.1,GRASS,3,24);ring(l,s,15,19,.1,[.55,.42,.28]);ring(l,s,0,9,.12,[.18,.45,.68],7);for(let a=0;a<8;a++){const u=a/8*6.283;line(l+Math.cos(u)*9,s+Math.sin(u)*9,l+Math.cos(u)*32,s+Math.sin(u)*32,2.4,.16,[.93,.9,.82]);}continue;}
     const D=(r,y,col,m)=>b.quad(pt(l-r,y,s),pt(l,y,s-r),pt(l+r,y,s),pt(l,y,s+r),col,m||0),Sq=(r,y,col,m)=>flat(b,l-r,l+r,s-r,s+r,y,col,m||0);
     if((i+j)%2){Sq(23,.1,GRASS,3);D(23,.18,PAVE);D(14,.26,GRASS,3);D(5,.34,[.6,.34,.22]);}
     else{D(32,.1,[.6,.34,.22]);D(27,.18,GRASS,3);Sq(12,.26,PAVE);D(10,.34,[.2,.42,.18],3);}
-    for(const[a,c]of[[-27,-29],[27,-29],[-27,29],[27,29]])bush(l+a,s+c,.55);}
+    for(const[a,c]of[[-27,-29],[27,-29],[-27,29],[27,29]]){bush(l+a,s+c,MAX?1.2:.9);if(MAX){bush(l+a*.55,s+c,.9);bush(l+a,s+c*.55,.9);}};}
   for(const l of[-232,-164,-96])line(l,470,l,870,5,.4,[.92,.88,.77]);
   for(let s=476;s<=872;s+=72)line(-296,s,-30,s,5,.4,[.92,.88,.77]);
+  // المباني البيضاء بأفنيتها وسط الحديقة
+  const court=(l,s,hl,hs,h)=>{const b=ch(s,'h'),x=cx(s)-off(l),w=[1,1,.97],r=[.96,.94,.88];
+    for(const[dl,ds,a,c]of[[-hl+4,0,4,hs],[hl-4,0,4,hs],[0,-hs+4,hl-8,4],[0,hs-4,hl-8,4]]){b.box(x-dl,0,s+ds,a,h,c,w,18);b.box(x-dl,h,s+ds,a+.7,.8,c+.7,r,14);}
+    flat(b,l-hl+8,l+hl-8,s-hs+8,s+hs-8,.3,[.3,.46,.22],3);};
+  area(-140,-44,590,722,.14,[.84,.8,.68]);court(-66,628,17,22,19);court(-108,652,19,26,23);court(-70,694,18,20,16);court(-118,605,14,13,14);
+  // نخيل الحدائق
+  for(const l of[-232,-164,-96])for(let s=486;s<=866;s+=[36,24,18,9][q.detail]){if(l>-130&&s>585&&s<730)continue;palm(l+5,s,.6+rnd()*.15);}
+  for(let s=548;s<=840;s+=72)for(let l=-270;l<-50;l+=[60,40,30,12][q.detail]){if(l>-140&&s>585&&s<730)continue;palm(l,s+5,.55+rnd()*.15);}
+  for(let s=480;s<=850;s+=[30,22,16,8][q.detail]){palm(31,s,.7);if(s>690||s<545)palm(186,s,.65+rnd()*.2);}
+  for(const l of[55,99,143,187,226])for(let s=368;s<=462;s+=23)palm(l,s,.55+rnd()*.15);
+  for(let n=0;n<[20,40,60,260][q.detail];n++)palm(40+rnd()*185,932+rnd()*205,.6+rnd()*.25);
+  // أشجار المحوّلات وحواف الطريق
+  for(const c of IC)for(let n=0;n<[30,60,90,420][q.detail];n++){const sd=rnd()<.5?-1:1,l=sd*(30+rnd()*135),s=c+(rnd()-.5)*250;if(Math.abs(s-c)<12||(sd>0&&s>468))continue;bush(l,s,.9+rnd()*.8);}
+  for(let s=6;s<L;s+=[30,20,15,6][q.detail]){if(Math.abs(s-RS)<50)continue;bush(27+rnd()*3,s,.5+rnd()*.3);bush(-27-rnd()*3,s+7,.5+rnd()*.3);}
+  if(MAX)for(let n=0;n<1500;n++){const sd=rnd()<.5?-1:1,s=rnd()*L,l=sd>0?255+rnd()*640:-300-rnd()*8;if(Math.abs(s-RS)<60)continue;bush(l,s,1+rnd());}
+  // الأفق: عمارات بسيطة بعيدة
+  if(q.detail>0)for(let s=10;s<L;s+=MAX?22:34)for(let l=912;l<1198;l+=MAX?26:44){if(rnd()<.2||Math.abs(s-RS)<60)continue;const b=ch(s,'h');b.box(cx(s)-off(l+rnd()*14),0,s+rnd()*12,8+rnd()*8,9+rnd()*(rnd()<.08?34:14),7+rnd()*8,WALL[(rnd()*5)|0],18,rnd()-.5);}
   // مسبح خليل وحدائق الوادي
   area(-296,-30,166,300,.02,[.5,.55,.3],3);
   for(const[l,s,r]of[[-150,215,24],[-108,240,17]]){ring(l,s,r,r+8,.1,PAVE);ring(l,s,0,r,.16,[.16,.6,.8],7);}
@@ -151,11 +174,9 @@
   for(let n=0;n<60;n++)bush(-40-rnd()*250,170+rnd()*125,.6+rnd()*.5);
   for(let k=0;k<3;k++)house(-205-k*34,180,14,9,8,5);
   // باركينغ متوسط، وبجانبه حي
-  area(-150,-30,900,1045,.02,[.36,.36,.39],10);area(-150,-30,885,900,.02,GRASS,3);area(-150,-30,1045,1150,.02,GRASS,3);
-  for(let s=912,r=0;s<1040;s+=17,r++){line(-142,s,-40,s,.35,.1,[.9,.9,.86],9);for(let l=-138;l<-44;l+=6.5)if(rnd()<.4)box(ch(s,'h'),l,0,s+4,1.1,1.5,2.4,[[.93,.93,.95],[.2,.22,.26],[.72,.1,.1],[.15,.3,.62],[.6,.62,.65]][(rnd()*5)|0],10,0);
-    if(r%3===2)for(let l=-135;l<-50;l+=24)bush(l,s+10,.55);}
-  for(let n=0;n<30;n++)bush(-40-rnd()*100,1050+rnd()*95,.7+rnd()*.6);
-  district(-296,-150,885,1150,{h:8,v:8,ground:SOIL});
+  area(-285,-34,885,1140,.02,[.4,.4,.43],10);area(-285,-34,1140,1150,.02,GRASS,3);
+  for(let s=900,r=0;s<1125;s+=19,r++){line(-278,s,-40,s,.35,.1,[.9,.9,.86],9);for(let l=-274;l<-44;l+=6.5)if(rnd()<.32)box(ch(s,'h'),l,0,s+4,1.1,1.5,2.4,[[.93,.93,.95],[.2,.22,.26],[.72,.1,.1],[.15,.3,.62],[.6,.62,.65]][(rnd()*5)|0],10,0);
+    if(r%4===3)for(let l=-265;l<-50;l+=30)bush(l,s+11,.55);}
   // مدينة الملاهي
   for(const[l,s,c]of[[-250,1180,[.9,.2,.2]],[-205,1205,[.95,.75,.1]],[-160,1172,[.15,.5,.85]],[-120,1200,[.2,.7,.4]]]){area(l-20,l+20,s-20,s+20,.06,PAVE);const b=ch(s,'h'),x=cx(s)-off(l);for(let a=0;a<10;a++){const u=a/10*6.283,v=(a+1)/10*6.283;b.tri([x+Math.cos(u)*12,5,s+Math.sin(u)*12],[x+Math.cos(v)*12,5,s+Math.sin(v)*12],[x,10,s],a%2?c:[.97,.97,.95],0);}for(const d of[-7,7])b.box(x+d,0,s,.4,5,.4,[.8,.8,.82],0);}
   // أراض ترابية ومخازن بيضاء في صفوف
@@ -170,14 +191,14 @@
   const base=chunks.map((c,k)=>({x:cx(k*160+80),z:k*160+80,m:mk(c.b),mt:mk(c.t),mh:mk(c.h)})),list=[],all=[],n1=L/40;
   for(let c=0;c<COP;c++){const M=T(0,0,c*L);for(const o of base)list.push({x:o.x,z:o.z+c*L,m:o.m,mt:o.mt,mh:o.mh,M});
    list.push({x:X0-110,z:640+c*L,m:land,M,land:1});for(const l of lamps)all.push({p:[l.p[0],l.p[1],l.p[2]+c*L],i:l.i+c*n1,g:0});}
-  W={id:'mosque',period:L,detail:q.detail,info,P,Y,T:Tn,Nr,N,chunks:list,lamps:all,bumps:[],len:L*COP,lanes:[6.9,10.8,14.7,18.6],hi:20.3,lo:5.35,nocp:1,far:1700,baked:1,fog:1.15,cull:.85,lod:260};
+  W={id:'mosque',period:L,detail:q.detail,info,P,Y,T:Tn,Nr,N,chunks:list,lamps:all,bumps:[],len:L*COP,lanes:[6.9,10.8,14.7,18.6],hi:20.3,lo:5.35,nocp:1,far:1700,baked:1,fog:MAX?.95:1.15,cull:MAX?1:.85,lod:MAX?0:320};
  }
  // ======== الجامع الأعظم ======== (المحور على بعد 112 م، المئذنة غربا ثم الصحن ثم قاعة الصلاة)
  function mosque(cx){
   const b=new Builder(),X=cx(640)-4,A=112;
   const pt=(lat,y,s)=>[X-lat,y>0&&y<1?y*2.2:y,s],box=(lat,y,s,hl,h,hs,col,m)=>b.box(X-lat,y,s,hl,h,hs,col,m||14);
   const flat=(l0,l1,s0,s1,y,col,m)=>b.quad(pt(l0,y,s0),pt(l1,y,s0),pt(l1,y,s1),pt(l0,y,s1),col,m===undefined?14:m);
-  const STONE=[.88,.81,.67],LIGHT=[.94,.91,.82],ROOF=[.83,.77,.63],TRIM=[.74,.63,.45],DARK=[.33,.28,.22],GOLD=[.9,.7,.3],GLASS=[.36,.47,.55],SILVER=[.76,.77,.74],SILVER2=[.5,.54,.55];
+  const STONE=[.93,.89,.78],LIGHT=[.97,.95,.88],ROOF=[.89,.85,.73],TRIM=[.79,.68,.48],DARK=[.33,.28,.22],GOLD=[.9,.7,.3],GLASS=[.36,.47,.55],SILVER=[.88,.72,.33],SILVER2=[.66,.52,.22];
   const slab=(l0,l1,s0,s1,y,h,col)=>box((l0+l1)/2,y,(s0+s1)/2,(l1-l0)/2,h,(s1-s0)/2,col);
   // عمود بتاج متسع (أعمدة الجامع المميزة)
   const column=(l,s,y,h,r)=>{box(l,y,s,r,h-4,r,LIGHT);const c=(d,yy)=>[[l-d,s-d],[l+d,s-d],[l+d,s+d],[l-d,s+d]].map(p=>pt(p[0],yy,p[1]));
@@ -220,10 +241,6 @@
   {const path=(a0,s0,a1,s1)=>{const dx=a1-a0,dz=s1-s0,n=Math.hypot(dx,dz),ox=-dz/n*1.3,oz=dx/n*1.3;b.quad(pt(a0+ox,.12,s0+oz),pt(a1+ox,.12,s1+oz),pt(a1-ox,.12,s1-oz),pt(a0-ox,.12,s0-oz),LIGHT,14);};
    for(let l=40;l<190;l+=50){path(l,838,l+50,905);path(l,905,l+50,838);}path(40,872,190,872);}
   for(let a=0;a<20;a++){const u=a/20*6.283,v=(a+1)/20*6.283,c=(r,t)=>pt(210+Math.cos(t)*r,.14,872+Math.sin(t)*r);b.tri(c(0,0),c(17,u),c(17,v),[.5,.51,.54],0);b.quad(c(12,u),c(12,v),c(13.5,v),c(13.5,u),[.96,.96,.92],14);}
-  // ٦. المركز الثقافي والمتحف: مبان بأفنية داخلية
-  for(const[l,s,hl,hs,h]of[[206,540,22,30,16],[208,630,24,36,18],[204,722,20,28,15]]){
-    for(const[dl,ds,a,c]of[[-hl+5,0,5,hs],[hl-5,0,5,hs],[0,-hs+5,hl-10,5],[0,hs-5,hl-10,5]]){box(l+dl,0,s+ds,a,h,c,LIGHT);box(l+dl,h,s+ds,a+.8,.9,c+.8,ROOF);}
-    for(let o=-hs+4;o<hs-2;o+=7)box(l-hl-.1,3,s+o,.12,h-6,1.3,DARK,16);flat(l-hl+10,l+hl-10,s-hs+10,s+hs-10,.12,[.3,.46,.22],3);}
   for(let s=480;s<905;s+=14)box(29,0,s,.3,1.2,6,TRIM);
   return b;}
  const it=initTraffic;initTraffic=function(n,f){it(n,f);if(W.id==='mosque'){P.lat=W.lanes[0];const r=roadAt(P.s,P.lat);P.st.x=r.x;P.st.z=r.z;}};
