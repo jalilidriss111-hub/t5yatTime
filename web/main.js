@@ -95,7 +95,7 @@ function garageMesh(){if(gbuild)return gbuild;const b=new Builder();b.quad([-14,
 function setScene(u,E,q,sh){const m=main3;gl.useProgram(m.p);
  gl.uniform3fv(m.u.sunDir,E.sun);gl.uniform3fv(m.u.sunCol,E.sc);gl.uniform3fv(m.u.amb,E.amb);gl.uniform3fv(m.u.skyTop,E.top);gl.uniform3fv(m.u.fogc,E.fog);
  gl.uniform1f(m.u.night,E.night);gl.uniform1f(m.u.wet,E.wet);gl.uniform1f(m.u.fogD,1.7/q.dist*E.fogK*(W&&W.fog||1));gl.uniform1f(m.u.detail,q.detail);gl.uniform1f(m.u.time,time);
- gl.uniform1f(m.u.shadowOn,sh&&q.shadow&&save.set.shadows?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1i(m.u.tA,3);gl.uniform1i(m.u.tG,4);gl.uniform1f(m.u.fx,q.name==='Ultra'?1:0);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
+ gl.uniform1f(m.u.shadowOn,sh&&q.shadow&&save.set.shadows?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1i(m.u.tA,3);gl.uniform1i(m.u.tG,4);gl.uniform1f(m.u.fx,q.name==='Ultra'?1:0);gl.uniform1i(m.u.atex,5);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
 function drawMesh(u,m,M){gl.uniformMatrix4fv(u.M,false,M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
 function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع

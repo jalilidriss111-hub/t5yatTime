@@ -17,7 +17,7 @@ uniform mat4 VP,M,SVP;out vec3 w,col,nr;out vec4 sp;flat out int mt;
 void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mt=int(c.a*255.+.5);sp=SVP*q;gl_Position=VP*q;}`;
 const main3=prog(VS,`in vec3 w,col,nr;in vec4 sp;flat in int mt;out vec4 o;uniform mat4 SVP;
 uniform vec3 eye,fogc,sunDir,sunCol,amb,skyTop,paint,hlPos,hlDir;
-uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow,fx;
+uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow,fx;uniform sampler2D atex;
 uniform sampler2DShadow smap;uniform sampler2D tA,tG;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
@@ -83,6 +83,8 @@ void main(){
    else if(mt==7){vec2 p=w.xz*.55+time*vec2(.5,.3);float a=noise(p),bx=noise(p+vec2(.3,0.))-a,bz=noise(p+vec2(0.,.3))-a;n=normalize(vec3(-bx*.9,1.,-bz*.9));
      float ca=pow(1.-abs(noise(w.xz*.21+time*.4)-noise(w.xz*.27-time*.3)),9.);base+=ca*vec3(.05,.13,.13);spec=1.4;refl=.62;}
  }
+ vec3 atx=texture(atex,w.xz*.22).rgb;
+ if(mt==1||mt==19){float l=dot(atx,vec3(.3,.55,.15))/0.350;base*=mix(1.,l,1.-.6*smoothstep(60.,240.,dist));}
  float d=max(dot(n,sunDir),0.)*sh;
  vec3 c=base*(amb*(.75+.25*n.y)*ao+sunCol*d*mix(1.,ao,.5));
  if(fx>0.)c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.12),0.);

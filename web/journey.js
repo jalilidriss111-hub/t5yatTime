@@ -35,6 +35,7 @@
   let f=28;do{g.font='bold '+f+'px sans-serif';f--;}while(g.measureText(text).width>250&&f>10);g.fillText(text,128,17);const d=g.getImageData(0,0,256,32).data;
   for(let y=0;y<32;y++)for(let x=0;x<256;){if(d[(y*256+x)*4+3]<100){x++;continue;}let e=x;while(e<256&&d[(y*256+e)*4+3]>=100)e++;
    const u0=px+x/256*w,u1=px+e/256*w,v0=py-y/32*h,v1=py-(y+1)/32*h;b.quad(at(u0,v1),at(u1,v1),at(u1,v0),at(u0,v0),[.97,.98,.97],6);x=e;}}
+ const clear=(x,z,r)=>{const H=J.hash,cx=Math.floor(x/48),cz=Math.floor(z/48);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of H.get((cx+i)+','+(cz+j))||[]){const p=J.P[n];if((p[0]-x)**2+(p[1]-z)**2<r*r)return false;}return true;};
  function buildChunk(k){
   const c=J.chunks[k],s0=k*SL,s1=Math.min(W.len-4,s0+SL),b=new Builder(),t=new Builder(),h=new Builder(),q=Q(),rnd=hash(k+1),D_=q.name==='Ultra'?3:q.detail,lamps=[];
   const at=(s,lat,y)=>{const r=roadAt(s,lat);return[r.x,y,r.z];};
@@ -42,11 +43,12 @@
   const strip=(a,e,u,v,y,col,m)=>b.quad(at(a,u,y),at(a,v,y),at(e,v,y),at(e,u,y),col,m);
   // مبنى موجّه: جدران بنوافذ وسقف
   const house=(s,lat,hx,hz,ang,H,col,red)=>{const r=roadAt(s,lat),i=r.i,tx=J.T[i][0],tz=J.T[i][1],nx=J.Nr[i][0],nz=J.Nr[i][1],ax=tx*Math.cos(ang)+nx*Math.sin(ang),az=tz*Math.cos(ang)+nz*Math.sin(ang);
-   const p=(u,v,y)=>[r.x+ax*u-az*v,y,r.z+az*u+ax*v],C=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
+   hx=Math.min(hx,18);hz=Math.min(hz,14);const p=(u,v,y)=>[r.x+ax*u-az*v,y,r.z+az*u+ax*v],C=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
+   for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q_=p(u,v,0);if(!clear(q_[0],q_[2],28))return;}
    for(let e=0;e<4;e++){const m=C[e],n=C[(e+1)%4];h.quad(p(m[0],m[1],0),p(n[0],n[1],0),p(n[0],n[1],H),p(m[0],m[1],H),col,18);}
    if(red){h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx*.6,0,H+2.4),p(-hx*.6,0,H+2.4),RED,0);h.quad(p(hx,hz,H),p(-hx,hz,H),p(-hx*.6,0,H+2.4),p(hx*.6,0,H+2.4),RED,0);h.tri(p(hx,-hz,H),p(hx,hz,H),p(hx*.6,0,H+2.4),RED,0);h.tri(p(-hx,hz,H),p(-hx,-hz,H),p(-hx*.6,0,H+2.4),RED,0);}
    else h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx,hz,H),p(-hx,hz,H),[.8,.77,.7],0);};
-  const tree=(s,lat,sz)=>{const r=roadAt(s,lat),x=r.x,z=r.z,g=[.17+rnd()*.08,.36+rnd()*.12,.13],R=2.2*sz;t.box(x,0,z,.2*sz,2.4*sz,.2*sz,[.36,.27,.17],0);
+  const tree=(s,lat,sz)=>{const r=roadAt(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5))return;const g=[.17+rnd()*.08,.36+rnd()*.12,.13],R=2.2*sz;t.box(x,0,z,.2*sz,2.4*sz,.2*sz,[.36,.27,.17],0);
    for(let a=0;a<6;a++){const u=a*1.0472,v=u+1.0472,m=[x+Math.cos(u)*R,3.4*sz,z+Math.sin(u)*R],n=[x+Math.cos(v)*R,3.4*sz,z+Math.sin(v)*R];t.tri(m,n,[x,5.8*sz,z],g,8);t.tri(n,m,[x,1.8*sz,z],g,8);}};
   const palm=(s,lat,sz)=>{const r=roadAt(s,lat),x=r.x,z=r.z,H=6.5*sz;t.box(x,0,z,.16*sz,H,.16*sz,[.45,.35,.22],0);
    for(let a=0;a<7;a++){const u=a*.9+s,m=[x+Math.cos(u)*1.6*sz,H+.4,z+Math.sin(u)*1.6*sz],e=[x+Math.cos(u)*3*sz,H-.8,z+Math.sin(u)*3*sz];t.tri([x,H,z],[m[0]-Math.sin(u)*.5,m[1],m[2]+Math.cos(u)*.5],e,[.16,.42,.16],8);t.tri([x,H,z],e,[m[0]+Math.sin(u)*.5,m[1],m[2]-Math.cos(u)*.5],[.2,.48,.18],8);}};
@@ -114,6 +116,7 @@
   const path=makePath(),len=(path.P.length-1)*4,seen=W.chunks.filter(c=>c.z<3200);
   J=Object.assign(path,{chunks:[],first:3200/SL,signs:null,stations:[],broken:[]});
   Object.assign(W,{journey:1,P:J.P,Y:J.Y,T:J.T,Nr:J.Nr,N:J.P.length,len,period:len,baked:0,lamps:W.lamps.filter(l=>l.p[2]<3200),info:Object.assign({},W.info,{loop:0,free:1,name:'الجزائر ← وهران'})});
+  J.hash=new Map();J.P.forEach((p,n)=>{const k=Math.floor(p[0]/48)+','+Math.floor(p[1]/48);if(!J.hash.has(k))J.hash.set(k,[]);J.hash.get(k).push(n);});
   J.signs=signs();for(let s=5200;s<len-800;s+=4800)J.stations.push(s);for(let s=4100;s<len-600;s+=2300)if(!J.stations.some(v=>Math.abs(v-s)<250))J.broken.push(s);
   const land=W.chunks.filter(c=>c.land&&!seen.includes(c));W.chunks=seen;
   for(let k=0;k<Math.ceil(len/SL);k++){const r=roadAt(Math.min(len-4,k*SL+SL/2),0),c={x:r.x,z:r.z,m:null,mt:null,mh:null,M:T(0,0,0),on:false};J.chunks.push(c);if(k>=J.first)W.chunks.push(c);}

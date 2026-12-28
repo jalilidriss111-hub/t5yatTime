@@ -22,6 +22,7 @@
 }
 const PARK=[.3,.72];                       // مجال الساحة على طول طريق البارك
 const inPark=s=>W&&W.info.park&&s>W.len*PARK[0]&&s<W.len*PARK[1];
+const EX=()=>(W&&W.hi?W.hi-8.8:0); // إزاحة الحافة في الطرق العريضة
 const otherLane=l=>{const n=(W&&W.lanes)||[2.9,6.8];return l>(n[0]+n[1])/2?n[0]:n[1];};
 const isFree=()=>!!(W&&(W.info.free||save.race.free));
 // ===== موديلات الشرطة والحافلة =====
@@ -35,11 +36,11 @@ function evReset(){const L=W.len,free=isFree();$('#ask').hidden=true;
  if(W.info.park)EV.cp=L*.83;}
 function place(s,lat,yaw){const r=roadAt(s,lat);return chain(T(r.x,r.y,r.z),Ry(r.yaw+(yaw||0)));}
 function evObjects(){const o=[],c=EV.cp;
- o.push([NPC.stop,EV.stopS,14.6,Math.PI,2.1]);if(EV.bus)o.push([NPC.bus,EV.stopS+9,8.7,0]);
- if(EV.cpOn){o.push([NPC.gend,c-4,12.2,0],[NPC.rapid,c+9,11.8,0],[NPC.rapid,c+3,-11.8,Math.PI]);
-  for(let i=0;i<6;i++){o.push([NPC.cone,c-14+i*4,1.75,0]);if(i<4)o.push([NPC.cone,c-10+i*5,9.3,0]);}
+ o.push([NPC.stop,EV.stopS,14.6+EX(),Math.PI,2.1]);if(EV.bus)o.push([NPC.bus,EV.stopS+9,8.7+EX(),0]);
+ if(EV.cpOn){o.push([NPC.gend,c-4,12.2+EX(),0],[NPC.rapid,c+9,11.8+EX(),0],[NPC.rapid,c+3,-11.8-EX(),Math.PI]);
+  for(let i=0;i<6;i++){o.push([NPC.cone,c-14+i*4,EX()?EX()+5.3:1.75,0]);if(i<4)o.push([NPC.cone,c-10+i*5,9.3+EX(),0]);}
   const f=OFFICER.f[(time*3|0)%OFFICER.f.length];
-  o.push([EV.state==='called'?OFFICER.stop:f,c,.95,Math.PI],[f,c+2,10.6,Math.PI/2+.6]);
+  o.push([EV.state==='called'?OFFICER.stop:f,c,EX()?EX()+4.9:.95,Math.PI],[f,c+2,10.6+EX(),Math.PI/2+.6]);
   if(EV.walk){const w=EV.walk;o.push([w.k<1?OFFICER.walk[(time*9|0)%OFFICER.walk.length]:OFFICER.f[0],w.s,w.lat,Math.PI/2]);}
   else o.push([f,c+31,10,Math.PI/2]);}
  return o;}
@@ -68,18 +69,18 @@ function evSim(dt){
  const s=P.st,v=Math.max(0,P.v),c=EV.cp;EV.t+=dt;
  if(carState(save.car).plate===undefined)carState(save.car).plate=0;
  // الحافلة المتوقفة عائق
- if(EV.bus){const ds=EV.stopS+9-P.s;if(Math.abs(ds)<8.2&&P.lat>6.6){const r=roadAt(P.s,6.6);s.x=r.x;s.z=r.z;if(v>4)hit(3);s.vx*=.9;s.vz*=.9;}}
+ if(EV.bus){const ds=EV.stopS+9-P.s;if(Math.abs(ds)<8.2&&P.lat>6.6+EX()){const r=roadAt(P.s,6.6+EX());s.x=r.x;s.z=r.z;if(v>4)hit(3);s.vx*=.9;s.vz*=.9;}}
  // الرادار ثم نقطة التفتيش
  if(EV.cpOn){const rs=Math.max(60,c-280);
   if(EV.lastS<rs&&P.s>=rs){if(v*3.6>100){EV.radar=true;say('📸 التقطك الرادار!');AU.tone(1800,.1,.2);}else say('📡 رادار: السرعة القصوى 100');}
   if(EV.lastS<c-150&&P.s>=c-150)say('🚓 حاجز أمني أمامك، خفّف السرعة',3);
   if(EV.state==='idle'&&P.s>c-40&&P.s<c){if(save.set.us||EV.radar||Math.random()<.55){EV.state='called';EV.spot=c+28;ask('👮 توقّف على جانب الطريق، في المربع الأصفر.',[['حسنًا']],4000);AU.tone(2400,.1,.35);}else{EV.state='done';say('👮 تفضّل بالمرور');}}
   if(EV.state==='called'){
-   if(Math.abs(P.s-EV.spot)<7&&P.lat>5.8&&Math.abs(P.v)<.6){EV.state='walk';EV.walk={s:EV.spot+2,lat:11.5,k:0};say('انتظر الشرطي…');}
+   if(Math.abs(P.s-EV.spot)<7&&P.lat>5.8+EX()&&Math.abs(P.v)<.6){EV.state='walk';EV.walk={s:EV.spot+2,lat:11.5+EX(),k:0};say('انتظر الشرطي…');}
    else if(P.s>EV.spot+30)startChase();}
   if(EV.state==='chase')chaseSim(dt);
   if(EV.state==='caught'){s.vx=s.vz=0;s.r=0;}
-  if(EV.state==='walk'||EV.state==='check'){const w=EV.walk;if(w){w.k=Math.min(1,w.k+dt/3);w.lat=11.5+(Math.min(9.6,P.lat+1.7)-11.5)*w.k;w.s=EV.spot+2+(P.s+.4-EV.spot-2)*w.k;if(w.k>=1&&EV.state==='walk')inspect();}
+  if(EV.state==='walk'||EV.state==='check'){const w=EV.walk;if(w){w.k=Math.min(1,w.k+dt/3);w.lat=11.5+EX()+(Math.min(9.6+EX(),P.lat+1.7)-11.5-EX())*w.k;w.s=EV.spot+2+(P.s+.4-EV.spot-2)*w.k;if(w.k>=1&&EV.state==='walk')inspect();}
    s.vx=s.vz=0;s.r=0;}
   if(EV.free&&P.s>c+200&&(EV.state==='idle'||EV.state==='done')){EV.cp=c+700+Math.random()*400;if(EV.cp>W.len-200)EV.cpOn=false;EV.state='idle';}}
  EV.lastS=P.s;
@@ -127,8 +128,8 @@ function chaseSim(dt){const q=EV.chase,gap=P.s-q.s,v=Math.max(0,P.v),top=Math.mi
  const draw0=drawScene;drawScene=function(u,eye,fwd,q,dist,depth,player){draw0(u,eye,fwd,q,dist,depth,player);if(game.on&&EV&&(player||!depth))evDraw(u,depth,dist);};
  const fx0=effects;effects=function(cam,E,q,h,dt){fx0(cam,E,q,h,dt);if(!game.on||!EV)return;const add=[];
   const glow=(s,lat,dx,y,dz,col,size)=>{if(Math.abs(s-P.s)>260)return;const r=roadAt(s,lat),f=Math.sin(r.yaw),g=Math.cos(r.yaw);sprite(add,[r.x-g*dx+f*dz,r.y+y,r.z+f*dx+g*dz],col,.95,size);};
-  if(EV.bus&&game.blink)for(const z of[-5.8,5.8])glow(EV.stopS+9,8.7,1.3,1,z,[1,.55,.05],1.1);
-  if(EV.cpOn){const b=(time*5|0)%2,col=b?[.1,.3,1]:[1,.1,.08];glow(EV.cp-4,12.2,0,2.9,0,col,1.8);glow(EV.cp+9,11.8,0,1.65,0,b?[1,.1,.08]:[.1,.3,1],1.5);glow(EV.cp+3,-11.8,0,1.65,0,col,1.5);}
+  if(EV.bus&&game.blink)for(const z of[-5.8,5.8])glow(EV.stopS+9,8.7+EX(),1.3,1,z,[1,.55,.05],1.1);
+  if(EV.cpOn){const b=(time*5|0)%2,col=b?[.1,.3,1]:[1,.1,.08];glow(EV.cp-4,12.2+EX(),0,2.9,0,col,1.8);glow(EV.cp+9,11.8+EX(),0,1.65,0,b?[1,.1,.08]:[.1,.3,1],1.5);glow(EV.cp+3,-11.8-EX(),0,1.65,0,col,1.5);}
   const pc=EV.chase;if(pc){const b=(time*6|0)%2;glow(pc.s,pc.lat,-.45,1.65,0,b?[.1,.3,1]:[1,.1,.08],1.4);glow(pc.s,pc.lat,.45,1.65,0,b?[1,.1,.08]:[.1,.3,1],1.4);}
   const a=EV.rear;if(a&&a.flash)for(const x of[-.6,.6])glow(a.s,a.lat,x,.75,2.2,[1,.97,.9],2.4);
   if(add.length){gl.useProgram(fxP.p);gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);fxDraw(add,gl.POINTS,true);gl.disable(gl.BLEND);gl.depthMask(true);}
