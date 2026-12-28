@@ -101,7 +101,9 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
  const hx=Math.sin(camYaw),hz=Math.cos(camYaw),behind=(x,z)=>game.on?-((x-P.st.x)*hx+(z-P.st.z)*hz):-1e9;
  if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
- if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);if(d>dist+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
+ if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);
+  // المعلم الكبير يُرى من بعيد
+  if(c.land){if(save.set.bld!==null&&d<1700&&behind(c.x,c.z)<330)drawMesh(u,c.m,c.M);continue;}if(d>dist+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
   drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},t.mood!=='speed'||farCar(t,depth),depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
@@ -153,7 +155,7 @@ function render(dt){
   else{const k=(time/5|0)%3;if(k===0){const r=roadAt((Math.floor(P.s/90)+1)*90,11.5);eye=[r.x,r.y+2.2,r.z];at=[s.x,P.y+.7,s.z];fov=.6;}
    else if(k===1){const a=time*.5;eye=[s.x+Math.sin(a)*7,P.y+2.6,s.z+Math.cos(a)*7];at=[s.x,P.y+.7,s.z];}
    else{eye=[s.x-g[1]*3.2+g[0]*3.5,P.y+.65,s.z+g[0]*3.2+g[1]*3.5];at=[s.x,P.y+.8,s.z];}}
-  eye=[eye[0]+j(),eye[1]+j(),eye[2]+j()];cam=camera(eye,at,asp<1?fov*1.25:fov,asp,q.dist+200);}
+  eye=[eye[0]+j(),eye[1]+j(),eye[2]+j()];cam=camera(eye,at,asp<1?fov*1.25:fov,asp,Math.max(q.dist+200,W.far||0));}
  const player=game.on;
  // ١. خريطة الظل
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);let SVP=I4();

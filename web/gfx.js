@@ -45,6 +45,9 @@ void main(){
  else if(mt==7){ base=vec3(.12,.3,.42)+.05*noise(w.xz*.3+time*.6);spec=1.;refl=.5; }
  else if(mt==8){ base*=.8+.4*noise(w.xz*2.3+w.y); }
  else if(mt==10){ spec=.5;refl=.15; }
+ else if(mt==14){ spec=.12; }
+ else if(mt==15){ spec=1.;refl=.28; }
+ else if(mt==16){ spec=.6;refl=.25; glow=night*step(.58,h21(floor(vec2((w.x+w.z)/2.6,w.y/3.2))))*.85; }
  if(mt==6){o=vec4(col*emis,1.);return;}
  float sh=1.;
  if(shadowOn>0.){vec4 so=SVP*vec4(w+n*.22,1.);vec3 s=so.xyz/so.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){float a=0.,px=1./float(textureSize(smap,0).x);
@@ -65,7 +68,11 @@ void main(){
    c+=(base*2.1+.012)*att*ndl*vec3(1.,.95,.84);
    if(wet>0.&&(mt==1||mt==9))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),60.)*att;}}
  c+=vec3(1.,.78,.42)*glow*.95;
+ // إنارة الجامع ليلا
+ if(mt==14)c+=night*base*vec3(.9,.68,.34)*.7;
+ if(mt==15)c+=night*base*vec3(1.1,.85,.42)*.9;
  float f=1.-exp(-pow(dist*fogD,2.));
+ if(mt==14||mt==15)f*=.4;
  f=max(f,backK*smoothstep(30.,75.,-dot(w.xz-ppos,pfwd)));
  o=vec4(mix(c,fogc,clamp(f,0.,1.)),1.);}`);
 const depth3=prog(VS,`out vec4 o;void main(){o=vec4(1.);}`);
