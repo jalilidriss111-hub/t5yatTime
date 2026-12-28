@@ -42,8 +42,9 @@ function evObjects(){const o=[],c=EV.cp;
   if(EV.walk){const w=EV.walk;o.push([w.k<1?OFFICER.walk[(time*9|0)%OFFICER.walk.length]:OFFICER.f[0],w.s,w.lat,Math.PI/2]);}
   else o.push([f,c+31,10,Math.PI/2]);}
  return o;}
-function evDraw(u,depth){const P_=u===depth3.u?depth3:main3,U=P_.u;if(!depth)gl.uniform3fv(U.paint,[-1,0,0]);
- for(const[m,s,lat,yaw,k]of evObjects()){if(Math.abs(s-P.s)>(depth?50:300)||s-P.s<-160)continue;drawMesh(U,npcMesh(m),k?chain(place(s,lat,yaw),Sc(k,k,k)):place(s,lat,yaw));}
+function evDraw(u,depth,dist){const P_=u===depth3.u?depth3:main3,U=P_.u;if(!depth)gl.uniform3fv(U.paint,[-1,0,0]);
+ for(const[m,s,lat,yaw,k]of evObjects()){// الأشخاص والأقماع لا تُرى من بعيد، والمرايا ترسم القريب فقط
+  const far=Math.min(dist||300,depth?50:m.p.length<80000||m===OFFICER.stop?90:170);if(Math.abs(s-P.s)>far||s-P.s<-60)continue;drawMesh(U,npcMesh(m),k?chain(place(s,lat,yaw),Sc(k,k,k)):place(s,lat,yaw));}
  const q=EV.chase;if(q&&Math.abs(q.s-P.s)<260)drawMesh(U,npcMesh(NPC.rapid),place(q.s,q.lat,q.turn||0));
  for(const c of[EV.rear,EV.ch]){if(!c||Math.abs(c.s-P.s)>250)continue;const r=roadAt(c.s,c.lat);drawCar(P_,c.id,[r.x,r.y,r.z],r.yaw,{spin:c.spin,lights:c.flash,indL:c.indL,indR:c.indR,blink:game.blink},{paint:c.paint},true,depth);}}
 // ===== نوافذ الحوار =====
@@ -122,7 +123,7 @@ function chaseSim(dt){const q=EV.chase,gap=P.s-q.s,v=Math.max(0,P.v),top=Math.mi
 // ===== ربط الأحداث باللعبة =====
 {const init0=initTraffic;initTraffic=function(n,f){init0(n,f);evReset();};
  const sim0=sim;sim=function(dt){const hard=shake;sim0(dt);if(game.on){evSim(dt);if(shake>hard+.3)carState(save.car).plate=1;}};
- const draw0=drawScene;drawScene=function(u,eye,fwd,q,dist,depth,player){draw0(u,eye,fwd,q,dist,depth,player);if(game.on&&EV&&(player||!depth))evDraw(u,depth);};
+ const draw0=drawScene;drawScene=function(u,eye,fwd,q,dist,depth,player){draw0(u,eye,fwd,q,dist,depth,player);if(game.on&&EV&&(player||!depth))evDraw(u,depth,dist);};
  const fx0=effects;effects=function(cam,E,q,h,dt){fx0(cam,E,q,h,dt);if(!game.on||!EV)return;const add=[];
   const glow=(s,lat,dx,y,dz,col,size)=>{if(Math.abs(s-P.s)>260)return;const r=roadAt(s,lat),f=Math.sin(r.yaw),g=Math.cos(r.yaw);sprite(add,[r.x-g*dx+f*dz,r.y+y,r.z+f*dx+g*dz],col,.95,size);};
   if(EV.bus&&game.blink)for(const z of[-5.8,5.8])glow(EV.stopS+9,8.7,1.3,1,z,[1,.55,.05],1.1);

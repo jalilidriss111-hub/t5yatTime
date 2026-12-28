@@ -140,13 +140,13 @@ function tex(w,h,depthFmt){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
 function fbo(t,att){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,att||gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f;}
 function ensureTargets(w,h,q){
- if(RT&&RT.w===w&&RT.h===h&&RT.q===q)return;
+ const aa=save.set.aa!==false;if(RT&&RT.w===w&&RT.h===h&&RT.q===q&&RT.aa===aa)return;
  if(RT){[RT.ms,RT.f,RT.fa,RT.fb].forEach(f=>gl.deleteFramebuffer(f));[RT.t,RT.a,RT.b].forEach(t=>gl.deleteTexture(t));gl.deleteRenderbuffer(RT.cr);gl.deleteRenderbuffer(RT.dr);}
- const s=Math.min(q.msaa,gl.getParameter(gl.MAX_SAMPLES)),ms=gl.createFramebuffer(),cr=gl.createRenderbuffer(),dr=gl.createRenderbuffer();
+ const s=Math.min(aa?q.msaa:0,gl.getParameter(gl.MAX_SAMPLES)),ms=gl.createFramebuffer(),cr=gl.createRenderbuffer(),dr=gl.createRenderbuffer();
  gl.bindRenderbuffer(gl.RENDERBUFFER,cr);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.RGBA8,w,h);
  gl.bindRenderbuffer(gl.RENDERBUFFER,dr);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.DEPTH_COMPONENT24,w,h);
  gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,cr);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dr);
- const t=tex(w,h),a=tex(w>>2,h>>2),b=tex(w>>2,h>>2);RT={w,h,q,ms,cr,dr,t,a,b,f:fbo(t),fa:fbo(a),fb:fbo(b)};
+ const t=tex(w,h),a=tex(w>>2,h>>2),b=tex(w>>2,h>>2);RT={w,h,q,aa,ms,cr,dr,t,a,b,f:fbo(t),fa:fbo(a),fb:fbo(b)};
  const n=q.shadow;if(!shadowRT||shadowRT.n!==(n||1)){if(shadowRT){gl.deleteTexture(shadowRT.t);gl.deleteFramebuffer(shadowRT.f);}
   const d=tex(n||1,n||1,true);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);shadowRT={n:n||1,t:d,f:fbo(d,gl.DEPTH_ATTACHMENT)};}
 }

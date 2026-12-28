@@ -9,6 +9,7 @@
    for(const[f,w]of files){await f();done+=w;progress(done/total);await pause();}
    // تجهيز سيارات الزحمة واحدة واحدة حتى لا تتجمد الشاشة
    let i=0;for(const c of CARS){prepCar(c.id,true);lightMesh(c.id);progress((done+10*++i/CARS.length)/total,'تجهيز السيارات');await pause();}
+   for(const m of[...Object.values(NPC),...OFFICER.f,...OFFICER.walk,OFFICER.stop]){npcMesh(m);await pause();}
    box.hidden=true;start0();}
   catch(e){box.innerHTML='تعذّر التحميل<small>تأكد من الإنترنت ثم أعد المحاولة</small>';setTimeout(()=>box.hidden=true,2500);}
   starting=false;};
