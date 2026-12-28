@@ -46,7 +46,7 @@ function evDraw(u,depth,dist){const P_=u===depth3.u?depth3:main3,U=P_.u;if(!dept
  for(const[m,s,lat,yaw,k]of evObjects()){// الأشخاص والأقماع لا تُرى من بعيد، والمرايا ترسم القريب فقط
   const far=Math.min(dist||300,depth?50:m.p.length<80000||m===OFFICER.stop?90:170);if(Math.abs(s-P.s)>far||s-P.s<-60)continue;drawMesh(U,npcMesh(m),k?chain(place(s,lat,yaw),Sc(k,k,k)):place(s,lat,yaw));}
  const q=EV.chase;if(q&&Math.abs(q.s-P.s)<260)drawMesh(U,npcMesh(NPC.rapid),place(q.s,q.lat,q.turn||0));
- for(const c of[EV.rear,EV.ch]){if(!c||Math.abs(c.s-P.s)>250)continue;const r=roadAt(c.s,c.lat);drawCar(P_,c.id,[r.x,r.y,r.z],r.yaw,{spin:c.spin,lights:c.flash,indL:c.indL,indR:c.indR,blink:game.blink},{paint:c.paint},true,depth);}}
+ for(const c of[EV.rear,EV.ch]){if(!c||Math.abs(c.s-P.s)>250)continue;const r=roadAt(c.s,c.lat);drawCar(P_,c.id,[r.x,r.y,r.z],r.yaw,{spin:c.spin,lights:c.flash,indL:c.indL,indR:c.indR,blink:game.blink},{paint:c.paint},farCar(c,depth),depth);}}
 // ===== نوافذ الحوار =====
 document.body.insertAdjacentHTML('beforeend','<div id="ask" hidden></div>');
 document.head.insertAdjacentHTML('beforeend','<style>#ask{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);z-index:6;direction:rtl;background:#0d1626f2;border:1px solid #6f8fbf88;border-radius:14px;padding:12px 16px;color:#fff;font:700 15px/1.7 system-ui;text-align:center;min-width:260px;max-width:80vw}#ask button{margin:6px 5px 0;padding:8px 22px;border:0;border-radius:10px;font:800 15px system-ui;background:#f5a12a;color:#111}</style>');

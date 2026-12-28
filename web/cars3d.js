@@ -65,6 +65,11 @@ function smoothNormals(mesh,b){const f=b.f,n=b.n,fn=[],map=new Map(),key=i=>Math
  gl.bindVertexArray(mesh.vao);mesh.nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);
  gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.BYTE,true,4,0);gl.bindVertexArray(null);}
 // look: {paint,rim,rimSize,spoiler}
+// يعيد false (موديل كامل) فقط إذا كانت السيارة قريبة وملفها جاهز؛ ويحمّله مسبقا من بعيد
+const fullBusy={};
+function farCar(c,depth){const d=Math.abs(c.s-P.s);if(d>60||depth)return true;
+ if(!MODELS[c.id]||!carCache[c.id]){if(!fullBusy[c.id]){fullBusy[c.id]=1;LD.car(c.id).then(()=>prepCar(c.id)).catch(()=>{}).finally(()=>fullBusy[c.id]=0);}return true;}
+ return d>(c.full?24:20)?!(c.full=false):!(c.full=true);}
 function drawCar(P,id,pos,yaw,st,look,lo,depth){
  const u=P.u,base=chain(T(pos[0],pos[1],pos[2]),Ry(yaw),Rx(st.slope||0));
  if(lo){const m=lightMesh(id);if(!depth){gl.uniform3fv(u.paint,look.paint||[-1,0,0]);gl.uniform1f(u.tint,.45);}gl.uniformMatrix4fv(u.M,false,base);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);return;}
