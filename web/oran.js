@@ -16,7 +16,7 @@ function vao(d){const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertex
 function build(g){
  const s0=g.s0,D=g.data,J=journeyInfo();let seed=77;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const B=new Builder(),M=new Builder(),NB=new Builder(),tr=[],gr=[],gs=[];
- const at=(o,lat,y)=>{const r=roadAt(s0+o,lat);return[r.x,y,r.z];};
+ const at=(o,lat,y)=>{const r=journeyAt(s0+o,lat);return[r.x,y,r.z];};
  const push=(d,p,u,v,k)=>d.push(p[0],p[1],p[2],u,v,k);
  const card=(d,a,b,c,e,u0,v0,u1,v1,k)=>{push(d,a,u0,v1,k);push(d,b,u1,v1,k);push(d,c,u1,v0,k);push(d,a,u0,v1,k);push(d,c,u1,v0,k);push(d,e,u0,v0,k);};
  const cross=(d,x,y,z,w,h,u0,v0,u1,v1)=>{const a=rnd()*3.14;for(const t of[a,a+1.5708]){const cx=Math.cos(t)*w/2,cz=Math.sin(t)*w/2;card(d,[x-cx,y,z-cz],[x+cx,y,z+cz],[x+cx,y+h,z+cz],[x-cx,y+h,z-cz],u0,v0,u1,v1,.85+rnd()*.25);}};
@@ -84,7 +84,7 @@ function build(g){
  const mk=b=>{const m=b.mesh();flatNormals(m,b);return m;};
  return{g,b:mk(B),m:mk(M),n:mk(NB),tr:vao(tr),gr:vao(gr),gs:vao(gs)};}
 function free(){if(!built)return;for(const m of[built.b,built.m,built.n])freeMesh(m);for(const q of[built.tr,built.gr,built.gs]){gl.deleteVertexArray(q.v);gl.deleteBuffer(q.b);}built=null;}
-function draw(E,eye){const g=seg();if(!g){free();return;}if(P.s<g.s0-800||P.s>g.s1+150){free();return;}
+function draw(E,eye){const g=seg();if(!g){free();return;}const fs=W.rev?W.len-P.s:P.s;if(fs<g.s0-800||fs>g.s1+(W.rev?900:150)){free();return;}
  if(!prg)init();if(!built||built.g!==g){free();built=build(g);}
  const u=main3.u,fd=gl.getUniform(main3.p,u.fogD),VP=gl.getUniform(main3.p,u.VP),I=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
  gl.uniform1f(u.backK,0);gl.uniform1f(u.fogD,fd*.6);drawMesh(u,built.b,I);gl.uniform1f(u.fogD,fd*.35);drawMesh(u,built.m,I);gl.uniform1f(u.fogD,fd*.6);
