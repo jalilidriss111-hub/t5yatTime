@@ -37,20 +37,22 @@ function texQuad(tris,w,h,flipV){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null);
  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);
- return{vao,n:d.length/5,t,w,h,x:(x0+x1)/2,y:(y0+y1)/2,z:tris[2],asp:(x1-x0)/(y1-y0),hw:(x1-x0)/2,hh:(y1-y0)/2};}
+ return{vao,b,n:d.length/5,t,w,h,x:(x0+x1)/2,y:(y0+y1)/2,z:tris[2],asp:(x1-x0)/(y1-y0),hw:(x1-x0)/2,hh:(y1-y0)/2};}
 let quadP=null;
 function quadProg(){return quadP||(quadP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec2 a;uniform mat4 VP,M;out vec2 uv;void main(){uv=a;gl_Position=VP*M*vec4(p,1.);}`,
  `in vec2 uv;out vec4 o;uniform sampler2D s;void main(){o=vec4(texture(s,uv).rgb,1.);}`,['VP','M','s']));}
 function build(id){const d=INTERIORS[id],mesh=m=>{const p=un64(m.p,Int16Array),c=un64(m.c,Uint8Array),ix=un64(m.i,m.w?Uint32Array:Uint16Array),B=new Builder();
    for(let t=0;t<ix.length;t+=3){const v=k=>{const i=ix[t+k]*3;return[p[i]/1000,p[i+1]/1000,p[i+2]/1000];},i=ix[t]*3;B.tri(v(0),v(1),v(2),[c[i]/255,c[i+1]/255,c[i+2]/255],23);}return B.mesh();};
  initShared();
- const o={eye:d.eye,door:d.door,frame:d.frame,body:mesh(d.body),wheel:mesh(d.wheel),wc:d.wc,wa:vnorm(d.wa),wr:d.wr,gear:d.gear,
+ const o={noOwn:d.noOwn,eye:d.eye,door:d.door,frame:d.frame,body:mesh(d.body),wheel:mesh(d.wheel),wc:d.wc,wa:vnorm(d.wa),wr:d.wr,gear:d.gear,
   scr:[texQuad(d.scr[0],512,192,true),texQuad(d.scr[1],512,272,true)],
   mir:d.mir.map((t,i)=>{const q=texQuad(t,i?192:256,i?128:96,false),f=gl.createFramebuffer(),r=gl.createRenderbuffer();
    gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,q.w,q.h);gl.bindFramebuffer(gl.FRAMEBUFFER,f);
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,q.t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,r);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-   q.f=f;q.side=[0,1,-1][i];q.fresh=false;return q;})};
+   q.f=f;q.r=r;q.side=[0,1,-1][i];q.fresh=false;return q;})};
  return o;}
+function dispose(o){for(const m of[o.body,o.wheel,o.fm])if(m)freeMesh(m);
+ for(const q of[...o.scr,...o.mir]){gl.deleteTexture(q.t);gl.deleteVertexArray(q.vao);gl.deleteBuffer(q.b);if(q.f){gl.deleteFramebuffer(q.f);gl.deleteRenderbuffer(q.r);}}}
 // أول تحويل: شاشة تحميل ثم بناء الداخلية
 async function enter(){
  if(busy)return;const id=save.car;
@@ -58,7 +60,9 @@ async function enter(){
  if(cache[id]){C=cache[id];return;}
  busy=true;const box=$('#load'),wasPaused=game.paused,pr=(k,t)=>{box.innerHTML=`الداخلية<small>${t} ${Math.round(k*100)}%</small><i><b style="width:${k*100}%"></b></i>`;},wait=ms=>new Promise(r=>setTimeout(r,ms));
  game.paused=true;pr(.1,'تحميل المقصورة');box.hidden=false;
- try{await wait(60);await LD.load('m/in_'+id+'.js');pr(.55,'تركيب المقود والطبلون');await wait(120);C=cache[id]=build(id);delete INTERIORS[id].body.p;pr(1,'جاهزة');await wait(350);}
+ try{await wait(60);await LD.load('m/in_'+id+'.js');pr(.55,'تركيب المقود والطبلون');await wait(120);const o=build(id);quadProg();
+  // ذاكرة كرت الشاشة: نحتفظ بداخلية واحدة فقط ونحرر السابقة
+  for(const k in cache){dispose(cache[k]);delete cache[k];}C=cache[id]=o;delete INTERIORS[id];delete LD.p['m/in_'+id+'.js'];pr(1,'جاهزة');await wait(350);}
  catch(e){console.error(e);toast('تعذّر تحميل الداخلية');game.cam=prevCam;markCam();}
  box.hidden=true;game.paused=wasPaused;busy=false;}
 const active=()=>{$('#hud').classList.toggle('cab',game.cam===4);if(!game.on||game.cam!==4){if(game.cam!==4)prevCam=game.cam;return false;}if(!C||cache[save.car]!==C){enter();return false;}return true;};
@@ -98,7 +102,7 @@ function screen2(){const g=sc2||(sc2=canvas(512,272)),d=new Date();PHONE.wallpap
 function mirrors(draw){const M=carM();let todo=C.mir.filter(m=>!m.fresh);if(!todo.length)todo=[C.mir[frame%3]];
  for(const q of todo){const s=q.side,p=[q.x,q.y,q.z-.02],dir=[s*.28,q.side?-.07:-.02,-1];
   const m=camera(P3(M,p),P3(M,add(p,dir,20)),s?.46:.3,q.asp,500);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,q.f);gl.viewport(0,0,q.w,q.h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);draw(m,!!s);q.fresh=true;}}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,q.f);gl.viewport(0,0,q.w,q.h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);draw(m,!!s&&!C.noOwn);q.fresh=true;}}
 // ---- الرسم ----
 const put=(u,m,M)=>{gl.uniformMatrix4fv(u.M,false,M);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
 function limb(u,k,a,b,M){const d=vsub(b,a),Z=vnorm(d),X=vnorm(vcross(Math.abs(Z[1])<.9?[0,1,0]:[1,0,0],Z)),Y=vcross(Z,X);put(u,cyl[k],mul(M,basis(X,Y,[d[0],d[1],d[2]],a)));}
