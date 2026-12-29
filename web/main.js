@@ -191,6 +191,7 @@ function render(dt){
   gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(mx,my,mw,mh);gl.enable(gl.SCISSOR_TEST);gl.scissor(mx,my,mw,mh);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);scene(m,true);
   if(side){gl.useProgram(main3.p);drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer},look(save.car),false,false);}gl.disable(gl.SCISSOR_TEST);}
  if(!direct)postProcess(save.set.bloom?q:{...q,bloom:0});
+ PHONE.capture();
  hudDt+=dt;if(++hudN%2||game.paused||!game.on){overlay(cam,E,q,hudDt,cw,chh,dpr);hudDt=0;}
 }
 // أماكن المرايا بالبكسل على الشاشة: [س، ص، عرض، ارتفاع، الجهة]

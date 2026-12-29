@@ -89,9 +89,9 @@ function cluster(){const g=sc1||(sc1=canvas(512,192)),kmh=Math.abs(P.v)*3.6;
  if(game.ind&&game.blink){g.fillStyle='#35e06a';g.font='bold 30px sans-serif';if(game.ind!==1)g.fillText('◀',214,172);if(game.ind!==-1)g.fillText('▶',298,172);}
  if(game.lights){g.fillStyle='#5db4ff';g.font='18px sans-serif';g.fillText('≣D',256,174);}
  upload(C.scr[0],g);}
-function tablet(){const g=sc2||(sc2=canvas(512,272)),d=new Date(),gr=g.createLinearGradient(0,0,512,272);gr.addColorStop(0,'#0d2a55');gr.addColorStop(1,'#3a1458');g.fillStyle=gr;g.fillRect(0,0,512,272);
+function screen2(){const g=sc2||(sc2=canvas(512,272)),d=new Date();PHONE.wallpaper(g,512,272);
  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='bold 76px sans-serif';g.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),256,90);
- g.font='bold 24px sans-serif';g.fillStyle='#ffb13b';g.fillText('تخياط تايم',256,160);
+ g.font='bold 24px sans-serif';g.fillStyle='#ffb13b';g.fillText(PHONE.S.paired?'📱 الهاتف مربوط':'تخياط تايم',256,160);
  g.fillStyle='#ffffff33';g.fillRect(96,212,320,10);g.fillStyle='#fff';g.fillRect(96,212,320*save.set.music,10);g.font='16px sans-serif';g.fillText('الصوت',256,244);
  upload(C.scr[1],g);}
 // ---- المرايا الحقيقية (مرآة واحدة في كل إطار) ----
@@ -111,7 +111,7 @@ const lerp=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
 const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
 function draw(cam,night,dt){
  const u=main3.u,M=carM(),w=C.wc,ax=C.wa,turn=-P.st.steer*2.1;
- if(frame++%3===0){cluster();if(frame%30===1||frame<6)tablet();}
+ if(frame++%3===0){cluster();if(frame%30===1||frame<6)screen2();}
  if(P.gear!==lastGear){if(save.set.gearbox==='manual'&&!game.paused)shiftT=0;lastGear=P.gear;}
  if(shiftT>=0&&!game.paused){shiftT+=dt;if(shiftT>.75)shiftT=-1;}
  gl.useProgram(main3.p);gl.uniformMatrix4fv(u.VP,false,cam.VPn);gl.uniform3fv(u.eye,cam.eye);gl.uniform1f(u.backK,0);
@@ -145,5 +145,13 @@ let _l6=null;function leds6(){return _l6||(_l6=mk(B=>{const c=[.25,.72,1],s=(a,b
 addEventListener('pointerdown',e=>{if(game.cam===4&&game.on&&(e.target===cv||e.target===h2d||e.target.id==='hud'))drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:yaw,p:pitch};});
 addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){yaw=Math.max(-1.2,Math.min(1.2,drag.a+(e.clientX-drag.x)*.006));pitch=Math.max(-.45,Math.min(.35,drag.p+(e.clientY-drag.y)*.004));}});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null;});
-return{active,view,draw,mirrors};
+// مواضع على الشاشة (بكسل CSS) لشاشة السيارة ولحامل الهاتف
+let lastVP=null;
+function proj(p){if(!lastVP||!C)return null;const q=P3(carM(),p),m=lastVP,w=m[3]*q[0]+m[7]*q[1]+m[11]*q[2]+m[15];if(w<=0)return null;
+ return{x:(P3(m,q)[0]/w+1)/2*innerWidth,y:(1-P3(m,q)[1]/w)/2*innerHeight};}
+function tablet(){if(!C||game.cam!==4)return null;const o=C.scr[1],hw=.152,hh=.077,z=o.z-.004,ps=[[hw,hh],[-hw,hh],[hw,-hh],[-hw,-hh]].map(([a,b])=>proj([o.x+a,o.y+b,z]));
+ if(ps.some(p=>!p))return null;const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};}
+const vent=()=>C&&proj([C.wc[0]-.3,C.wc[1]+.1,C.wc[2]+.14]);
+const draw2=(cam,night,dt)=>{lastVP=cam.VPn;draw(cam,night,dt);};
+return{active,view,draw:draw2,mirrors,tablet,vent};
 })();
