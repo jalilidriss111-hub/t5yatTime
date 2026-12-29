@@ -11,7 +11,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: cp -R ./web ./ios/www && bash ./ios/build.sh
+      - run: python3 tools/ads.py web && cp -R ./web ./ios/www && bash ./ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: T5yatTime-IPA
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir -p ./android/app/src/main/assets && cp -R ./web ./android/app/src/main/assets/www
+      - run: python3 tools/ads.py web && mkdir -p ./android/app/src/main/assets && cp -R ./web ./android/app/src/main/assets/www
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
