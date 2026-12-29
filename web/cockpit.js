@@ -2,7 +2,7 @@
 // ===== الكاميرا الداخلية: تُحمَّل عند أول استعمال فقط =====
 var INTERIORS={};
 const CAB=(()=>{
-const cache={},HAVE=['golfr'];
+const cache={},HAVE=['golfr','polo','logan','duster','p208','megane','golf7','clio','a6','rs3','hilux','master','octavia','tiguan','e50','elantra'];
 let C=null,busy=false,yaw=0,pitch=0,drag=null,cyl,ball,hand,knob,frame=0,lastGear=1,shiftT=-1,sc1,sc2,prevCam=0;
 const SKIN=[.72,.52,.4],SLEEVE=[.11,.13,.19],CUFF=[.07,.08,.12],JEAN=[.12,.17,.27],BLK=[.05,.05,.06],CHR=[.55,.57,.6];
 const P3=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
@@ -37,14 +37,14 @@ function texQuad(tris,w,h,flipV){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null);
  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);
- return{vao,n:d.length/5,t,w,h,x:(x0+x1)/2,y:(y0+y1)/2,z:tris[2],asp:(x1-x0)/(y1-y0)};}
+ return{vao,n:d.length/5,t,w,h,x:(x0+x1)/2,y:(y0+y1)/2,z:tris[2],asp:(x1-x0)/(y1-y0),hw:(x1-x0)/2,hh:(y1-y0)/2};}
 let quadP=null;
 function quadProg(){return quadP||(quadP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec2 a;uniform mat4 VP,M;out vec2 uv;void main(){uv=a;gl_Position=VP*M*vec4(p,1.);}`,
  `in vec2 uv;out vec4 o;uniform sampler2D s;void main(){o=vec4(texture(s,uv).rgb,1.);}`,['VP','M','s']));}
 function build(id){const d=INTERIORS[id],mesh=m=>{const p=un64(m.p,Int16Array),c=un64(m.c,Uint8Array),ix=un64(m.i,m.w?Uint32Array:Uint16Array),B=new Builder();
    for(let t=0;t<ix.length;t+=3){const v=k=>{const i=ix[t+k]*3;return[p[i]/1000,p[i+1]/1000,p[i+2]/1000];},i=ix[t]*3;B.tri(v(0),v(1),v(2),[c[i]/255,c[i+1]/255,c[i+2]/255],23);}return B.mesh();};
  initShared();
- const o={body:mesh(d.body),wheel:mesh(d.wheel),wc:d.wc,wa:vnorm(d.wa),wr:d.wr,gear:d.gear,
+ const o={eye:d.eye,door:d.door,frame:d.frame,body:mesh(d.body),wheel:mesh(d.wheel),wc:d.wc,wa:vnorm(d.wa),wr:d.wr,gear:d.gear,
   scr:[texQuad(d.scr[0],512,192,true),texQuad(d.scr[1],512,272,true)],
   mir:d.mir.map((t,i)=>{const q=texQuad(t,i?192:256,i?128:96,false),f=gl.createFramebuffer(),r=gl.createRenderbuffer();
    gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,q.w,q.h);gl.bindFramebuffer(gl.FRAMEBUFFER,f);
@@ -64,7 +64,7 @@ async function enter(){
 const active=()=>{$('#hud').classList.toggle('cab',game.cam===4);if(!game.on||game.cam!==4){if(game.cam!==4)prevCam=game.cam;return false;}if(!C||cache[save.car]!==C){enter();return false;}return true;};
 // مصفوفة السيارة (بدون ميلان حتى تبقى المقصورة ثابتة أمام العين)
 const carM=()=>chain(T(P.st.x,P.y,P.st.z),Ry(P.st.psi),Rx(-Math.atan(P.slope||0)));
-function view(asp,far,sk){const M=carM(),w=C.wc,eye=[w[0]+sk*.01*(Math.random()-.5),1.235+sk*.012*(Math.random()-.5),w[2]-.45];
+function view(asp,far,sk){const M=carM(),w=C.wc,eye=[w[0]+sk*.01*(Math.random()-.5),(C.eye?C.eye[1]:1.235)+sk*.012*(Math.random()-.5),w[2]-.45];
  if(!drag){yaw*=.9;pitch*=.9;}
  const a=-.09+yaw,p=-.17+pitch-(shiftT<0?0:.17*Math.sin(Math.min(1,shiftT/.75)*3.1416)),dir=[Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)];
  const E=P3(M,eye),At=P3(M,add(eye,dir,5)),fov=asp<1?1.35:1.08;
@@ -127,18 +127,22 @@ function draw(cam,night,dt){
   pos=lerp(pos,onKnob,k);pos[1]+=Math.sin(k*3.1416)*.05;X=vnorm(lerp(X,[1,0,0],k));Y=vnorm(lerp(Y,[0,0,1],k));Z=vnorm(lerp(Z,[0,1,0],k));}
  const Zo=vnorm(add(Z,X,-vdot(Z,X))),Yo=vnorm(add(add(Y,X,-vdot(Y,X)),Zo,-vdot(Y,Zo))),Xo=vcross(Yo,Zo),Hm=basis(Xo,Yo,Zo,pos);
  put(u,hand.grip,mul(M,Hm));
- arm(u,[w[0]-.21,.98,w[2]-.5],P3(Hm,[0,-.018,.09]),[-.35,-1,-.1],M);
+ arm(u,[w[0]-.21,w[1]+.06,w[2]-.5],P3(Hm,[0,-.018,.09]),[-.35,-1,-.1],M);
  put(u,knob,chain(M,T(...kp),Rx(push*.35)));
  // اليد اليسرى مرتاحة على حافة الباب
- const L=basis([0,0,-1],[-.25,.97,0],[-.97,-.25,0],[0,0,0]),lf=basis([1,0,0],[0,1,0],[0,0,1],[w[0]+.34,1.0,w[2]+.03]),
+ const L=basis([0,0,-1],[-.25,.97,0],[-.97,-.25,0],[0,0,0]),lf=basis([1,0,0],[0,1,0],[0,0,1],[C.door||w[0]+.34,w[1]+.08,w[2]+.03]),
   Hl=mul(lf,basis([.97,0,.25],[0,1,0],[-.25,-.05,-.96],[0,0,0]));
- put(u,hand.rest,mul(M,Hl));arm(u,[w[0]+.21,.98,w[2]-.5],P3(Hl,[0,-.018,.09]),[.6,-1,-.1],M);
+ put(u,hand.rest,mul(M,Hl));arm(u,[w[0]+.21,w[1]+.06,w[2]-.5],P3(Hl,[0,-.018,.09]),[.6,-1,-.1],M);
  // الفخذان
- for(const s of[-1,1]){const hip=[w[0]+s*.11,.6,w[2]-.55],kn=[w[0]+s*.16,.64,w[2]-.1];limb(u,2,hip,kn,M);joint(u,3,kn,M);}
- if(night||game.lights){gl.uniform1f(u.emis,1);put(u,leds6(),M);}
+ for(const s of[-1,1]){const hip=[w[0]+s*.11,w[1]-.32,w[2]-.55],kn=[w[0]+s*.16,w[1]-.28,w[2]-.1];limb(u,2,hip,kn,M);joint(u,3,kn,M);}
+ if(night||game.lights){gl.uniform1f(u.emis,1);put(u,leds6(),C.frame?chain(M,T(0,w[1]-.92,w[2]-.305)):M);}
+ if(C.frame){put(u,frames(),M);}
  const q=quadProg();gl.useProgram(q.p);gl.uniformMatrix4fv(q.u.VP,false,cam.VPn);gl.uniformMatrix4fv(q.u.M,false,M);gl.uniform1i(q.u.s,6);gl.activeTexture(gl.TEXTURE6);
  for(const o of[...C.scr,...C.mir]){gl.bindTexture(gl.TEXTURE_2D,o.t);gl.bindVertexArray(o.vao);gl.drawArrays(gl.TRIANGLES,0,o.n);}
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.useProgram(main3.p);}
+// إطارات الشاشات والمرايا للسيارات التي أضيفت لها
+function frames(){return C.fm||(C.fm=mk(B=>{for(const q of[...C.scr,...C.mir]){const w=q.hw+.008,h=q.hh+.008,z=q.z+.001,c=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>[q.x+a,q.y+b,z]);
+   for(let i=0;i<4;i++)tube(B,c[i],c[(i+1)%4],.009,.009,[.05,.05,.06],6);}}));}
 let _l6=null;function leds6(){return _l6||(_l6=mk(B=>{const c=[.25,.72,1],s=(a,b)=>{const n=B.f.length;tube(B,a,b,.0035,.0035,c,4);for(let i=n+6;i<B.f.length;i+=7)B.f[i]=6;};
  s([-.72,.885,.47],[-.2,.9,.47]);for(const x of[-1,1]){s([x*.74,.86,.42],[x*.76,.82,-.05]);s([x*.76,.82,-.05],[x*.745,.8,-.5]);}}));}
 // سحب الإصبع على الشاشة = الالتفات بالرأس
@@ -149,7 +153,7 @@ for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.po
 let lastVP=null;
 function proj(p){if(!lastVP||!C)return null;const q=P3(carM(),p),m=lastVP,w=m[3]*q[0]+m[7]*q[1]+m[11]*q[2]+m[15];if(w<=0)return null;
  return{x:(P3(m,q)[0]/w+1)/2*innerWidth,y:(1-P3(m,q)[1]/w)/2*innerHeight};}
-function tablet(){if(!C||game.cam!==4)return null;const o=C.scr[1],hw=.152,hh=.077,z=o.z-.004,ps=[[hw,hh],[-hw,hh],[hw,-hh],[-hw,-hh]].map(([a,b])=>proj([o.x+a,o.y+b,z]));
+function tablet(){if(!C||game.cam!==4)return null;const o=C.scr[1],hw=o.hw,hh=o.hh,z=o.z-.004,ps=[[hw,hh],[-hw,hh],[hw,-hh],[-hw,-hh]].map(([a,b])=>proj([o.x+a,o.y+b,z]));
  if(ps.some(p=>!p))return null;const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};}
 const vent=()=>C&&proj([C.wc[0]-.3,C.wc[1]+.1,C.wc[2]+.14]);
 const draw2=(cam,night,dt)=>{lastVP=cam.VPn;draw(cam,night,dt);};

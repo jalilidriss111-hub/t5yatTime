@@ -25,7 +25,7 @@ void main(){
  vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
  if(dot(nr,nr)>.3){vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
  vec3 base=col;float spec=0.,refl=0.,glow=0.;float dist=length(eye-w);
- if(mt==23){vec3 c=col*1.1*(amb*(.95+.25*n.y)+sunCol*(.12+.3*max(dot(n,sunDir),0.))+.12)+sunCol*.08*pow(max(dot(reflect(-v,n),sunDir),0.),20.);o=vec4(c,1.);return;}
+ if(mt==23){vec3 c=(col*1.05+.04)*(amb*(.95+.25*n.y)+sunCol*(.12+.3*max(dot(n,sunDir),0.))+.12)+sunCol*.08*pow(max(dot(reflect(-v,n),sunDir),0.),20.);o=vec4(c,1.);return;}
  if(mt==1||mt==9||mt==19){ if(mt==19)base=vec3(.2,.21,.24);
    if(detail>0.&&dist<90.){float g=noise(w.xz*9.);base*=.92+.16*g;if(detail>1.)base*=.93+.14*noise(w.xz*.7);}
    refl=wet*.55;spec=.08+wet*.7;base*=1.-wet*.38; }
