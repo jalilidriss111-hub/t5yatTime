@@ -43,12 +43,13 @@
   const strip=(a,e,u,v,y,col,m)=>b.quad(at(a,u,y),at(a,v,y),at(e,v,y),at(e,u,y),col,m);
   // مبنى موجّه: جدران بنوافذ وسقف
   const house=(s,lat,hx,hz,ang,H,col,red)=>{const r=roadAt(s,lat),i=r.i,tx=J.T[i][0],tz=J.T[i][1],nx=J.Nr[i][0],nz=J.Nr[i][1],ax=tx*Math.cos(ang)+nx*Math.sin(ang),az=tz*Math.cos(ang)+nz*Math.sin(ang);
+   if(window.ORAN&&ORAN.skip(s,lat))return;
    hx=Math.min(hx,18);hz=Math.min(hz,14);const p=(u,v,y)=>[r.x+ax*u-az*v,y,r.z+az*u+ax*v],C=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
    for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q_=p(u,v,0);if(!clear(q_[0],q_[2],28))return;}
    for(let e=0;e<4;e++){const m=C[e],n=C[(e+1)%4];h.quad(p(m[0],m[1],0),p(n[0],n[1],0),p(n[0],n[1],H),p(m[0],m[1],H),col,18);}
    if(red){h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx*.6,0,H+2.4),p(-hx*.6,0,H+2.4),RED,0);h.quad(p(hx,hz,H),p(-hx,hz,H),p(-hx*.6,0,H+2.4),p(hx*.6,0,H+2.4),RED,0);h.tri(p(hx,-hz,H),p(hx,hz,H),p(hx*.6,0,H+2.4),RED,0);h.tri(p(-hx,hz,H),p(-hx,-hz,H),p(-hx*.6,0,H+2.4),RED,0);}
    else h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx,hz,H),p(-hx,hz,H),[.8,.77,.7],0);};
-  const tree=(s,lat,sz)=>{const r=roadAt(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5))return;const g=[.17+rnd()*.08,.36+rnd()*.12,.13],R=2.2*sz;t.box(x,0,z,.2*sz,2.4*sz,.2*sz,[.36,.27,.17],0);
+  const tree=(s,lat,sz)=>{const r=roadAt(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5)||(window.ORAN&&ORAN.inOran(s)))return;const g=[.17+rnd()*.08,.36+rnd()*.12,.13],R=2.2*sz;t.box(x,0,z,.2*sz,2.4*sz,.2*sz,[.36,.27,.17],0);
    for(let a=0;a<6;a++){const u=a*1.0472,v=u+1.0472,m=[x+Math.cos(u)*R,3.4*sz,z+Math.sin(u)*R],n=[x+Math.cos(v)*R,3.4*sz,z+Math.sin(v)*R];t.tri(m,n,[x,5.8*sz,z],g,8);t.tri(n,m,[x,1.8*sz,z],g,8);}};
   const palm=(s,lat,sz)=>{const r=roadAt(s,lat),x=r.x,z=r.z,H=6.5*sz;t.box(x,0,z,.16*sz,H,.16*sz,[.45,.35,.22],0);
    for(let a=0;a<7;a++){const u=a*.9+s,m=[x+Math.cos(u)*1.6*sz,H+.4,z+Math.sin(u)*1.6*sz],e=[x+Math.cos(u)*3*sz,H-.8,z+Math.sin(u)*3*sz];t.tri([x,H,z],[m[0]-Math.sin(u)*.5,m[1],m[2]+Math.cos(u)*.5],e,[.16,.42,.16],8);t.tri([x,H,z],e,[m[0]+Math.sin(u)*.5,m[1],m[2]-Math.cos(u)*.5],[.2,.48,.18],8);}};

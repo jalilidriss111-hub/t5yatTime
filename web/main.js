@@ -108,7 +108,7 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
   drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},t.mood!=='speed'||farCar(t,depth),depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
    brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}
- if(!depth&&game.on)XTRA.draw(envNow(),eye,q);}
+ if(!depth&&game.on){XTRA.draw(envNow(),eye,q);ORAN.draw(envNow(),eye);}}
 function sprite(a,p,col,al,size){a.push(p[0],p[1],p[2],col[0],col[1],col[2],al,size);}
 function effects(cam,E,q,h,dt){
  gl.useProgram(fxP.p);gl.uniformMatrix4fv(fxP.u.VP,false,cam.VP);gl.uniform1f(fxP.u.H,h*.9);gl.enable(gl.BLEND);gl.depthMask(false);
