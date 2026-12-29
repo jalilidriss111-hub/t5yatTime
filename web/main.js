@@ -113,6 +113,12 @@ function effects(cam,E,q,h,dt){
  gl.useProgram(fxP.p);gl.uniformMatrix4fv(fxP.u.VP,false,cam.VP);gl.uniform1f(fxP.u.H,h*.9);gl.enable(gl.BLEND);gl.depthMask(false);
  const tri=[],pts=[],add=[];
  for(const[a,b]of skids){const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,x=-dz/l*.13,z=dx/l*.13;for(const p of[[a[0]+x,a[1],a[2]+z],[a[0]-x,a[1],a[2]-z],[b[0]-x,b[1],b[2]-z],[a[0]+x,a[1],a[2]+z],[b[0]-x,b[1],b[2]-z],[b[0]+x,b[1],b[2]+z]])sprite(tri,p,[.03,.03,.03],.6,0);}
+ // ظل تلامس ناعم تحت كل سيارة (يثبتها على الأرض حتى بدون ظلال)
+ const blob=(x,y,z,yaw)=>{if(Math.hypot(x-cam.eye[0],z-cam.eye[2])>90)return;const s=Math.sin(yaw),c=Math.cos(yaw),al=E.night?.4:.52,
+   ring=(hw,hl,a)=>[[-hw,-hl],[hw,-hl],[hw,hl],[-hw,hl]].map(([u,v])=>[[x+u*c+v*s,y+.035,z-u*s+v*c],a]),I=ring(.7,1.85,al),O=ring(1.3,2.65,0),put=(...q)=>{for(const[p,a]of q)sprite(tri,p,[0,0,0],a,0);};
+  put(I[0],I[1],I[2],I[0],I[2],I[3]);for(let i=0;i<4;i++){const j=(i+1)%4;put(I[i],O[i],O[j],I[i],O[j],I[j]);}};
+ for(const t of traffic){const r=roadAt(t.s,t.lat);blob(r.x,r.y,r.z,r.yaw);}
+ if(game.on&&game.cam!==4)blob(P.st.x,P.y,P.st.z,P.st.psi);
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);fxDraw(tri,gl.TRIANGLES);
  for(const p of parts)sprite(pts,p.p,p.col,p.a*(p.life/p.max),p.size);fxDraw(pts,gl.POINTS,true);
  // مطر

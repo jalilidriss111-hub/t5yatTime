@@ -25,7 +25,12 @@ void main(){
  vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
  if(dot(nr,nr)>.3){vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
  vec3 base=col;float spec=0.,refl=0.,glow=0.;float dist=length(eye-w);
- if(mt==23){vec3 c=(col*1.05+.04)*(amb*(.95+.25*n.y)+sunCol*(.12+.3*max(dot(n,sunDir),0.))+.12)+sunCol*.08*pow(max(dot(reflect(-v,n),sunDir),0.),20.);o=vec4(c,1.);return;}
+ if(mt==23){ // المقصورة: سماء من النوافذ، ظلام نحو الأرجل، شمس من الزجاج، وأعمدة الإنارة تمر ليلا
+   float up=n.y*.5+.5,ao=mix(.55,1.,smoothstep(eye.y-.95,eye.y-.12,w.y));vec3 skyT=mix(vec3(1.),skyTop/max(max(skyTop.r,max(skyTop.g,skyTop.b)),.001),.2);
+   vec3 b=col*1.05+.04;vec3 c=b*(amb*mix(vec3(.82,.76,.7),skyT*1.18,up)*ao+sunCol*(.08+.42*max(dot(n,sunDir),0.))*smoothstep(eye.y-.55,eye.y-.1,w.y)+.1*ao);
+   c+=sunCol*.1*pow(max(dot(reflect(-v,n),sunDir),0.),24.);
+   float pass=pow(.5+.5*cos((eye.x+eye.z)*.157),10.);c+=night*(b+.03)*(vec3(.55,.36,.14)*pass*up+vec3(.03,.07,.13)*(1.-up*.5));
+   o=vec4(c,1.);return;}
  if(mt==1||mt==9||mt==19){ if(mt==19)base=vec3(.2,.21,.24);
    if(detail>0.&&dist<90.){float g=noise(w.xz*9.);base*=.92+.16*g;if(detail>1.)base*=.93+.14*noise(w.xz*.7);}
    refl=wet*.55;spec=.08+wet*.7;base*=1.-wet*.38; }
@@ -87,10 +92,13 @@ void main(){
  vec3 atx=texture(atex,w.xz*.22).rgb;
  if(mt==1||mt==19){float l=dot(atx,vec3(.3,.55,.15))/0.350;base*=mix(1.,l,1.-.6*smoothstep(60.,240.,dist));}
  float d=max(dot(n,sunDir),0.)*sh;
- vec3 c=base*(amb*(.75+.25*n.y)*ao+sunCol*d*mix(1.,ao,.5));
+ vec3 skyT=mix(vec3(1.),skyTop/max(max(skyTop.r,max(skyTop.g,skyTop.b)),.001),.24);
+ vec3 hemi=amb*mix(vec3(.8,.72,.6),skyT*1.1,n.y*.5+.5);
+ vec3 c=base*(hemi*ao+sunCol*d*mix(1.,ao,.5));
  if(fx>0.)c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.12),0.);
  vec3 r=reflect(-v,n);
- if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
+ if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));if(mt==4||mt==5)env=mix(fogc*.38,env,smoothstep(-.22,.03,r.y));c=mix(c,env,refl*fr);}
+ if(mt==4)c+=sunCol*pow(max(dot(r,sunDir),0.),220.)*sh*.9;
  c+=sunCol*spec*pow(max(dot(r,sunDir),0.),(mt==1||mt==19)?60.:28.)*sh*.6;
  // الأضواء الأمامية
  if(hlPow>0.){vec3 q=w-hlPos;vec2 fw=normalize(hlDir.xz);float x=dot(q.xz,fw),z=dot(q.xz,vec2(-fw.y,fw.x));
@@ -135,7 +143,7 @@ const blurP=prog(quadVS,`in vec2 q;out vec4 o;uniform sampler2D t;uniform vec2 d
 void main(){vec3 c=vec3(0.);float w[5]=float[](.227,.195,.122,.054,.016);
  for(int i=-4;i<=4;i++){vec3 s=texture(t,q+d*float(i)).rgb;if(thr>0.)s=max(s-thr,0.)/(1.-thr);c+=s*w[abs(i)];}o=vec4(c,1.);}`);
 const compP=prog(quadVS,`in vec2 q;out vec4 o;uniform sampler2D t,b;uniform float k;
-void main(){vec3 c=texture(t,q).rgb+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12);o=vec4(c,1.);}`);
+void main(){vec3 c=texture(t,q).rgb+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.2);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12)*vec3(1.02,1.01,.99);o=vec4(c,1.);}`);
 // مؤثرات: نقاط/خطوط شفافة (دخان، مطر، أضواء)
 const fxP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=2) in float s;uniform mat4 VP;uniform float H;out vec4 col;
 void main(){gl_Position=VP*vec4(p,1.);gl_PointSize=clamp(s*H/gl_Position.w,0.,400.);col=c;}`,
@@ -206,6 +214,6 @@ function postProcess(q){const W=RT.w,H=RT.h;
 }
 
 {const load=(unit,src)=>{const t=gl.createTexture(),im=new Image(),put=data=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.activeTexture(gl.TEXTURE0);};
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);};
   gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([200,205,205,255]));gl.activeTexture(gl.TEXTURE0);
   im.onload=()=>put(im);im.src=src;};load(3,FACADE.a);load(4,FACADE.g);}
