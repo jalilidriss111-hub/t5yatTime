@@ -2,6 +2,8 @@
 const G=9.81;
 // شخصية القيادة لكل سيارة: زاوية المقود، سرعة الاستجابة، التماسك الجانبي (g)، ثقل المقود مع السرعة، مساعدة المنعطف، ميلان الهيكل
 const HANDLING={
+ picanto:{lock:.66,turn:10.0,lat:1.12,v0:22,assist:.70,lean:1.4},
+ doblo: {lock:.50,turn:3.8, lat:.90, v0:19,assist:.65,lean:2.2},
  polo:  {lock:.56,turn:7.0, lat:1.18,v0:26,assist:.85,lean:1.0},
  logan: {lock:.48,turn:3.6, lat:.84, v0:19,assist:.60,lean:2.4},
  duster:{lock:.50,turn:3.3, lat:.92, v0:18,assist:.65,lean:2.2},

@@ -3,8 +3,10 @@
 // grip: تماسك العجلات | stab: ثبات المؤخرة (قليل = تزلق) | turn: سرعة استجابة المقود | brake: قوة الفرملة (g)
 const CARS=[
 {id:'polo',name:'Polo 2012 1.4 MPI',hp:85,kg:1070,vmax:177,z100:11.9,drive:'F',grip:.92,stab:.65,turn:7,brake:.92,price:0,tag:'سهلة ومتوازنة'},
+{id:'picanto',name:'Kia Picanto 2016 1.2',hp:86,kg:885,vmax:171,z100:11.4,drive:'F',grip:.90,stab:.42,turn:9.5,brake:.90,price:9000,tag:'خفيفة ورشيقة في المدينة، لا تثبت في السرعات العالية',bump:.7,R:.29,cyl:4,pitch:1.1},
 {id:'logan',name:'Renault Logan',hp:75,kg:1090,vmax:162,z100:13.0,drive:'F',grip:.80,stab:.38,turn:4.5,brake:.80,price:15000,tag:'ثقيلة، تميل وتنزلق',bump:.5},
 {id:'duster',name:'Renault Duster',hp:110,kg:1340,vmax:168,z100:11.8,drive:'A',grip:.85,stab:.55,turn:4.2,brake:.84,price:28000,tag:'قوية على التراب، بطيئة في المناورة',rough:1},
+{id:'doblo',name:'Fiat Doblò 2024 1.6 HDi',hp:92,kg:1400,vmax:163,z100:13.8,drive:'F',grip:.84,stab:.55,turn:4.0,brake:.84,price:32000,tag:'نفعية واسعة، عزم جيد وتميل في المنعطفات',R:.33,cyl:4,pitch:.72,tc:1},
 {id:'p208',name:'Peugeot 208',hp:92,kg:980,vmax:185,z100:10.9,drive:'F',grip:.98,stab:.66,turn:9,brake:1.02,price:38000,tag:'خفيفة ورشيقة في الانعطاف'},
 {id:'megane',name:'Mégane Coupé',hp:130,kg:1275,vmax:200,z100:9.0,drive:'F',grip:.95,stab:.70,turn:5.8,brake:.92,price:52000,tag:'عزم قوي ومقود ثقيل'},
 {id:'golf7',name:'Golf 7',hp:150,kg:1290,vmax:216,z100:8.6,drive:'F',grip:1.03,stab:.84,turn:7,brake:1.05,price:70000,tag:'متوازنة وثابتة'},
@@ -22,6 +24,8 @@ const CARS=[
 
 // أماكن الأضواء لكل سيارة: [البعد عن الوسط، الارتفاع، العرض، الطول] بالمتر + ارتفاع اللوحة أمام/خلف
 const LAMPS={
+ picanto:{h:[.56,.82,.26,.15],t:[.65,.86,.14,.22],pf:.55,pr:.55},
+ doblo:{h:[.66,.95,.26,.13],t:[.78,1.03,.11,.40],pf:.59,pr:.88},
  polo:{h:[.58,.67,.30,.13],t:[.63,.86,.22,.22],pf:.47,pr:.51},
  logan:{h:[.62,.76,.32,.13],t:[.68,.95,.19,.30],pf:.55,pr:.66},
  p208:{h:[.61,.75,.28,.13],t:[.65,.80,.30,.14],pf:.50,pr:.50},
