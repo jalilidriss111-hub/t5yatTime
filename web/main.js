@@ -126,7 +126,7 @@ function effects(cam,E,q,h,dt){
  if(pool.length)fxDraw(pool,gl.TRIANGLES);
  const carGlow=(id,pos,yaw,st,lo)=>{const c=prepCar(id,lo),f=[Math.sin(yaw),0,Math.cos(yaw)],facing=(cam.eye[0]-pos[0])*f[0]+(cam.eye[2]-pos[2])*f[2];
   const put=(a,col,al,sz)=>{for(const[x,y,z]of a)sprite(add,[pos[0]+x*f[2]+z*f[0],pos[1]+y,pos[2]-x*f[0]+z*f[2]],col,al,sz);};
-  const fk=facing/(Math.hypot(cam.eye[0]-pos[0],cam.eye[2]-pos[2])||1);if(st.lights&&fk>.15&&!(!lo&&game.cam===2)){const k=Math.min(1,(fk-.15)*1.3);put(c.pos.head,[1,.95,.84],(st.high?.75:.35+.25*dusk)*k,st.high?.85:.55);if(st.high)put(c.pos.head,[.85,.9,1],.9*k,.28);}
+  const fk=facing/(Math.hypot(cam.eye[0]-pos[0],cam.eye[2]-pos[2])||1);if(st.lights&&fk>.15&&!(!lo&&(game.cam===2||game.cam===4))){const k=Math.min(1,(fk-.15)*1.3);put(c.pos.head,[1,.95,.84],(st.high?.75:.35+.25*dusk)*k,st.high?.85:.55);if(st.high)put(c.pos.head,[.85,.9,1],.9*k,.28);}
   if(facing<0&&(st.brake||st.lights))put(c.pos.tail,[1,.1,.05],st.brake?.85:.4*dusk,st.brake?.9:.55);
   if(game.blink){if(st.indL)put(c.pos.indL,[1,.55,.05],.9,.8);if(st.indR)put(c.pos.indR,[1,.55,.05],.9,.8);}};
  for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0,brake:t.brake,indL:t.indL,indR:t.indR},true);}
@@ -155,8 +155,8 @@ function render(dt){
   else{const k=(time/5|0)%3;if(k===0){const r=roadAt((Math.floor(P.s/90)+1)*90,11.5);eye=[r.x,r.y+2.2,r.z];at=[s.x,P.y+.7,s.z];fov=.6;}
    else if(k===1){const a=time*.5;eye=[s.x+Math.sin(a)*7,P.y+2.6,s.z+Math.cos(a)*7];at=[s.x,P.y+.7,s.z];}
    else{eye=[s.x-g[1]*3.2+g[0]*3.5,P.y+.65,s.z+g[0]*3.2+g[1]*3.5];at=[s.x,P.y+.8,s.z];}}
-  eye=[eye[0]+j(),eye[1]+j(),eye[2]+j()];cam=camera(eye,at,asp<1?fov*1.25:fov,asp,Math.max(q.dist+200,W.far||0));}
- const player=game.on;
+  eye=[eye[0]+j(),eye[1]+j(),eye[2]+j()];cam=CAB.active()?CAB.view(asp,Math.max(q.dist+200,W.far||0),sk):camera(eye,at,asp<1?fov*1.25:fov,asp,Math.max(q.dist+200,W.far||0));}
+ const player=game.on,cab=!!cam.VPn;
  // ١. خريطة الظل
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);let SVP=I4();
  if(q.shadow&&save.set.shadows&&!garage){const c=player?[P.st.x+Math.sin(camYaw)*18,P.y,P.st.z+Math.cos(camYaw)*18]:[pos.x,pos.y,pos.z];
@@ -176,13 +176,16 @@ function render(dt){
    gl.uniform3fv(m.hlPos,[s.x+g[0]*1.6,P.y+1,s.z+g[1]*1.6]);gl.uniform3fv(m.hlDir,vnorm([g[0],-.09+(P.slope||0),g[1]]));gl.uniform1f(m.hlRange,inp.high?120:55);}
   gl.uniform1f(m.hlPow,hp);
   if(garage){drawMesh(m,garageMesh());drawCar(main3,gCar,[0,.1,0],0,{},look(gCar),false,false);sky(cm);return;}
-  drawScene(m,cm.eye,cm.fwd,q,mirror?70:q.dist,false,player&&!mirror);
+  drawScene(m,cm.eye,cm.fwd,q,mirror?70:q.dist,false,player&&!mirror&&!cab);
   if(!player)drawCar(main3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{lights:E.night>0},look(save.car),false,false);sky(cm);};
  rimColor=RIMS[carState(garage?gCar:save.car).rim]||RIMS[1];
  const out=direct?null:RT.ms;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- scene(cam);if(!garage)effects(cam,E,q,h,dt);
+ if(cab){ // المرايا أولا (في نسيجها)، ثم المقصورة أمام كل شيء، ثم العالم خلفها
+  if(save.set.mirrors)CAB.mirrors((m,own)=>{scene(m,true);if(own){gl.useProgram(main3.p);drawCar(main3,save.car,[P.st.x,P.y,P.st.z],P.st.psi,{spin:P.spin,steer:P.st.steer},look(save.car),false,false);}});
+  gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);setScene(main3.u,E,q,false);gl.depthRange(0,.08);CAB.draw(cam,E.night>0,dt);gl.depthRange(.08,1);}
+ scene(cam);if(!garage)effects(cam,E,q,h,dt);gl.depthRange(0,1);
  // ٣. المرايا: الوسطى في كل الكاميرات، والجانبيتان في الكاميرا الأمامية
- if(player&&!game.ghost&&save.set.mirrors)for(const[fx,fy,fw,fh,side]of mirrorRects(cw,chh)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)],mw=w*fw/cw|0,mh=h*fh/chh|0,mx=w*fx/cw|0,my=h-mh-(h*fy/chh|0),o=side*1.1;
+ if(player&&!cab&&!game.ghost&&save.set.mirrors)for(const[fx,fy,fw,fh,side]of mirrorRects(cw,chh)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)],mw=w*fw/cw|0,mh=h*fh/chh|0,mx=w*fx/cw|0,my=h-mh-(h*fy/chh|0),o=side*1.1;
   const ex=s.x-g[0]*.3-g[1]*o,ez=s.z-g[1]*.3+g[0]*o,py=P.y+(side?1.25:1.75);
   const m=camera([ex,py,ez],[ex-g[0]*20-g[1]*side*4,py-.95-(P.slope||0)*20,ez-g[1]*20+g[0]*side*4],side?.5:.42,mw/mh,500);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
   gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(mx,my,mw,mh);gl.enable(gl.SCISSOR_TEST);gl.scissor(mx,my,mw,mh);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);scene(m,true);
@@ -201,6 +204,7 @@ function overlay(cam,E,q,dt,w,h,dpr){
  drawRainScreen(g,w,h,dt,E.wet>0&&!game.paused,Math.abs(P.v));
  if(game.ghost)return;g.textAlign='center';g.textBaseline='middle';
  const text=(s,x,y,sz,col,b=true)=>{g.font=`${b?'800 ':''}${sz}px system-ui,sans-serif`;g.fillStyle=col;g.fillText(s,x,y);};
+ if(!(game.cam===4&&cam.VPn)){
  // العداد
  const cx=U*19,cy=U*19,R=U*16,a0=Math.PI*.75,a1=Math.PI*2.25;
  g.fillStyle='rgba(10,18,32,.78)';g.beginPath();g.arc(cx,cy,R+U,0,7);g.fill();g.lineWidth=U*1.3;
@@ -209,13 +213,14 @@ function overlay(cam,E,q,dt,w,h,dpr){
  for(let i=0;i<=9;i++){const a=a0+(a1-a0)*i/9;text(i,cx+Math.cos(a)*(R-U*4),cy+Math.sin(a)*(R-U*4),U*2.4,i>6?'#ff6b5a':'#cfe');}
  const na=a0+(a1-a0)*rp;g.strokeStyle='#ff5436';g.lineWidth=U*.6;g.beginPath();g.moveTo(cx+Math.cos(na)*R*.55,cy+Math.sin(na)*R*.55);g.lineTo(cx+Math.cos(na)*(R-U),cy+Math.sin(na)*(R-U));g.stroke();
  text(Math.round(Math.abs(P.v)*3.6),cx,cy-U,U*8,'#fff');text('km/h',cx,cy+U*4.5,U*2.3,'#9ab',false);text(P.rev||P.v<-.5?'R':P.gear,cx,cy+U*10,U*5,'#ffb13b');
+ }
  const st=carState(save.car),bar=(y,v,col,l)=>{g.fillStyle='rgba(10,18,32,.75)';g.fillRect(U*4,y,U*30,U*2.2);g.fillStyle=col;g.fillRect(U*4,y,U*30*Math.min(1,v),U*2.2);text(l,U*19,y+U*1.15,U*1.9,'#fff');};
  bar(U*37,P.temp,P.temp>.72?'#d8432f':'#3b7','حرارة المحرك');bar(U*40,P.nitro,'#1d8fd1','نيترو');if(st.wear>.25)bar(U*43,st.wear,'#b5651d','تآكل المحرك');
  if(P.st.drift>11&&Math.abs(P.v)>7)text(`DRIFT ${P.st.drift|0}°`,w/2,h*.3,U*5,'#ffcf5a');
  // الوقت والنقاط والتقدم
  const tx=w/2,ty=U*18.5;g.fillStyle='rgba(10,18,32,.75)';g.fillRect(tx-U*17,ty,U*34,U*7);text(clock(P.time),tx-U*7,ty+U*3.5,U*4,'#fff');text('★ '+fmt(P.score),tx+U*9,ty+U*3.5,U*3.2,'#ffb13b');
  if(W.info.loop)text((P.dist/1000).toFixed(1)+' كم',tx,ty+U*9,U*2.8,'#fff');else{g.fillStyle='#ffffff30';g.fillRect(tx-U*17,ty+U*7,U*34,U*.8);g.fillStyle='#ffb13b';g.fillRect(tx-U*17,ty+U*7,U*34*P.s/W.len,U*.8);}
- for(const[x,y,mw,mh,side]of save.set.mirrors?mirrorRects(w,h):[]){g.strokeStyle='#0c0e13';g.lineWidth=U*1.5;g.beginPath();g.roundRect(x,y,mw,mh,U*(side?4:2.5));g.stroke();g.strokeStyle='#8fa6c9';g.lineWidth=U*.25;g.stroke();
+ for(const[x,y,mw,mh,side]of save.set.mirrors&&!(game.cam===4&&cam.VPn)?mirrorRects(w,h):[]){g.strokeStyle='#0c0e13';g.lineWidth=U*1.5;g.beginPath();g.roundRect(x,y,mw,mh,U*(side?4:2.5));g.stroke();g.strokeStyle='#8fa6c9';g.lineWidth=U*.25;g.stroke();
   if(!side){g.fillStyle='#0c0e13';g.fillRect(w/2-U,0,U*2,y);}}
  // الخريطة الصغيرة
  const M=U*28,mx=w-M-U*2,my=U*2,sc=M/420,s=P.st;g.save();g.beginPath();g.roundRect(mx,my,M,M*.96,U*2);g.fillStyle='rgba(14,24,40,.85)';g.fill();g.clip();
@@ -269,7 +274,7 @@ function pause(){if(!game.on)return;game.paused=true;for(const k in inp)inp[k]=0
  for(const t of['pointerup','pointercancel'])el.addEventListener(t,e=>{if(e.pointerType==='touch')return;a0=null;rot=0;game.wheel=0;el.style.transform='';});}
 const KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',' ':'hand',a:'left',d:'right',w:'gas',s:'brake',h:'high',n:'nitro',g:'horn'};
 addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){if((k==='high'||k==='horn')&&!e.repeat&&game.on)flashTraffic(P);inp[k]=1;e.preventDefault();}
- if(!game.on||e.repeat)return;if(e.key==='c'){game.cam=(game.cam+1)%4;markCam();}if(e.key==='Escape')pause();});
+ if(!game.on||e.repeat)return;if(e.key==='c'){game.cam=(game.cam+1)%5;markCam();}if(e.key==='Escape')pause();});
 addEventListener('keyup',e=>{if(KEYS[e.key])inp[KEYS[e.key]]=0;});
 addEventListener('blur',()=>{for(const k in inp)inp[k]=0;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(game.on&&!game.paused)pause();persist();AU.ctx&&AU.ctx.suspend();}else AU.ctx&&AU.ctx.resume();});

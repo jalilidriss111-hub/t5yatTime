@@ -10,7 +10,7 @@ const SND={eng:'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//tY
  const stopInt=()=>{if(!intS)return;const a=AU.ctx;intG.gain.setTargetAtTime(0,a.currentTime,.12);intS.stop(a.currentTime+.6);intS=null;};
  const up0=AU.update;AU.update=function(s){up0.call(this,s);const a=this.ctx;if(!a||!B.eng)return;
   if(!eng){eng=a.createBufferSource();eng.buffer=B.eng;eng.loop=true;engG=a.createGain();engG.gain.value=0;eng.connect(engG);engG.connect(this.sfx);eng.start();}
-  const inside=s.on&&game.cam===2;
+  const inside=s.on&&(game.cam===2||game.cam===4);
   this.set(eng.playbackRate,Math.max(.3,Math.min(1.25,s.rpm/6000*(s.pitch||1))));
   this.set(engG.gain,s.on?(.16+s.load*.3)*(inside?.45:1):0);
   // المحرك المصطنع يبقى خافتا تحت العينة الحقيقية

@@ -25,6 +25,7 @@ void main(){
  vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
  if(dot(nr,nr)>.3){vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
  vec3 base=col;float spec=0.,refl=0.,glow=0.;float dist=length(eye-w);
+ if(mt==23){vec3 c=col*1.1*(amb*(.95+.25*n.y)+sunCol*(.12+.3*max(dot(n,sunDir),0.))+.12)+sunCol*.08*pow(max(dot(reflect(-v,n),sunDir),0.),20.);o=vec4(c,1.);return;}
  if(mt==1||mt==9||mt==19){ if(mt==19)base=vec3(.2,.21,.24);
    if(detail>0.&&dist<90.){float g=noise(w.xz*9.);base*=.92+.16*g;if(detail>1.)base*=.93+.14*noise(w.xz*.7);}
    refl=wet*.55;spec=.08+wet*.7;base*=1.-wet*.38; }
@@ -168,9 +169,9 @@ const Rz=a=>{const m=I4(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]
 const chain=(...a)=>a.reduce(mul);
 const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
  vnorm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];},vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-function camera(eye,at,fov,asp,far){const z=vnorm(vsub(eye,at)),x=vnorm(vcross([0,1,0],z)),y=vcross(z,x);
+function camera(eye,at,fov,asp,far,near){const z=vnorm(vsub(eye,at)),x=vnorm(vcross([0,1,0],z)),y=vcross(z,x);
  const V=new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-vdot(x,eye),-vdot(y,eye),-vdot(z,eye),1]);
- const f=1/Math.tan(fov/2),n=.35,P=new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0]);
+ const f=1/Math.tan(fov/2),n=near||.35,P=new Float32Array([f/asp,0,0,0,0,f,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0]);
  const t=Math.tan(fov/2);return{VP:mul(P,V),eye,fwd:[-z[0],-z[1],-z[2]],rgt:[x[0]*t*asp,x[1]*t*asp,x[2]*t*asp],up:[y[0]*t,y[1]*t,y[2]*t]};}
 function ortho(c,dir,r){const z=vnorm(dir),x=vnorm(vcross([0,1,0],z)),y=vcross(z,x),eye=[c[0]+z[0]*120,c[1]+z[1]*120,c[2]+z[2]*120];
  const V=new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-vdot(x,eye),-vdot(y,eye),-vdot(z,eye),1]);
