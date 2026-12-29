@@ -17,12 +17,6 @@ function ytCmd(func,args){const f=yt.firstChild;if(f)f.contentWindow.postMessage
 function play(id,title){S.video=id;S.title=title||'يوتيوب';yt.innerHTML='';const f=el('iframe');f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
  f.src=`https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&enablejsapi=1`;f.onload=()=>setTimeout(()=>ytCmd('setVolume',[Math.round(save.set.music*100)]),900);yt.appendChild(f);render();}
 const ytId=s=>{const m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)||s.trim().match(/^([\w-]{11})$/);return m&&m[1];};
-async function search(q,list){const key=store('ytkey');if(!key){list.textContent='البحث يحتاج مفتاح YouTube. ألصق رابط الفيديو، أو أضف المفتاح في الأسفل.';return;}
- list.textContent='جاري البحث…';
- try{const r=await(await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key))).json();
-  list.textContent='';if(!r.items){list.textContent='المفتاح غير صالح أو انتهت الحصة';return;}
-  for(const it of r.items){const x=b('',()=>play(it.id.videoId,it.snippet.title),'yres'),i=el('img'),s=el('span');i.src=it.snippet.thumbnails.default.url;s.textContent=it.snippet.title;x.append(i,s);list.appendChild(x);}}
- catch(e){list.textContent='لا يوجد اتصال بالإنترنت';}}
 const APPS=[['cam','📷','الكاميرا'],['feed','🖼️','لقطة'],['yt','▶️','يوتيوب'],['link','🚗','ربط السيارة'],['wall','🎨','الخلفية'],['mount','📎','علّق الهاتف']];
 function render(){scrn.innerHTML='';const top=el('div','phtop'),body=el('div','phbody');
  top.append(b(S.app==='home'?'✕':'‹',()=>{if(S.app==='home')close();else{S.app='home';render();}}),el('span','',S.app==='home'?'هاتفي':APPS.find(a=>a[0]===S.app)[2]));scrn.append(top,body);
@@ -36,9 +30,10 @@ function render(){scrn.innerHTML='';const top=el('div','phtop'),body=el('div','p
  if(S.app==='link'){const name=(CARS.find(c=>c.id===save.car)||{}).name||'';
   if(S.paired)body.append(el('p','','✅ الهاتف مربوط بسيارتك: '+name),el('p','','عند إغلاق الهاتف يظهر الفيديو على شاشة السيارة (في الكاميرا الداخلية).'),b('إلغاء الربط',()=>{S.paired=false;store('paired',false);render();}));
   else{const st=el('p','','');body.append(b('ابحث عن سيارتي',()=>{st.textContent='جاري البحث…';setTimeout(()=>{st.textContent='وجدنا: '+name;body.appendChild(b('اقتران',()=>{S.paired=true;store('paired',true);render();},'big'));},900);},'big'),st);}}
- if(S.app==='yt'){const space=el('div','ytspace'),q=el('input'),list=el('div'),k=el('input');q.placeholder='ابحث أو ألصق رابط يوتيوب';k.placeholder='مفتاح YouTube (مرة واحدة)';k.type='password';
-  const go=()=>{const v=ytId(q.value);if(v)play(v);else if(q.value.trim())search(q.value,list);};q.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
-  body.append(space,q,b('تشغيل / بحث',go,'big'),list);if(!store('ytkey'))body.append(k,b('حفظ المفتاح',()=>{if(k.value.trim()){store('ytkey',k.value.trim());render();}}));}}
+ if(S.app==='yt'){const space=el('div','ytspace'),q=el('input'),msg=el('p','',''),list=el('div');q.placeholder='ألصق رابط يوتيوب هنا';
+  const go=()=>{const v=ytId(q.value);if(!v){msg.textContent='ألصق رابط فيديو من يوتيوب';return;}const h=(store('hist')||[]).filter(x=>x!==v);h.unshift(v);store('hist',h.slice(0,8));play(v);};q.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+  body.append(space,q,b('▶️ تشغيل',go,'big'),msg,list);
+  for(const id of store('hist')||[]){const x=b('',()=>play(id),'yres'),i=el('img'),s=el('span');i.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';s.textContent='شغّل مرة أخرى';x.append(i,s);list.appendChild(x);}}}
 function open(){S.state='hand';render();}
 function close(){S.state='off';}
 on(btn,()=>S.state==='hand'?close():open());
@@ -50,7 +45,7 @@ addEventListener('pointerdown',e=>{if(!game.on||game.cam!==4||!(e.target===cv||e
  if(r&&e.clientX>r.x&&e.clientX<r.x+r.w&&e.clientY>r.y&&e.clientY<r.y+r.h)showVol();});
 const place=(e,x,y,w,h)=>{e.style.left=x+'px';e.style.top=y+'px';e.style.width=w+'px';e.style.height=h+'px';};
 let last='';
-function tick(){const live=game.on&&!game.paused&&screen==='race';btn.hidden=!live;
+function tick(){if(typeof game==='undefined')return;const live=game.on&&!game.paused&&screen==='race';btn.hidden=!live;
  if(!game.on){if(S.video){yt.innerHTML='';S.video=null;}S.state='off';vol.hidden=true;}
  const show=live&&S.state!=='off';ph.hidden=!show;ph.classList.toggle('mounted',S.state==='mounted');
  if(show&&S.state==='mounted'){const v=game.cam===4&&CAB.vent();ph.style.left=(v?v.x:innerWidth*.56)+'px';ph.style.top=(v?v.y:innerHeight*.56)+'px';}else ph.style.left=ph.style.top='';

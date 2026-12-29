@@ -107,7 +107,8 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
   drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},t.mood!=='speed'||farCar(t,depth),depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
-   brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}}
+   brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}
+ if(!depth&&game.on)XTRA.draw(envNow(),eye,q);}
 function sprite(a,p,col,al,size){a.push(p[0],p[1],p[2],col[0],col[1],col[2],al,size);}
 function effects(cam,E,q,h,dt){
  gl.useProgram(fxP.p);gl.uniformMatrix4fv(fxP.u.VP,false,cam.VP);gl.uniform1f(fxP.u.H,h*.9);gl.enable(gl.BLEND);gl.depthMask(false);
@@ -138,6 +139,7 @@ function effects(cam,E,q,h,dt){
  for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0,brake:t.brake,indL:t.indL,indR:t.indR},true);}
  if(game.on){const haz=game.ind===2;carGlow(save.car,[P.st.x,P.y,P.st.z],P.st.psi,{lights:game.lights||inp.high,high:inp.high,brake:inp.brake,indL:game.ind===-1||haz,indR:game.ind===1||haz});
   if(P.boost){const f=[Math.sin(P.st.psi),Math.cos(P.st.psi)];for(const k of[2.3,2.55,2.8])sprite(add,[P.st.x-f[0]*k,P.y+.42,P.st.z-f[1]*k],[.3,.7,1],.8,.55);}}
+ if(game.on)XTRA.lights(add);
  fxDraw(add,gl.POINTS,true);gl.disable(gl.BLEND);gl.depthMask(true);
 }
 let hudN=0,hudDt=0;

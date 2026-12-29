@@ -10,9 +10,7 @@ function prepCar(id,lo){
  const avg=(a,d)=>a.length?a.reduce((s,v)=>s+v,0)/a.length:d;
  const wz=[avg(zs[0],-1.25),avg(zs[1],1.3)],R=(CARS.find(c=>c.id===id)||{}).R||(id==='duster'?.36:.32);
  // لون الطلاء = اللون الأكثر انتشارا في جسم السيارة
- const hist={};for(let t=0;t<Ix.length;t+=3){const i=Ix[t];if(P[i*3+1]<450)continue;const k=(C[i*3]>>5)+','+(C[i*3+1]>>5)+','+(C[i*3+2]>>5);
-  if(C[i*3]+C[i*3+1]+C[i*3+2]<75)continue;hist[k]=(hist[k]||0)+1;}
- const paint=Object.keys(hist).sort((a,b)=>hist[b]-hist[a])[0].split(',').map(v=>v*32+16);
+ const paint=pickPaint(P,C,Ix);
  const body=new Builder(),wheels=[0,1,2,3].map(()=>({tire:new Builder(),rim:new Builder()})),tris=[];
  for(let t=0;t<Ix.length;t+=3){const v=[0,1,2].map(k=>{const i=Ix[t+k];return[P[i*3]/1000,P[i*3+1]/1000,P[i*3+2]/1000];}),i=Ix[t];
   const col=[C[i*3]/255,C[i*3+1]/255,C[i*3+2]/255];
@@ -21,7 +19,7 @@ function prepCar(id,lo){
    const w=wheels[f*2+(cx>0?1:0)],rr=Math.max(...v.map(p=>Math.hypot(p[1]-R,p[2]-wz[f]))),hub=[cx>0?hw-.2:-(hw-.2),R,wz[f]];
    (rr<R*.74?w.rim:w.tire).tri(...v.map(p=>vsub(p,hub)),rr<R*.74?col:col.map(c=>c*.55),rr<R*.74?10:0);continue;}
   const glass=Math.abs(C[i*3]-25)<12&&Math.abs(C[i*3+1]-33)<12&&Math.abs(C[i*3+2]-49)<14&&v[0][1]>.75;
-  const isP=Math.abs(C[i*3]-paint[0])<46&&Math.abs(C[i*3+1]-paint[1])<46&&Math.abs(C[i*3+2]-paint[2])<46&&v[0][1]>.28;
+  const isP=paintTri(P,C,i,v[0][1],paint);
   body.tri(...v,col,glass?5:isP?4:0);tris.push(v);}
  // الأضواء واللوحات: قصّ أسطح الهيكل نفسه حتى تلتصق بشكل السيارة
  const patch=(x,y,w,h,front,col,mat,off,pow)=>{const sg=front?1:-1,poly=[];
@@ -102,12 +100,24 @@ let _sp=null;function spoilerMesh(){if(_sp)return _sp;const b=new Builder(),k=[.
 
 // نسخة خفيفة للزحمة: دمج النقاط المتقاربة (حوالي عُشر المثلثات)
 const lightCache={};
+// هل هذا المثلث من طلاء الهيكل؟ (يشمل الظلال المختلفة لنفس اللون حتى لا يتداخل لونان)
+// لون الهيكل = أكبر مساحة لون ليست سوداء ولا زجاجا (الداكن لا يُختار إلا إذا لم يوجد غيره)
+function pickPaint(P,C,I){const h={};let tot=0;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;if(Math.max(P[a+1],P[b+1],P[c+1])<300)continue;
+  const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],ar=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);tot+=ar;
+  const k=[C[a],C[a+1],C[a+2]].map(v=>Math.round(v/24)*24).join();h[k]=(h[k]||0)+ar;}
+ const L=Object.entries(h).map(([k,v])=>[k.split(',').map(Number),v]).sort((a,b)=>b[1]-a[1]),best=L.find(([c,v])=>Math.max(...c)>=80&&v>tot*.08)||L.find(([c])=>Math.max(...c)>=60)||L[0];return best[0].map(v=>Math.min(255,v));}
+const paintTri=(P,C,i,y,paint)=>{const mx=Math.max(...paint),sat=(mx-Math.min(...paint))/(mx||1);
+ if(sat>.45)return y>.14&&isPaint(C[i*3],C[i*3+1],C[i*3+2],paint);
+ return y>.28&&!(y<.64&&Math.abs(P[i*3])>600&&Math.abs(C[i*3]-paint[0])>45)&&isPaint(C[i*3],C[i*3+1],C[i*3+2],paint);};
+function isPaint(r,g,b,paint){const near=Math.abs(r-paint[0])<46&&Math.abs(g-paint[1])<46&&Math.abs(b-paint[2])<46;if(near)return true;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=(mx-mn)/(mx||1),px=Math.max(...paint),pn=Math.min(...paint),ps=(px-pn)/(px||1);
+ if(ps<.25)return sat<.22&&mx>Math.max(80,px*.45);
+ const hue=(r,g,b)=>Math.atan2(1.732*(g-b),2*r-g-b);let d=Math.abs(hue(r,g,b)-hue(...paint));if(d>Math.PI)d=6.283-d;return sat>.3&&mx>45&&d<.4;}
 function lightMesh(id){if(lightCache[id])return lightCache[id];const m=MODELS_LO[id],P=un64(m.p,Int16Array),C=un64(m.c,Uint8Array),I=un64(m.i,m.w?Uint32Array:Uint16Array),G=230;
  const cl=new Map(),of=[];for(let i=0;i<P.length/3;i++){const k=Math.round(P[i*3]/G)+','+Math.round(P[i*3+1]/G)+','+Math.round(P[i*3+2]/G);let c=cl.get(k);if(!c)cl.set(k,c={x:0,y:0,z:0,n:0});c.x+=P[i*3];c.y+=P[i*3+1];c.z+=P[i*3+2];c.n++;of[i]=c;}
- const hist={};for(let t=0;t<I.length;t+=3){const i=I[t];if(P[i*3+1]<450||C[i*3]+C[i*3+1]+C[i*3+2]<75)continue;const k=(C[i*3]>>5)+','+(C[i*3+1]>>5)+','+(C[i*3+2]>>5);hist[k]=(hist[k]||0)+1;}
- const paint=Object.keys(hist).sort((a,b)=>hist[b]-hist[a])[0].split(',').map(v=>v*32+16),b=new Builder(),seen=new Set(),ids=new Map();
+ const paint=pickPaint(P,C,I),b=new Builder(),seen=new Set(),ids=new Map();
  const id_=c=>{let v=ids.get(c);if(v===undefined)ids.set(c,v=ids.size);return v;},pt=c=>[c.x/c.n/1000,c.y/c.n/1000,c.z/c.n/1000];
  for(let t=0;t<I.length;t+=3){const a=of[I[t]],c=of[I[t+1]],d=of[I[t+2]];if(a===c||c===d||a===d)continue;const k=[id_(a),id_(c),id_(d)].sort((x,y)=>x-y).join();if(seen.has(k))continue;seen.add(k);
-  const i=I[t],isP=Math.abs(C[i*3]-paint[0])<46&&Math.abs(C[i*3+1]-paint[1])<46&&Math.abs(C[i*3+2]-paint[2])<46&&P[i*3+1]>280;
+  const i=I[t],isP=paintTri(P,C,i,P[i*3+1]/1000,paint);
   b.tri(pt(a),pt(c),pt(d),[C[i*3]/255,C[i*3+1]/255,C[i*3+2]/255],isP?4:0);}
  const mesh=b.mesh();flatNormals(mesh,b);return lightCache[id]=mesh;}

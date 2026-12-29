@@ -24,7 +24,7 @@ function updateTraffic(dt,p){
   if(t.dir>0){const d=p.s-t.s;if(d<0&&d>-12&&Math.abs(p.lat-t.lat)<2){want=Math.min(want,Math.max(0,p.v));t.brake=true;}}
   if(!t.mood&&Math.random()<dt*.045){const nl=nextLane(Math.abs(t.lane))*t.dir;const clear=!traffic.some(o=>o!==t&&Math.abs(o.s-t.s)<16&&Math.abs(o.lat-nl)<2)&&!(Math.abs(p.s-t.s)<18&&Math.abs(p.lat-nl)<2.5);
    if(clear){t.lane=nl;t.mood='change';t.moodT=2.4;if(nl>t.lat)t[t.dir>0?'indR':'indL']=true;else t[t.dir>0?'indL':'indR']=true;}}
-  t.v+=Math.max(-9*dt,Math.min(3*dt,want-t.v));t.s+=t.v*t.dir*dt;
+  const vc=CARS.find(c=>c.id===t.id);if(vc)want=Math.min(want,vc.vmax/3.6*.95);t.v+=Math.max(-9*dt,Math.min(3*dt,want-t.v));t.s+=t.v*t.dir*dt;
   const dl=t.lane-t.lat;t.lat+=Math.max(-2.4*dt,Math.min(2.4*dt,dl));t.turn=Math.atan2(Math.max(-2.4,Math.min(2.4,dl)),Math.max(t.v,6))*.7;
   t.spin=((t.spin||0)+t.v*dt/.32)%6.283;
   if(t.s<p.s-60||t.s>p.s+440||t.s<2||t.s>W.len-2){let s=p.s+170+Math.random()*250;if(s>W.len-4)s=p.s>300?p.s-55:W.len-10;spawnCar(t,s);

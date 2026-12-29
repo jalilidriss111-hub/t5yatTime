@@ -23,6 +23,8 @@
 const PARK=[.3,.72];                       // مجال الساحة على طول طريق البارك
 const inPark=s=>W&&W.info.park&&s>W.len*PARK[0]&&s<W.len*PARK[1];
 const EX=()=>(W&&W.hi?W.hi-8.8:0); // إزاحة الحافة في الطرق العريضة
+// السرعة القصوى والتسارع حسب مواصفات السيارة (الفرملة حرة)
+const limitV=(c,prev,v,dt)=>{v=Math.min(v,c.vmax/3.6*.96);return v>prev?Math.min(v,prev+Math.max(.15,accel(c,Math.max(prev,0),c.a0))*dt):v;};
 const otherLane=l=>{const n=(W&&W.lanes)||[2.9,6.8];return l>(n[0]+n[1])/2?n[0]:n[1];};
 const isFree=()=>!!(W&&(W.info.free||save.race.free));
 // ===== موديلات الشرطة والحافلة =====
@@ -86,26 +88,27 @@ function evSim(dt){
  EV.lastS=P.s;
  // سيارة خلفك تومض بالضوء العالي
  const me=P.car;
- const mk=(back,lat,v0)=>{const k=CARS[(Math.random()*CARS.length)|0];return{id:k.id,c:k,s:P.s-back,lat,v:v0,spin:0,paint:[[.9,.9,.92],[.08,.08,.1],[.6,.06,.08],[.06,.2,.5]][(Math.random()*4)|0],t:0};};
+ // لا تلحق بك إلا سيارة قادرة فعلا على هذه السرعة
+ const mk=(back,lat,v0,need)=>{const pool=CARS.filter(c=>c.vmax/3.6*.96>(need||0));if(!pool.length)return null;const k=pool[(Math.random()*pool.length)|0];v0=Math.min(v0,k.vmax/3.6*.96);return{id:k.id,c:k,s:P.s-back,lat,v:v0,spin:0,paint:[[.9,.9,.92],[.08,.08,.1],[.6,.06,.08],[.06,.2,.5]][(Math.random()*4)|0],t:0};};
  const calm=EV.state==='idle'||EV.state==='done';
- EV.rearT-=dt;if(EV.rearT<0&&!EV.rear&&!EV.ch&&calm&&P.s>90&&v>7){EV.rear=mk(32,P.lat,v+9);say('💡 سيارة خلفك تطلب المرور');}
- const a=EV.rear;if(a){a.t+=dt;const ds=a.s-P.s,same=Math.abs(a.lat-P.lat)<2.2;
+ EV.rearT-=dt;if(EV.rearT<0&&!EV.rear&&!EV.ch&&calm&&P.s>90&&v>7){EV.rear=mk(32,P.lat,v+9,v+6);if(EV.rear)say('💡 سيارة خلفك تطلب المرور');else EV.rearT=15;}
+ const a=EV.rear;if(a){a.t+=dt;const pv=a.v,ds=a.s-P.s,same=Math.abs(a.lat-P.lat)<2.2;
   a.flash=ds<0&&(a.t*4|0)%3===0;
   if(ds<-7&&same){a.v=Math.max(0,a.v+Math.max(-14*dt,Math.min(5*dt,v+(ds<-13?5:0)-a.v)));}
   else if(ds<0&&same){a.v=Math.min(a.v,v);}
-  else{if(!a.passing){a.passing=true;a.fast=a.c.hp>me.hp&&Math.random()<.6;say(a.fast?'😤 انطلق مسرعًا، سيارته أقوى':'👋 شكرًا على المرور');}a.v+=((a.fast?v+16:v+6)-a.v)*dt;}
+  else{if(!a.passing){a.passing=true;a.fast=a.c.hp>me.hp&&a.c.vmax/3.6>v+8&&Math.random()<.6;say(a.fast?'😤 انطلق مسرعًا، سيارته أقوى':'👋 شكرًا على المرور');}a.v+=((a.fast?v+16:v+6)-a.v)*dt;}
   if(a.t>10&&!a.passing&&same){a.lat=otherLane(a.lat);}       // ييأس ويتجاوزك من المسار الآخر
-  a.s+=a.v*dt;a.spin=(a.spin+a.v*dt/.32)%6.283;if(a.s-P.s>170||a.s-P.s<-90||a.s>W.len-20){EV.rear=null;EV.rearT=20+Math.random()*25;}}
+  a.v=limitV(a.c,pv,a.v,dt);a.s+=a.v*dt;a.spin=(a.spin+a.v*dt/.32)%6.283;if(a.s-P.s>170||a.s-P.s<-90||a.s>W.len-20){EV.rear=null;EV.rearT=20+Math.random()*25;}}
  // تحدي السباق
- EV.chalT-=dt;if(EV.chalT<0&&!EV.ch&&!EV.rear&&calm&&v>6&&v<28&&P.s>60&&P.s<W.len-750){EV.ch=mk(18,otherLane(P.lat),v+6);EV.ch.mode='come';}
- const h=EV.ch;if(h){const ds=h.s-P.s;h.t+=dt;
+ EV.chalT-=dt;if(EV.chalT<0&&!EV.ch&&!EV.rear&&calm&&v>6&&v<28&&P.s>60&&P.s<W.len-750){EV.ch=mk(18,otherLane(P.lat),v+6,v+6);if(EV.ch)EV.ch.mode='come';}
+ const h=EV.ch;if(h){const ds=h.s-P.s,pv=h.v;h.t+=dt;
   if(h.mode==='come'){h.v+=((v+Math.max(-4,Math.min(7,-ds*.7)))-h.v)*Math.min(1,dt*2);
    if(Math.abs(ds)<3){h.mode='ask';h.t=0;ask('🏁 «تتسابق معي 500 متر؟»<br><small>'+h.c.name+' · الرهان 3000 دج</small>',[['نتسابق',()=>{h.mode='race';h.go=P.s+500;h.t=0;say('3… 2… 1… انطلق!',1.6);AU.tone(880,.15,.4);}],['لا',()=>{h.mode='leave';}]],7000);}}
   else if(h.mode==='ask'){h.v=Math.max(0,v);h.s+=(P.s-h.s)*dt;if(h.t>7)h.mode='leave';}
   else if(h.mode==='race'){h.v+=Math.max(0,accel(h.c,h.v,h.c.a0))*.85*dt;h.v=Math.min(h.v,h.c.vmax/3.6*.82);
    if(P.s>=h.go||h.s>=h.go){const win=P.s>=h.go;if(win)save.money+=3000;else save.money=Math.max(0,save.money-3000);persist();say(win?'🏆 فزت بالسباق! +3000 دج':'خسرت السباق، -3000 دج',3.5);h.mode='leave';}}
   else h.v+=(v+14-h.v)*dt*.6;
-  h.s+=h.v*dt;h.spin=(h.spin+h.v*dt/.32)%6.283;
+  h.v=limitV(h.c,pv,h.v,dt);h.s+=h.v*dt;h.spin=(h.spin+h.v*dt/.32)%6.283;
   for(const t of traffic)if(t.dir>0&&t.s-h.s>0&&t.s-h.s<14&&Math.abs(t.lat-h.lat)<2)h.lat+=(otherLane(t.lat)-h.lat)*dt*3;
   if(h.s-P.s>190||(h.mode==='leave'&&h.s-P.s<-60)||h.s>W.len-20){EV.ch=null;EV.chalT=35+Math.random()*30;}}
  for(const o of[EV.rear,EV.ch]){if(!o)continue;const ds=o.s-P.s,dl=o.lat-P.lat;if(Math.abs(ds)<4&&Math.abs(dl)<1.8){const side=dl>0?1:-1;o.lat=Math.max(2.4,Math.min((W.hi||8.8)-1.2,o.lat+side*dt*3));s.x-=W.Nr[P.idx][0]*side*dt*2;s.z-=W.Nr[P.idx][1]*side*dt*2;}}
@@ -114,7 +117,7 @@ function evSim(dt){
 function startChase(){EV.state='chase';$('#ask').hidden=true;EV.chase={s:Math.max(8,P.s-38),lat:P.lat,v:Math.max(0,P.v)*.6,t:0,far:0,near:0,beep:0};say('🚨 لم تمتثل! الشرطة تطاردك',3.5);}
 function chaseSim(dt){const q=EV.chase,gap=P.s-q.s,v=Math.max(0,P.v),top=Math.min(60,P.car.vmax/3.6*.93);q.t+=dt;
  const want=q.t<1?v*.6:gap>14?Math.min(top,v+12):gap>4?Math.min(top,v+3):Math.max(0,v-2);
- q.v+=Math.max(-18*dt,Math.min(8*dt,want-q.v));q.s=Math.min(W.len-6,q.s+q.v*dt);
+ q.v+=Math.max(-18*dt,Math.min(8*dt,Math.min(want,66)-q.v));q.s=Math.min(W.len-6,q.s+q.v*dt);
  const goal=gap<9?(P.lat>4.8?P.lat-2.4:P.lat+2.4):Math.min((W.hi||8.8)-.6,Math.max(2,P.lat)),dl=Math.max(-3.5*dt,Math.min(3.5*dt,goal-q.lat));q.lat+=dl;q.turn=dl/dt/Math.max(q.v,8)*.7;
  q.beep-=dt;if(q.beep<0){q.beep=.45;q.hi=!q.hi;AU.tone(q.hi?960:720,.05*Math.max(.25,1-Math.abs(gap)/150),.4);}
  if(Math.abs(gap)<4.6&&Math.abs(q.lat-P.lat)<1.9){const side=P.lat>q.lat?1:-1;P.st.x+=W.Nr[P.idx][0]*side*dt*2.5;P.st.z+=W.Nr[P.idx][1]*side*dt*2.5;P.st.vx*=1-dt*.6;P.st.vz*=1-dt*.6;}
