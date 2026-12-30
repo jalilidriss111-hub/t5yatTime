@@ -24,7 +24,7 @@ function buildRamps(){return exits().map(e=>{const b=new Builder(),at=(s,lat,y)=
  for(let s=e.s+60;s<e.s+232;s+=4){b.quad(at(s,21.9,.45),at(s+4,21.9,.45),at(s+4,21.9,.98),at(s,21.9,.98),[.74,.77,.81],10);if(s%8<4){const p=at(s,21.95,0);b.box(p[0],p[1],p[2],.07,1,.07,[.4,.42,.46],10);}}
  for(let s=e.s-100;s<e.s-62;s+=18){for(const d of[-1,1])b.quad(at(s,27.5,.05),at(s+7,27.5+d*3.2,.05),at(s+9,27.5+d*3.2,.05),at(s+2.4,27.5,.05),WHITE,9);}
  const sg=[...SGN.side(b,at,e.s-220,23.5,31,{t:e.t,sub:'بعد 200 متر',arrow:'exit'}),...SGN.side(b,at,e.s-70,36,43.5,{t:e.t,sub:'دخلة',arrow:'exit'})];
- return{s:e.s,x:e.s,z:0,sg,m:mk(b)};});}
+ const c=roadAt(e.s-150,23);return{s:e.s,x:c.x,z:c.z,sg,m:mk(b)};});}
 // ---- بيانات العالم الجانبي ----
 const bin=(s,T_)=>{const a=un64(s,Uint8Array);return new T_(a.buffer,a.byteOffset,a.byteLength/T_.BYTES_PER_ELEMENT);};
 function dataChrea(){const d=SIDE_DATA,pts=bin(d.p,Float32Array),n=d.n,P=[],Y=[];for(let i=0;i<n;i++){P.push([pts[i*3],pts[i*3+1]]);Y.push(pts[i*3+2]);}
@@ -217,7 +217,7 @@ function draw(E,eye,q){const u=main3.u,I=T(0,0,0);
  if(!S&&!(W.journey&&!W.rev))return;
  // المقام بضباب خفيف باش يبان من بعيد
  if(S&&S.mon){const fd=gl.getUniform(main3.p,u.fogD);gl.uniform1f(u.fogD,fd*.3);gl.uniform1f(u.backK,0);drawMesh(u,S.mon.m,I);gl.uniform1f(u.fogD,fd);gl.uniform1f(u.backK,1);}
- if(W.journey&&!W.rev){if(!ramps||rampsW!==W){if(ramps)ramps.forEach(r=>{freeMesh(r.m);SGN.free(r.sg);});ramps=buildRamps();rampsW=W;}
+ if(W.journey&&!W.rev){if(!ramps||rampsW!==W){if(ramps)ramps.forEach(r=>{freeMesh(r.m);SGN.free(r.sg);});ramps=buildRamps();rampsW=W;SGN.more=ramps;}
   for(const r of ramps)if(P.s>r.s-800&&P.s<r.s+200)drawMesh(u,r.m,I);
   }
  if(S){const R=S.e.id==='maqam'?1e5:q.dist+450;for(const c of S.chunks)if(c.on&&Math.hypot(c.x-eye[0],c.z-eye[2])<R){if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}}

@@ -51,7 +51,7 @@ function side(b,at,s,l0,l1,o){const y0=2.1,y1=5.1;
  return[quad([at(s-.14,l0,y0),at(s-.14,l1,y0),at(s-.14,l1,y1),at(s-.14,l0,y1)],paint(o,(l1-l0)/(y1-y0)))];}
 const free=a=>{for(const q of a||[]){gl.deleteVertexArray(q.vao);gl.deleteBuffer(q.b);}};
 function draw(E,eye,q){const S=window.SIDE&&SIDE.state,list=[];
- for(const set of[W.chunks,S&&S.chunks])for(const c of set||[])if(c.sg&&c.on!==false&&Math.hypot(c.x-eye[0],c.z-eye[2])<q.dist+200)list.push(...c.sg);
+ for(const set of[W.chunks,S&&S.chunks,W.journey?api.more:null])for(const c of set||[])if(c.sg&&c.on!==false&&Math.hypot(c.x-eye[0],c.z-eye[2])<q.dist+200)list.push(...c.sg);
  if(!list.length)return;
  if(!pg)pg=prog(`layout(location=0) in vec3 p;layout(location=1) in vec2 a;uniform mat4 VP;out vec2 uv;out vec3 w;void main(){uv=a;w=p;gl_Position=VP*vec4(p,1.);}`,
   `in vec2 uv;in vec3 w;out vec4 o;uniform sampler2D s;uniform vec3 eye,fog,light;uniform float fd;void main(){vec3 c=texture(s,uv).rgb*light;float f=1.-exp(-pow(length(eye-w)*fd,2.));o=vec4(mix(c,fog,f),1.);}`,['VP','s','eye','fog','fd','light']);
@@ -61,5 +61,5 @@ function draw(E,eye,q){const S=window.SIDE&&SIDE.state,list=[];
  for(const m of list){gl.bindTexture(gl.TEXTURE_2D,m.t);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,6);}
  gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.useProgram(main3.p);}
 const xd=XTRA.draw;XTRA.draw=function(E,eye,q){const r=xd.call(XTRA,E,eye,q);draw(E,eye,q);return r;};
-return{gantry,side,free};
+const api={gantry,side,free,more:null};return api;
 })();
