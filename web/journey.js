@@ -54,13 +54,13 @@
   const strip=(a,e,u,v,y,col,m)=>b.quad(at(a,u,y),at(a,v,y),at(e,v,y),at(e,u,y),col,m);
   // مبنى موجّه: جدران بنوافذ وسقف
   const house=(s,lat,hx,hz,ang,H,col,red)=>{const r=F(s,lat),i=r.i,tx=J.T[i][0],tz=J.T[i][1],nx=J.Nr[i][0],nz=J.Nr[i][1],ax=tx*Math.cos(ang)+nx*Math.sin(ang),az=tz*Math.cos(ang)+nz*Math.sin(ang);
-   if(window.ORAN&&ORAN.skip(s,lat))return;
+   if(window.ORAN&&ORAN.skip(s,lat)||window.SIDE&&SIDE.skip(s,lat))return;
    hx=Math.min(hx,18);hz=Math.min(hz,14);const p=(u,v,y)=>[r.x+ax*u-az*v,y,r.z+az*u+ax*v],C=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
    for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q_=p(u,v,0);if(!clear(q_[0],q_[2],28))return;}
    for(let e=0;e<4;e++){const m=C[e],n=C[(e+1)%4];h.quad(p(m[0],m[1],0),p(n[0],n[1],0),p(n[0],n[1],H),p(m[0],m[1],H),col,18);}
    if(red){h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx*.6,0,H+2.4),p(-hx*.6,0,H+2.4),RED,0);h.quad(p(hx,hz,H),p(-hx,hz,H),p(-hx*.6,0,H+2.4),p(hx*.6,0,H+2.4),RED,0);h.tri(p(hx,-hz,H),p(hx,hz,H),p(hx*.6,0,H+2.4),RED,0);h.tri(p(-hx,hz,H),p(-hx,-hz,H),p(-hx*.6,0,H+2.4),RED,0);}
    else h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx,hz,H),p(-hx,hz,H),[.8,.77,.7],0);};
-  const tree=(s,lat,sz)=>{const r=F(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5)||(window.ORAN&&ORAN.inOran(s)))return;const g=[.17+rnd()*.08,.36+rnd()*.12,.13],R=2.2*sz;t.box(x,0,z,.2*sz,2.4*sz,.2*sz,[.36,.27,.17],0);
+  const tree=(s,lat,sz)=>{const r=F(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5)||(window.ORAN&&ORAN.inOran(s))||(window.SIDE&&SIDE.skip(s,lat)))return;const g=[.17+rnd()*.08,.36+rnd()*.12,.13],R=2.2*sz;t.box(x,0,z,.2*sz,2.4*sz,.2*sz,[.36,.27,.17],0);
    for(let a=0;a<6;a++){const u=a*1.0472,v=u+1.0472,m=[x+Math.cos(u)*R,3.4*sz,z+Math.sin(u)*R],n=[x+Math.cos(v)*R,3.4*sz,z+Math.sin(v)*R];t.tri(m,n,[x,5.8*sz,z],g,8);t.tri(n,m,[x,1.8*sz,z],g,8);}};
   const palm=(s,lat,sz)=>{const r=F(s,lat),x=r.x,z=r.z,H=6.5*sz;t.box(x,0,z,.16*sz,H,.16*sz,[.45,.35,.22],0);
    for(let a=0;a<7;a++){const u=a*.9+s,m=[x+Math.cos(u)*1.6*sz,H+.4,z+Math.sin(u)*1.6*sz],e=[x+Math.cos(u)*3*sz,H-.8,z+Math.sin(u)*3*sz];t.tri([x,H,z],[m[0]-Math.sin(u)*.5,m[1],m[2]+Math.cos(u)*.5],e,[.16,.42,.16],8);t.tri([x,H,z],e,[m[0]+Math.sin(u)*.5,m[1],m[2]-Math.cos(u)*.5],[.2,.48,.18],8);}};
@@ -71,10 +71,10 @@
    strip(s,e,-HW,HW,0,ROAD,1);
    for(const d of[-1,1]){strip(s,e,d*4.75,d*4.98,.03,[.96,.75,.15],9);strip(s,e,d*20.55,d*20.8,.03,WHITE,9);if(i%3<2)for(const o of[8.85,12.75,16.65])strip(s,e,d*(o-.11),d*(o+.11),.03,WHITE,9);
     strip(s,e,d*HW,d*24.2,-.01,[.36,.36,.38],10);
-    b.quad(at(s,d*24,.55),at(e,d*24,.55),at(e,d*24,.95),at(s,d*24,.95),[.74,.77,.81],10);if(i%2===0)box(b,s,d*24.05,0,.07,.9,.07,[.4,.42,.46],10);
+    const open=d>0&&window.SIDE&&SIDE.gap(s);if(!open)b.quad(at(s,d*24,.55),at(e,d*24,.55),at(e,d*24,.95),at(s,d*24,.95),[.74,.77,.81],10);if(!open&&i%2===0)box(b,s,d*24.05,0,.07,.9,.07,[.4,.42,.46],10);
     b.quad(at(s,d*4.2,0),at(e,d*4.2,0),at(e,d*3.9,.5),at(s,d*3.9,.5),[.74,.73,.68],0);}
    strip(s,e,-3.9,3.9,.12,[.3,.45,.2],3);
-   if(s%40===20)for(const d of[-1,1]){box(b,s,d*23.4,0,.12,9,.12,[.6,.62,.66],10);box(b,s,d*22.3,8.9,1.1,.12,.12,[.6,.62,.66],10);box(b,s,d*21.3,8.75,.3,.14,.18,[1,.85,.55],6);lamps.push({p:at(s,d*21.3,8.7),i:(s/40)|0,g:0});}}
+   if(s%40===20)for(const d of[-1,1]){if(d>0&&window.SIDE&&SIDE.gap(s))continue;box(b,s,d*23.4,0,.12,9,.12,[.6,.62,.66],10);box(b,s,d*22.3,8.9,1.1,.12,.12,[.6,.62,.66],10);box(b,s,d*21.3,8.75,.3,.14,.18,[1,.85,.55],6);lamps.push({p:at(s,d*21.3,8.7),i:(s/40)|0,g:0});}}
   // ---- الأرض والمحيط ----
   for(let s=s0;s<s1;s+=40){const g=segAt(s),o=s-g.s0,D=g.data,e=Math.min(s1,s+40);
    const gr=D?[[.62,.58,.5],[.58,.55,.47],[.5,.52,.34]]:g.gr,pick=(a)=>gr[Math.abs((s/160|0)*3+a)%gr.length];

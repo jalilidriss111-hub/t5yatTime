@@ -2,3 +2,6 @@
 Sounds: freesound_community (engine-6000, car acceleration inside car #7087) via Pixabay; BMW 335i exhaust sound supplied by the project owner.
 Music: Adnino51 (DAY DAY, Zekari Remix, Roh), supplied by the project owner.
 Highway layout and building positions: East Franklin Street at Plant Road model (Map2Model / OpenStreetMap data), supplied by the project owner.
+
+Maqam Echahid model: "Maqam Echahid" by gostarfx (https://sketchfab.com/3d-models/maqam-echahid-36eb854389aa480da199f6e31a68e5dc), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), recoloured and rescaled.
+Beni Tamou and Chrea terrain, roads and buildings: derived from user-supplied map models.
