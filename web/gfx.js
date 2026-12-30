@@ -74,7 +74,7 @@ void main(){
  if(mt==6){o=vec4(col*emis,1.);return;}
  float sh=1.;
  if(shadowOn>0.){vec4 so=SVP*vec4(w+n*.22,1.);vec3 s=so.xyz/so.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){float a=0.,px=1./float(textureSize(smap,0).x);
-   for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px,s.z-.0016));sh=a/4.;}}
+   for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px*2.2,s.z-.0016));sh=(a+texture(smap,vec3(s.xy,s.z-.0016)))/5.;}}
  float ao=1.;
  if(fx>0.&&mt!=4&&mt!=5&&mt!=6){ // Ultra: ظل تلامس وخامات إجرائية
    float near=1.-smoothstep(60.,220.,dist),wall=step(abs(n.y),.5);
@@ -97,7 +97,12 @@ void main(){
  vec3 c=base*(hemi*ao+sunCol*d*mix(1.,ao,.5));
  if(fx>0.)c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.12),0.);
  vec3 r=reflect(-v,n);
- if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));if(mt==4||mt==5)env=mix(fogc*.38,env,smoothstep(-.22,.03,r.y));c=mix(c,env,refl*fr);}
+ if(mt==4||mt==5){float nv=max(dot(n,v),0.),F=(mt==5?.16:.08)+.72*pow(1.-nv,4.);
+   vec3 env=mix(fogc*.3,fogc,smoothstep(-.2,.04,r.y));env=mix(env,skyTop,smoothstep(.04,.6,r.y));
+   env+=(1.-night*.85)*(sunCol*.3+.12)*exp(-pow((r.y-.14)*8.,2.))+sunCol*.35*pow(max(dot(r,sunDir),0.),16.)*sh;
+   if(mt==4)env*=mix(vec3(1.),base*1.5+.25,.4);
+   c=mix(c,env,F);}
+ else if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
  if(mt==4)c+=sunCol*pow(max(dot(r,sunDir),0.),220.)*sh*.9;
  c+=sunCol*spec*pow(max(dot(r,sunDir),0.),(mt==1||mt==19)?60.:28.)*sh*.6;
  // الأضواء الأمامية
@@ -143,7 +148,7 @@ const blurP=prog(quadVS,`in vec2 q;out vec4 o;uniform sampler2D t;uniform vec2 d
 void main(){vec3 c=vec3(0.);float w[5]=float[](.227,.195,.122,.054,.016);
  for(int i=-4;i<=4;i++){vec3 s=texture(t,q+d*float(i)).rgb;if(thr>0.)s=max(s-thr,0.)/(1.-thr);c+=s*w[abs(i)];}o=vec4(c,1.);}`);
 const compP=prog(quadVS,`in vec2 q;out vec4 o;uniform sampler2D t,b;uniform float k;
-void main(){vec3 c=texture(t,q).rgb+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.2);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12)*vec3(1.02,1.01,.99);o=vec4(c,1.);}`);
+void main(){vec3 c=texture(t,q).rgb+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=max(c,0.);vec3 l=pow(c,vec3(2.1))*1.15;l=clamp((l*(2.51*l+.03))/(l*(2.43*l+.59)+.14),0.,1.);c=pow(l,vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12)*vec3(1.02,1.01,.99);o=vec4(c,1.);}`);
 // مؤثرات: نقاط/خطوط شفافة (دخان، مطر، أضواء)
 const fxP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=2) in float s;uniform mat4 VP;uniform float H;out vec4 col;
 void main(){gl_Position=VP*vec4(p,1.);gl_PointSize=clamp(s*H/gl_Position.w,0.,400.);col=c;}`,

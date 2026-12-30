@@ -163,7 +163,7 @@ const screen_px=()=>{const s=window.screen,d=Math.min(window.devicePixelRatio||1
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
  // سقف أمان لعدد البكسلات حتى في الشاشات الكبيرة
- const k=Math.min(2,dpr*q.scale,Math.sqrt(Math.min(1.4e6,screen_px())/(cw*chh)))*save.set.res*(window.autoK||1),w=Math.max(2,Math.round(cw*k)),h=Math.max(2,Math.round(chh*k));
+ const k=Math.min(1.5,Math.min(dpr,1.5)*q.scale,Math.sqrt(Math.min(1.4e6,screen_px())/(cw*chh)))*save.set.res*(window.autoK||1),w=Math.max(2,Math.round(cw*k)),h=Math.max(2,Math.round(chh*k));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  const direct=save.set.q===0;if(!direct||!RT)ensureTargets(w,h,q);const asp=w/h,garage=screen==='garage'||screen==='shop';
  let E=envNow(),cam,pos,fwd;
