@@ -61,11 +61,15 @@ function texQuad(tris,w,h,flipV){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i
 let quadP=null;
 function quadProg(){return quadP||(quadP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec2 a;uniform mat4 VP,M;out vec2 uv;void main(){uv=a;gl_Position=VP*M*vec4(p,1.);}`,
  `in vec2 uv;out vec4 o;uniform sampler2D s;void main(){o=vec4(texture(s,uv).rgb,1.);}`,['VP','M','s']));}
+// شاشات يغطيها الطبلون: نقربوها من عين السائق [العدادات، الوسط] (نفس الشكل، قدّام الموديل). add: نقلة قبل التقريب
+const SCR={duster:{k:[.87,.87]},logan:{k:[.8,.8],add:[[0,0,0],[0,.1,.2]]},rs3:{k:[1,.95]},tiguan:{k:[1,.95]}};
+function seat(d,id,i){const f=SCR[id];if(!f)return d.scr[i];const e=[d.wc[0],d.eye?d.eye[1]:1.235,d.wc[2]-.45],k=f.k[i],a=f.add?f.add[i]:[0,0,0];
+ return d.scr[i].map((v,n)=>e[n%3]+(v+a[n%3]-e[n%3])*k);}
 function build(id){const d=INTERIORS[id],mesh=m=>{const p=un64(m.p,Int16Array),c=un64(m.c,Uint8Array),ix=un64(m.i,m.w?Uint32Array:Uint16Array),B=new Builder();
    for(let t=0;t<ix.length;t+=3){const v=k=>{const i=ix[t+k]*3;return[p[i]/1000,p[i+1]/1000,p[i+2]/1000];},i=ix[t]*3;B.tri(v(0),v(1),v(2),[c[i]/255,c[i+1]/255,c[i+2]/255],23);}return B.mesh();};
  initShared();
  const o={ownArms:id==='doblo',noOwn:d.noOwn,eye:d.eye,door:d.door,frame:d.frame,body:mesh(d.body),wheel:mesh(d.wheel),wc:d.wc,wa:vnorm(d.wa),wr:d.wr,gear:d.gear,
-  scr:[texQuad(d.scr[0],512,192,true),texQuad(d.scr[1],512,272,true)],
+  scr:[texQuad(seat(d,id,0),512,192,true),texQuad(seat(d,id,1),512,272,true)],
   mir:d.mir.map((t,i)=>{const g=GLASS[id]&&GLASS[id][i],q=texQuad(g?fan(g):t,i?192:256,i?128:96,false),f=gl.createFramebuffer(),r=gl.createRenderbuffer();
    gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,q.w,q.h);gl.bindFramebuffer(gl.FRAMEBUFFER,f);
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,q.t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,r);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
