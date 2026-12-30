@@ -111,7 +111,7 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
   drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},t.mood!=='speed'||farCar(t,depth),depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
    brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}
- if(!depth&&game.on&&window.T5YAT_MP_API){for(const r of window.T5YAT_MP_API.remotes||[]){if(!r||!Number.isFinite(r.x)||!Number.isFinite(r.z))continue;const id=CARS.some(c=>c.id===r.car)?r.car:save.car;if(!MODELS[id])LD.car(id).catch(()=>{});const remoteY=Number.isFinite(r.y)?r.y:0,remoteYaw=Number.isFinite(r.psi)?r.psi:0;drawCar(main3,id,[r.x,remoteY,r.z],remoteYaw,{spin:0,steer:0,roll:0,pitch:0,slope:0,brake:false,rev:false,lights:false,indL:false,indR:false,blink:false,us:false},look(id),!MODELS[id],false);}}
+ if(!depth&&game.on&&window.T5YAT_MP_API){for(const r of window.T5YAT_MP_API.remotes||[]){if(!r||!Number.isFinite(r.x)||!Number.isFinite(r.z))continue;const id=CARS.some(c=>c.id===r.car)?r.car:save.car;if(!MODELS[id])LD.car(id).catch(()=>{});const remoteY=Number.isFinite(r.y)?r.y:0,remoteYaw=Number.isFinite(r.psi)?r.psi:0;drawCar(main3,id,[r.x,remoteY,r.z],remoteYaw,{spin:r.spin||0,steer:0,roll:0,pitch:0,slope:0,brake:r.brake,rev:false,lights:r.lights,indL:r.indL,indR:r.indR,blink:game.blink,us:false},look(id),!MODELS[id],false);}}
  if(!depth&&game.on){XTRA.draw(envNow(),eye,q);ORAN.draw(envNow(),eye);}}
 // ===== واجهة آمنة لنظام اللعب الجماعي =====
 window.T5YAT_MP_API={
@@ -152,6 +152,7 @@ function effects(cam,E,q,h,dt){
   if(facing<0&&(st.brake||st.lights))put(c.pos.tail,[1,.1,.05],st.brake?.85:.4*dusk,st.brake?.9:.55);
   if(game.blink){if(st.indL)put(c.pos.indL,[1,.55,.05],.9,.8);if(st.indR)put(c.pos.indR,[1,.55,.05],.9,.8);}};
  for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0,brake:t.brake,indL:t.indL,indR:t.indR},true);}
+ if(game.on&&window.T5YAT_MP_API)for(const r of window.T5YAT_MP_API.remotes){const id=CARS.some(c=>c.id===r.car)?r.car:save.car;carGlow(id,[r.x,r.y,r.z],r.psi,{lights:r.lights,high:r.high,brake:r.brake,indL:r.indL,indR:r.indR},!MODELS[id]);}
  if(game.on){const haz=game.ind===2;carGlow(save.car,[P.st.x,P.y,P.st.z],P.st.psi,{lights:game.lights||inp.high,high:inp.high,brake:inp.brake,indL:game.ind===-1||haz,indR:game.ind===1||haz});
   if(P.boost){const f=[Math.sin(P.st.psi),Math.cos(P.st.psi)];for(const k of[2.3,2.55,2.8])sprite(add,[P.st.x-f[0]*k,P.y+.42,P.st.z-f[1]*k],[.3,.7,1],.8,.55);}}
  if(game.on)XTRA.lights(add);
