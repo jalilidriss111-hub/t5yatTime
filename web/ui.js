@@ -52,7 +52,7 @@ function show(name){const prev=screen;screen=name;
   <div class="season">الموسم الأول: سباقات الشوارع • عِش الإثارة في عالم مفتوح!</div>${brand}
   <div class="menu">${b('data-start','go main','ابدأ اللعب 🔥','دخول العالم المفتوح والسباقات',ico(IC.flag))+b('data-go="setup"','','اختيار المسار والظروف','تحديد المسار والطقس وتوقيت السباق',ico(IC.map))+b('data-go="garage"','','مرآب السيارات','اختيار وتعديل المركبات والقطع',ico(IC.car))+b('data-go="settings"','','إعدادات اللعبة','تخصيص التحكم، الجرافيك والصوت',ico(IC.gear))+b('data-go="about"','','حول اللعبة','المطورون والمصادر',ico(IC.info))}</div>
   <div class="foot"><span>T5YAT TIME - نسخة التجريبية v1.4.2</span><span>© 2027 T5YAT TIME — STREET RACING &amp; DRIFT. جميع الحقوق محفوظة</span></div></div>`;}
- if(name==='about')scr.innerHTML=win('حول اللعبة',`<p style="line-height:1.9">تخياط تايم — لعبة قيادة وتخياط وسط الزحمة.<br>خرائط الطرق: © OpenStreetMap contributors (ODbL) عبر Map2Model.<br>نماذج السيارات واللافتات: انظر CREDITS.txt</p>`);
+ if(name==='about')scr.innerHTML=win('حول اللعبة',`<p style="line-height:1.9">تخياط تايم لعبة تخياط جزائرية: قُد سيارتك وسط الزحمة، تجاوز المنافسين وانتبه للشرطة.<br>تأخذك الطرق إلى أماكن من الجزائر مثل الجزائر العاصمة ووهران ومقام الشهيد والشريعة وبني تامو.<br>تم تطوير اللعبة بواسطة <bdi>J-X-Devv</bdi>.</p>`);
  if(name==='setup')setupUI();
  if(name==='settings'){if(prev!=='settings')setSnap=JSON.stringify(save.set);settingsUI();}
  if(name==='garage'||name==='shop')garageUI();
