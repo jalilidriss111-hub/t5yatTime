@@ -182,7 +182,8 @@ let lastVP=null;
 function proj(p){if(!lastVP||!C)return null;const q=P3(carM(),p),m=lastVP,w=m[3]*q[0]+m[7]*q[1]+m[11]*q[2]+m[15];if(w<=0)return null;
  return{x:(P3(m,q)[0]/w+1)/2*innerWidth,y:(1-P3(m,q)[1]/w)/2*innerHeight};}
 function tablet(){if(!C||game.cam!==4)return null;const o=C.scr[1],hw=o.hw,hh=o.hh,z=o.z-.004,ps=[[hw,hh],[-hw,hh],[hw,-hh],[-hw,-hh]].map(([a,b])=>proj([o.x+a,o.y+b,z]));
- if(ps.some(p=>!p))return null;const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};}
+ if(ps.some(p=>!p))return null;const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys),v=[...ps].sort((a,b)=>a.y-b.y),t=v.slice(0,2).sort((a,b)=>a.x-b.x),d=v.slice(2).sort((a,b)=>a.x-b.x);
+ return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y,quad:[t[0],t[1],d[1],d[0]]};}
 const vent=()=>C&&proj([C.wc[0]-.3,C.wc[1]+.1,C.wc[2]+.14]);
 const draw2=(cam,night,dt)=>{lastVP=cam.VPn;draw(cam,night,dt);};
 return{active,view,draw:draw2,mirrors,tablet,vent};

@@ -78,13 +78,15 @@ function evSim(dt){
   if(EV.lastS<c-150&&P.s>=c-150)say('🚓 حاجز أمني أمامك، خفّف السرعة',3);
   if(EV.state==='idle'&&P.s>c-40&&P.s<c){if(save.set.us||EV.radar||Math.random()<.55){EV.state='called';EV.spot=c+28;ask('👮 توقّف على جانب الطريق، في المربع الأصفر.',[['حسنًا']],4000);AU.tone(2400,.1,.35);}else{EV.state='done';say('👮 تفضّل بالمرور');}}
   if(EV.state==='called'){
-   if(Math.abs(P.s-EV.spot)<7&&P.lat>5.8+EX()&&Math.abs(P.v)<.6){EV.state='walk';EV.walk={s:EV.spot+2,lat:11.5+EX(),k:0};say('انتظر الشرطي…');}
+   if(Math.abs(P.s-EV.spot)<8&&P.lat>5+EX()&&Math.abs(P.v)<.8){EV.state='walk';EV.walk={s:EV.spot+2,lat:11.5+EX(),k:0};say('انتظر الشرطي…');}
    else if(P.s>EV.spot+30)startChase();}
   if(EV.state==='chase')chaseSim(dt);
   if(EV.state==='caught'){s.vx=s.vz=0;s.r=0;}
   if(EV.state==='walk'||EV.state==='check'){const w=EV.walk;if(w){w.k=Math.min(1,w.k+dt/3);w.lat=11.5+EX()+(Math.min(9.6+EX(),P.lat+1.7)-11.5-EX())*w.k;w.s=EV.spot+2+(P.s+.4-EV.spot-2)*w.k;if(w.k>=1&&EV.state==='walk')inspect();}
    s.vx=s.vz=0;s.r=0;}
-  if(EV.free&&P.s>c+200&&(EV.state==='idle'||EV.state==='done')){EV.cp=c+700+Math.random()*400;if(EV.cp>W.len-200)EV.cpOn=false;EV.state='idle';}}
+  if(EV.free&&P.s>c+200&&(EV.state==='idle'||EV.state==='done')){EV.cp=c+5000+Math.random()*3000;
+   for(const x of window.SIDE?SIDE.exits():[])if(EV.cp>x.s-350&&EV.cp<x.s+250)EV.cp=x.s+260; // بعيد على الدخلات
+   if(EV.cp>W.len-200)EV.cpOn=false;EV.state='idle';}}
  EV.lastS=P.s;
  // سيارة خلفك تومض بالضوء العالي
  const me=P.car;
@@ -136,7 +138,7 @@ function chaseSim(dt){const q=EV.chase,gap=P.s-q.s,v=Math.max(0,P.v),top=Math.mi
   const pc=EV.chase;if(pc){const b=(time*6|0)%2;glow(pc.s,pc.lat,-.45,1.65,0,b?[.1,.3,1]:[1,.1,.08],1.4);glow(pc.s,pc.lat,.45,1.65,0,b?[1,.1,.08]:[.1,.3,1],1.4);}
   const a=EV.rear;if(a&&a.flash)for(const x of[-.6,.6])glow(a.s,a.lat,x,.75,2.2,[1,.97,.9],2.4);
   if(add.length){gl.useProgram(fxP.p);gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);fxDraw(add,gl.POINTS,true);gl.disable(gl.BLEND);gl.depthMask(true);}
-  if(EV.state==='called'){const pts=[],p=(ds,lat)=>{const r=roadAt(EV.spot+ds,lat);return[r.x,r.y+.06,r.z];};
+  if(EV.state==='called'){const pts=[],p=(ds,lat)=>{const r=roadAt(EV.spot+ds,lat+EX());return[r.x,r.y+.06,r.z];};
    for(const[a0,a1,b0,b1]of[[-5,5,6,6.2],[-5,5,8.8,9],[-5,-4.6,6,9],[4.6,5,6,9]])for(const v of[p(a0,b0),p(a1,b0),p(a1,b1),p(a0,b0),p(a1,b1),p(a0,b1)])sprite(pts,v,[1,.85,.05],.95,0);
    gl.useProgram(fxP.p);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);fxDraw(pts,gl.TRIANGLES);gl.disable(gl.BLEND);}};
  const fin0=finish;finish=function(){if(!EV.free)return fin0();const r=roadAt(20,2.9),s=P.st;s.x=r.x;s.z=r.z;s.psi=camYaw=r.yaw;P.s=20;P.idx=r.i;evReset();say('🔁 جولة جديدة');};
