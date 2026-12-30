@@ -40,21 +40,23 @@ function step(c,s,inp,env,dt){
   // المحرك والفرامل
   let a=0;
   if(inp.rev){ if(inp.gas&&vf>-9) a-=3.2; else a-=Math.sign(vf)*(v>.3?.6:0); }
-  else if(inp.gas) a+=(env.power===undefined?1:env.power)*Math.min(accel(c,Math.max(vf,0),c.a0),mu*(c.drive=='A'?1.1:c.drive=='R'?.85:.75));
+  else if(inp.gas&&!inp.brake) a+=(env.power===undefined?1:env.power)*Math.min(accel(c,Math.max(vf,0),c.a0),mu*(c.drive=='A'?1.1:c.drive=='R'?.85:.75));
   else a-=c.k*vf*v/c.kg+Math.sign(vf)*(v>.3?.35:0);
-  if(inp.brake&&v>.05){ a-=Math.sign(vf)*Math.min(c.brake*surf*G,v/dt); }
+  if(inp.brake&&v>.05){ a-=Math.sign(vf)*Math.min(c.brake*1.45*surf*G,v/dt); } // مكابح أقوى
   if(inp.hand&&v>.5) a-=Math.sign(vf)*3.2*surf;
   if(env.off) a-=Math.sign(vf)*(c.rough?.4:2.2)*Math.min(v/8,1);
   const before=vf; vf+=a*dt; if((!inp.gas||inp.brake)&&before*vf<0) vf=0;
   // الدوران: زاوية المقود تنقص مع السرعة، والتماسك يحدد أقصى دوران
-  const delta=s.steer*c.lock/(1+v/c.v0);
-  let want=vf*Math.tan(delta)/2.55, lim=c.lat*surf*G/Math.max(v,4);
+  const delta=s.steer*c.lock/(1+v/(c.v0*1.5));
+  let want=vf*Math.tan(delta)/2.55, lim=c.lat*1.2*surf*G/Math.max(v,4);
+  // نقل الوزن: الفرامل ترمي الثقل على العجلات الأمامية فتدور أكثر، ورفع الرجل يعاون
+  lim*=inp.brake?1.3:!inp.gas?1.12:1;
   if(!inp.hand) want+=(env.curve||0)*c.assist;                        // المساعدة في المنعطفات
   if(c.drive=='F'&&inp.gas) lim*=1-.14*Math.min(v/20,1);             // انحراف أمامي (understeer)
   let rear=1.0+c.stab*.5;                                            // تماسك المؤخرة
   const hard=Math.abs(s.steer)>.6&&v>16;
   if(hard&&!inp.gas){rear-=(1-c.stab)*.75; lim*=1+(1-c.stab)*.35;}   // المؤخرة تخف كي ترفع رجلك
-  if(hard&&inp.brake){rear-=(1-c.stab)*.45;}
+  if(hard&&inp.brake){rear-=(1-c.stab)*.2;}
   if(c.drive=='R'&&inp.gas&&Math.abs(s.steer)>.45&&v>5&&v<30){rear-=.62;want*=1.22;}  // الدفع الخلفي: المؤخرة تنزلق مع الدعس
   if(inp.hand){rear=.22+c.stab*.1; lim*=1.8; want*=1.6;}
   want=Math.max(-lim,Math.min(lim,want));

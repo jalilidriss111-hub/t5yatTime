@@ -140,7 +140,7 @@ function arm(u,sh,wr,pole,M){const d=vsub(wr,sh),L=Math.max(.05,Math.hypot(...d)
 const lerp=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
 const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
 function draw(cam,night,dt){
- const u=main3.u,M=carM(),w=C.wc,ax=C.wa,turn=-P.st.steer*2.1;
+ const u=main3.u,M=carM(),w=C.wc,ax=C.wa,turn=-P.st.steer*7.85;
  if(frame++%3===0){cluster();if(frame%30===1||frame<6)screen2();}
  if(P.gear!==lastGear){if(save.set.gearbox==='manual'&&!game.paused)shiftT=0;lastGear=P.gear;}
  if(shiftT>=0&&!game.paused){shiftT+=dt;if(shiftT>.75)shiftT=-1;}
@@ -149,7 +149,7 @@ function draw(cam,night,dt){
  put(u,C.wheel,chain(M,T(...w),axisRot(ax,turn),T(-w[0],-w[1],-w[2])));
  // اليد اليمنى على المقود (أو على ذراع السرعة عند التبديل)
  const e1=vnorm(add([-1,0,0],ax,ax[0])),e2=vnorm(vcross(ax,e1)),up=e2[1]<0?[-e2[0],-e2[1],-e2[2]]:e2;
- const th=.75-Math.max(-.55,Math.min(.6,-turn*.6)),cs=Math.cos(th),sn=Math.sin(th);
+ const th=.75-Math.max(-.55,Math.min(.6,-turn*.16)),cs=Math.cos(th),sn=Math.sin(th);
  const rd=[e1[0]*cs+up[0]*sn,e1[1]*cs+up[1]*sn,e1[2]*cs+up[2]*sn],tg=[up[0]*cs-e1[0]*sn,up[1]*cs-e1[1]*sn,up[2]*cs-e1[2]*sn];
  let pos=add(w,rd,C.wr-.014),X=tg,Y=rd,Z=ax;
  const g=C.gear,push=shiftT<0?0:ease((shiftT-.2)/.14)-ease((shiftT-.36)/.12),kp=[g[0],g[1],g[2]];

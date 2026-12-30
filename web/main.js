@@ -53,10 +53,10 @@ function sim(dt){
  let sPos=Math.max(0,Math.min(W.len,bi*4+dx*tx+dz*tz)),lat=dx*nx+dz*nz;
  // الحواجز
  const lo=W.lo||1.35,hi=typeof inPark==='function'&&inPark(sPos)?60:W.hi||8.8;if(lat<lo||lat>hi){const side=lat>hi?1:-1,push=lat>hi?lat-hi:lo-lat;s.x-=nx*side*push;s.z-=nz*side*push;lat=side>0?hi:lo;
-  const vn=(s.vx*nx+s.vz*nz)*side;if(vn>0){s.vx-=nx*side*vn*1.25;s.vz-=nz*side*vn*1.25;const k=Math.max(.6,1-vn*.022);s.vx*=k;s.vz*=k;s.r*=.4;if(vn>2.5)hit(vn);
+  const vn=(s.vx*nx+s.vz*nz)*side;if(vn>0){s.vx-=nx*side*vn*1.15;s.vz-=nz*side*vn*1.15;const k=vn>4?Math.max(.8,1-vn*.012):1-dt*.12;s.vx*=k;s.vz*=k;if(vn>2)s.r*=.6;if(vn>4)hit(vn);
     else if(Math.random()<.3)puff([s.x+nx*side,P.y+.5,s.z+nz*side],[-tx*3,1+Math.random()*2,-tz*3],[1,.8,.3],1,.08,.25,-.01);}
   // ساعد السيارة ترجع موازية للطريق
-  let d=Math.atan2(tx,tz)-s.psi;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<1.6)s.psi+=d*dt*2.5;}
+  let d=Math.atan2(tx,tz)-s.psi;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<1.6&&(Math.sin(s.psi)*nx+Math.cos(s.psi)*nz)*side>-.02)s.psi+=d*Math.min(1,dt*7);}
  if(sPos<6){const r=roadAt(6,lat);s.x=r.x;s.z=r.z;s.vx=s.vz=0;sPos=6;}
  for(const b of W.bumps)if(P.s<b*4&&sPos>=b*4&&v>5){shake=Math.min(1,shake+v*.012);s.vx*=.93;s.vz*=.93;AU.burst(200,.4,.2);}
  P.dist+=Math.abs(sPos-P.s);P.s=sPos;P.lat=lat;v=P.v=s.speed;const r=roadAt(sPos,lat);P.y=r.y;P.slope=r.slope;
@@ -304,8 +304,8 @@ function pause(){if(!game.on)return;game.paused=true;for(const k in inp)inp[k]=0
  scr.querySelector('.bar button').replaceWith(Object.assign(document.createElement('span'),{textContent:'⏸'}));}
 // المقود الدائري
 {const el=$('#wheel');let a0=null,rot=0;const ang=e=>{const r=el.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);};
- el.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='touch')return;el.setPointerCapture(e.pointerId);a0=ang(e)-rot;});
- el.addEventListener('pointermove',e=>{if(a0===null)return;let d=ang(e)-a0;d=Math.atan2(Math.sin(d),Math.cos(d));rot=Math.max(-2.1,Math.min(2.1,d));game.wheel=rot/1.7;el.style.transform=`rotate(${rot}rad)`;});
+ el.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='touch')return;el.setPointerCapture(e.pointerId);a0=ang(e);});
+ el.addEventListener('pointermove',e=>{if(a0===null)return;const n=ang(e);let d=n-a0;a0=n;d=Math.atan2(Math.sin(d),Math.cos(d));rot=Math.max(-7.85,Math.min(7.85,rot+d));game.wheel=rot/7.85;el.style.transform=`rotate(${rot}rad)`;});
  for(const t of['pointerup','pointercancel'])el.addEventListener(t,e=>{if(e.pointerType==='touch')return;a0=null;rot=0;game.wheel=0;el.style.transform='';});}
 const KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',' ':'hand',a:'left',d:'right',w:'gas',s:'brake',h:'high',n:'nitro',g:'horn'};
 addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){if((k==='high'||k==='horn')&&!e.repeat&&game.on)flashTraffic(P);inp[k]=1;e.preventDefault();}
