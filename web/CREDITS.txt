@@ -5,3 +5,5 @@ Highway layout and building positions: East Franklin Street at Plant Road model 
 
 Maqam Echahid model: "Maqam Echahid" by gostarfx (https://sketchfab.com/3d-models/maqam-echahid-36eb854389aa480da199f6e31a68e5dc), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), recoloured and rescaled.
 Beni Tamou and Chrea terrain, roads and buildings: derived from user-supplied map models.
+
+Highway Sign (design reference) by haleem - CC-BY-4.0 - https://sketchfab.com/3d-models/highway-sign-28c2081eb3664308a53d38c674e08eff

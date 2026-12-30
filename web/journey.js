@@ -116,11 +116,13 @@
    for(const l of[22.7,23]) box(h,v-3.6,l,0,.1,.85,.12,[.16,.2,.32]);box(h,v-3.6,22.85,.85,.28,.68,.17,[.75,.2,.15]);box(h,v-3.6,22.85,1.55,.14,.28,.14,[.8,.62,.48]);
    b.tri(at(v-9,22.3,.05),at(v-9,22.9,.05),at(v-9,22.6,.6),[.95,.25,.1],6);}
   // ---- لافتات الطريق ----
-  for(const g of J.signs)if(g.s>=d0&&g.s<d1){const s=g.s;for(const l of[4.1,23.6])box(h,s,l,0,.18,10,.18,[.62,.64,.68],10);box(h,s,13.85,9.7,9.9,.2,.2,[.62,.64,.68],10);
-   h.quad(at(s,5,6.4),at(s,21.5,6.4),at(s,21.5,9.9),at(s,5,9.9),g.col,9);textQuads(h,g.t,5.6,9.7,15.3,1.9,(u,y)=>at(s-.15,u,y));textQuads(h,g.sub,8,7.9,10.5,1.35,(u,y)=>at(s-.15,u,y));}
+  const boards=[];
+  for(const g of J.signs)if(g.s>=d0&&g.s<d1){const blue=g.col[2]>.5;
+   boards.push(...SGN.gantry(h,at,g.s,4.1,23.6,[{t:'الطريق السيار',sub:'شرق - غرب',shield:'A1',w:.8},{t:g.t,arrow:'up',w:1.3},{t:g.sub.replace(/ *[↑↗]/g,''),arrow:'up',w:.9,col:blue?'#14509c':undefined}],6.7));}
+  SGN.free(c.sg);c.sg=boards;
   const mk=bb=>{if(!bb.n)return null;const m=bb.mesh();flatNormals(m,bb);return m;};c.m=mk(b);c.mt=mk(t);c.mh=mk(h);c.lamps=lamps;c.on=true;
   W.lamps=W.lamps.concat(lamps);}
- function dropChunk(c){for(const m of[c.m,c.mt,c.mh])if(m)freeMesh(m);if(c.lamps){const S=new Set(c.lamps);W.lamps=W.lamps.filter(l=>!S.has(l));}c.m=c.mt=c.mh=c.lamps=null;c.on=false;}
+ function dropChunk(c){for(const m of[c.m,c.mt,c.mh])if(m)freeMesh(m);if(c.lamps){const S=new Set(c.lamps);W.lamps=W.lamps.filter(l=>!S.has(l));}SGN.free(c.sg);c.sg=null;c.m=c.mt=c.mh=c.lamps=null;c.on=false;}
  // يبني قطعة واحدة في كل إطار أمام اللاعب ويمسح ما وراءه
  function stream(s,all){const rev=W.rev,cur=((rev?W.len-s:s)/SL)|0,ahead=Math.min(14,Math.ceil((Q().dist+200)/SL)),n=J.chunks.length;
   const lo=cur-(rev?ahead:2),hi=cur+(rev?2:ahead);
