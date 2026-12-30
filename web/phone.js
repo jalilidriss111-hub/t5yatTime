@@ -96,9 +96,10 @@ function sync(){const live=game.on&&!game.paused&&screen==='race';
  yt.hidden=!S.video;yt.style.opacity=mode==='none'?0:1;
  // اللمس على المشغل: في الهاتف دائما، وفي الباقي فقط قبل ما يبدأ (الآيفون يطلب لمسة)
  yt.style.pointerEvents=mode==='phone'&&S.state==='hand'||(mode!=='none'&&!S.playing&&!S.paused)?'auto':'none';}
-function tick(){if(typeof game==='undefined')return;btn.hidden=!(game.on&&!game.paused&&screen==='race');
+function tick(){requestAnimationFrame(tick); // أولا: إذا لم يتحمل main.js بعد أو وقع خطأ، الحلقة لا تتوقف
+ if(typeof game==='undefined')return;btn.hidden=!(game.on&&!game.paused&&screen==='race');
  if(!game.on){if(S.video){yt.innerHTML='';S.video=null;S.playing=false;}S.state='off';vol.hidden=true;}
- sync();requestAnimationFrame(tick);}
+ sync();}
 requestAnimationFrame(tick);
 // تُستدعى بعد رسم الإطار مباشرة
 function capture(){sync();if(!S.snap)return;S.snap=false;const c=document.createElement('canvas');c.width=480;c.height=Math.round(480*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);
