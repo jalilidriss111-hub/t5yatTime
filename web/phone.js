@@ -94,6 +94,7 @@ function sync(){const live=game.on&&!game.paused&&screen==='race';
   if(space){const r=space.getBoundingClientRect();fit(rect(r.left,r.top,r.width,r.height),480,270);mode='phone';}
   else if(car){fit(car.quad,480,255);mode='car';}else{fit(rect(innerWidth*.5-100,innerHeight*.17,200,113),480,270);mode='mini';}}
  yt.hidden=!S.video;yt.style.opacity=mode==='none'?0:1;
+ yt.style.zIndex=mode==='phone'?15:11; // على الشاشة أو النافذة الصغيرة يبقى تحت الهاتف
  // اللمس على المشغل: في الهاتف دائما، وفي الباقي فقط قبل ما يبدأ (الآيفون يطلب لمسة)
  yt.style.pointerEvents=mode==='phone'&&S.state==='hand'||(mode!=='none'&&!S.playing&&!S.paused)?'auto':'none';}
 function tick(){requestAnimationFrame(tick); // أولا: إذا لم يتحمل main.js بعد أو وقع خطأ، الحلقة لا تتوقف

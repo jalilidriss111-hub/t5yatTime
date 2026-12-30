@@ -57,7 +57,9 @@ function texQuad(tris,w,h,flipV){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null);
  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);
- return{vao,b,n:d.length/5,t,w,h,x:(x0+x1)/2,y:(y0+y1)/2,z:tris[2],asp:(x1-x0)/(y1-y0),hw:(x1-x0)/2,hh:(y1-y0)/2};}
+ return{vao,b,n:d.length/5,t,w,h,x:(x0+x1)/2,y:(y0+y1)/2,z:tris[2],asp:(x1-x0)/(y1-y0),hw:(x1-x0)/2,hh:(y1-y0)/2,
+  // الزوايا الحقيقية للشاشة (بعض الشاشات مايلة نحو السائق)
+  cn:[[1,1],[-1,1],[1,-1],[-1,-1]].map(([sx,sy])=>{let m=-1e9,c;for(let i=0;i<tris.length;i+=3){const k=sx*tris[i]+sy*tris[i+1];if(k>m){m=k;c=[tris[i],tris[i+1],tris[i+2]-.004];}}return c;})};}
 let quadP=null;
 function quadProg(){return quadP||(quadP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec2 a;uniform mat4 VP,M;out vec2 uv;void main(){uv=a;gl_Position=VP*M*vec4(p,1.);}`,
  `in vec2 uv;out vec4 o;uniform sampler2D s;void main(){o=vec4(texture(s,uv).rgb,1.);}`,['VP','M','s']));}
@@ -185,7 +187,7 @@ for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.po
 let lastVP=null;
 function proj(p){if(!lastVP||!C)return null;const q=P3(carM(),p),m=lastVP,w=m[3]*q[0]+m[7]*q[1]+m[11]*q[2]+m[15];if(w<=0)return null;
  return{x:(P3(m,q)[0]/w+1)/2*innerWidth,y:(1-P3(m,q)[1]/w)/2*innerHeight};}
-function tablet(){if(!C||game.cam!==4)return null;const o=C.scr[1],hw=o.hw,hh=o.hh,z=o.z-.004,ps=[[hw,hh],[-hw,hh],[hw,-hh],[-hw,-hh]].map(([a,b])=>proj([o.x+a,o.y+b,z]));
+function tablet(){if(!C||game.cam!==4)return null;const ps=C.scr[1].cn.map(proj);
  if(ps.some(p=>!p))return null;const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys),v=[...ps].sort((a,b)=>a.y-b.y),t=v.slice(0,2).sort((a,b)=>a.x-b.x),d=v.slice(2).sort((a,b)=>a.x-b.x);
  return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y,quad:[t[0],t[1],d[1],d[0]]};}
 const vent=()=>C&&proj([C.wc[0]-.3,C.wc[1]+.1,C.wc[2]+.14]);
