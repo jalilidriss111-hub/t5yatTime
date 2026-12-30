@@ -101,7 +101,7 @@
       house(g.s0+o+rnd()*40,d*lat,4+rnd()*4,4+rnd()*3,rnd()*.8-.4,6+rnd()*9,WALL[(rnd()*6)|0],rnd()<.55);}}}}
   // ---- محطات الوقود ----
   R=roadAt;
-  for(const v of stations)if(v>=d0&&v<d1){for(let s=v-12;s<v+72;s+=12)strip(s,s+12,24.2,58,.02,[.5,.5,.52],10);
+  for(const v of stations)if(v>=d0&&v<d1&&!(window.SIDE&&SIDE.gap(v))){for(let s=v-12;s<v+72;s+=12)strip(s,s+12,24.2,58,.02,[.5,.5,.52],10);
    for(const[s,l]of[[v+12,29],[v+12,43],[v+44,29],[v+44,43]])box(h,s,l,0,.22,5.5,.22,[.85,.85,.88],10);
    box(h,v+28,36,5.5,9,.8,20,[.95,.95,.95]);box(h,v+28,36,5.7,9.15,.35,20.15,[.82,.1,.1]);
    for(const s of[v+18,v+38])for(const l of[32,40]){box(h,s,l,0,.45,1.7,.8,[.85,.15,.12],10);box(h,s,l,1.1,.47,.4,.6,[.95,.96,.98],6);}
