@@ -22,7 +22,7 @@ function startRace(options={}){AU.init();loading(()=>{
  buildWorld(save.race.track,Q());const car=tunedCar(save.car),st=newState(),slot=Math.max(0,Math.min(7,options.slot|0)),r=roadAt(14,2.9);st.x=r.x;st.z=r.z;st.psi=r.yaw;camYaw=r.yaw;
  P={car,st,s:14,lat:2.9,v:0,y:r.y,idx:r.i,time:0,score:0,combo:0,comboT:0,nitro:.5,temp:.2,rpm:900,gear:1,man:1,rev:false,spin:0,crash:0,nears:0,wasGas:0,dist:0};
  Object.assign(game,{on:true,paused:false,ghost:false,ind:0,lights:save.race.time===2,finished:false});$('#lights').classList.toggle('on',game.lights);WIPE.on=false;WIPE.phase=0;$('#wiper').classList.remove('on');screenDrops.length=0;parts.length=0;skids.length=0;msgs=[];
- const mp=!!options.multiplayer;if(window.T5YAT_MP_API){window.T5YAT_MP_API.isClient=!!options.client;window.T5YAT_MP_API.remotes=[];}
+ const mp=!!options.multiplayer;if(window.T5YAT_MP_API){window.T5YAT_MP_API.mp=mp;window.T5YAT_MP_API.isClient=!!options.client;window.T5YAT_MP_API.remotes=[];}
  const trafficCount=mp?(options.trafficEnabled&&!options.client?10:0):Math.round(Q().traffic*save.set.traffic*1.3);initTraffic(trafficCount,14);
  if(mp&&slot){P.s+=slot*9;const q=roadAt(P.s,P.lat);st.x=q.x;st.z=q.z;st.psi=camYaw=q.yaw;P.y=q.y;P.idx=q.i;}
  $('#hud').classList.remove('ghost');$('#extra').hidden=true;applySettings();show('race');if(save.set.steer==='tilt')askTilt();});}
@@ -230,7 +230,7 @@ function overlay(cam,E,q,dt,w,h,dpr){
  const g=g2;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  if(!game.on)return;const U=Math.min(h/100,w*.0056);
  drawRainScreen(g,w,h,dt,E.wet>0&&!game.paused,Math.abs(P.v));
- if(window.T5YAT_MP_API?.snapshot()){
+ if(window.T5YAT_MP_API?.mp&&window.T5YAT_MP_API.snapshot()){
   const project=(x,y,z)=>{const m=cam.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cz=m[2]*x+m[6]*y+m[10]*z+m[14],cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(cw<=.1||cz< -cw||cz>cw)return null;const px=(cx/cw*.5+.5)*w,py=(1-(cy/cw*.5+.5))*h;return px>=0&&px<=w&&py>=0&&py<=h?{x:px,y:py}:null;};
   const tags=[{x:P.st.x,y:P.y,z:P.st.z,name:window.T5YAT_MP_API.getNickname()},...(window.T5YAT_MP_API.remotes||[])];
   g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 14px system-ui,sans-serif';

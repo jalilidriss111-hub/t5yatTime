@@ -145,3 +145,5 @@ input[type=range]{width:calc(var(--u)*45);accent-color:var(--o);touch-action:pan
 .st{display:flex;align-items:center;gap:8px}.st span{width:calc(var(--u)*13)}.st i{flex:1;height:5px;background:#ffffff22;border-radius:4px;direction:rtl}.st i b{display:block;height:100%;background:#ff8a2a;border-radius:4px}.st em{width:calc(var(--u)*13);font-style:normal;text-align:left}
 .go{background:linear-gradient(#ff8a3a,#d9541a)!important;color:#fff!important;border:2px solid #ffae6a!important;font-weight:900}
 .st span{white-space:nowrap;width:calc(var(--u)*17)}
+/* السحب باللمس فوق الأزرار يمرر القوائم */
+#screen button{touch-action:pan-x pan-y}
