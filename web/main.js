@@ -19,11 +19,12 @@ function envNow(){const r=save.race,t=r.time,w=r.weather;
 // ===== بداية ونهاية السباق =====
 function loading(f){$('#load').hidden=false;setTimeout(()=>{f();$('#load').hidden=true;},40);}
 function startRace(options={}){AU.init();loading(()=>{
- buildWorld(save.race.track,Q());const car=tunedCar(save.car),st=newState(),slot=Math.max(0,Math.min(7,options.slot|0)),startS=14+Math.floor(slot/2)*14,startLat=slot%2===0?2.9:6.8,r=roadAt(startS,startLat);st.x=r.x;st.z=r.z;st.psi=r.yaw;camYaw=r.yaw;
- P={car,st,s:startS,lat:startLat,v:0,y:r.y,idx:r.i,time:0,score:0,combo:0,comboT:0,nitro:.5,temp:.2,rpm:900,gear:1,man:1,rev:false,spin:0,crash:0,nears:0,wasGas:0,dist:0};
+ buildWorld(save.race.track,Q());const car=tunedCar(save.car),st=newState(),slot=Math.max(0,Math.min(7,options.slot|0)),r=roadAt(14,2.9);st.x=r.x;st.z=r.z;st.psi=r.yaw;camYaw=r.yaw;
+ P={car,st,s:14,lat:2.9,v:0,y:r.y,idx:r.i,time:0,score:0,combo:0,comboT:0,nitro:.5,temp:.2,rpm:900,gear:1,man:1,rev:false,spin:0,crash:0,nears:0,wasGas:0,dist:0};
  Object.assign(game,{on:true,paused:false,ghost:false,ind:0,lights:save.race.time===2,finished:false});$('#lights').classList.toggle('on',game.lights);WIPE.on=false;WIPE.phase=0;$('#wiper').classList.remove('on');screenDrops.length=0;parts.length=0;skids.length=0;msgs=[];
  const mp=!!options.multiplayer;if(window.T5YAT_MP_API){window.T5YAT_MP_API.isClient=!!options.client;window.T5YAT_MP_API.remotes=[];}
  const trafficCount=mp?(options.trafficEnabled&&!options.client?10:0):Math.round(Q().traffic*save.set.traffic*1.3);initTraffic(trafficCount,14);
+ if(mp&&slot){P.s+=slot*9;const q=roadAt(P.s,P.lat);st.x=q.x;st.z=q.z;st.psi=camYaw=q.yaw;P.y=q.y;P.idx=q.i;}
  $('#hud').classList.remove('ghost');$('#extra').hidden=true;applySettings();show('race');if(save.set.steer==='tilt')askTilt();});}
 function endRace(){if(!game.on)return;game.on=false;persist();for(const k in inp)inp[k]=0;}
 function finish(){const id=save.race.track,t=P.time,reward=Math.round((W.len*1.6+P.score*2)*(1+save.race.weather*.15));save.money+=reward;
@@ -116,10 +117,10 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
 window.T5YAT_MP_API={
  remotes:[],isClient:false,startRace:options=>startRace(options||{}),
  snapshot:()=>game.on&&P?{x:P.st.x,y:P.y,z:P.st.z,psi:P.st.psi,speed:P.v,car:save.car,route:save.race.track,time:save.race.time,weather:save.race.weather}:null,
- getTrafficSnapshot:()=>traffic.map(t=>({id:t.id,dir:t.dir,lane:t.lane,lat:t.lat,s:t.s,v:t.v,base:t.base,mood:t.mood,moodT:t.moodT,indL:t.indL,indR:t.indR,passed:t.passed,brake:t.brake,paint:t.paint})),
+ getTrafficSnapshot:()=>traffic.map(t=>({id:t.id,dir:t.dir,lane:t.lane,lat:t.lat,s:t.s,v:t.v,base:t.base,mood:t.mood,moodT:t.moodT,turn:t.turn||0,spin:t.spin||0,indL:t.indL,indR:t.indR,passed:t.passed,brake:t.brake,paint:t.paint})),
  applyTrafficSnapshot:list=>{if(Array.isArray(list))traffic=list.map(t=>({...t}));},
- getRaceConfig:()=>({track:save.race.track,time:save.race.time,weather:save.race.weather}),
- setRaceConfig:c=>{if(!c||!TRACKS.some(t=>t.id===c.track))return false;save.race.track=c.track;save.race.time=Math.max(0,Math.min(2,Number(c.time)||0));save.race.weather=Math.max(0,Math.min(2,Number(c.weather)||0));persist();return true;},
+ getRaceConfig:()=>({track:save.race.track,time:save.race.time,weather:save.race.weather,free:save.race.free,rev:save.race.rev}),
+ setRaceConfig:c=>{if(!c||!TRACKS.some(t=>t.id===c.track))return false;save.race.track=c.track;save.race.time=Math.max(0,Math.min(2,Number(c.time)||0));save.race.weather=Math.max(0,Math.min(2,Number(c.weather)||0));for(const k of['free','rev'])if(c[k]!==undefined)save.race[k]=c[k];persist();return true;},
  getTracks:()=>TRACKS.map(t=>({id:t.id,name:t.name})),
  getNickname:()=>localStorage.getItem('t5yt_mp_nickname')||''
 };
