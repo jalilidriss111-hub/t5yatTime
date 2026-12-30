@@ -18,11 +18,13 @@ function envNow(){const r=save.race,t=r.time,w=r.weather;
  return{sun:vnorm(E.sun),sc:E.sc.map(c=>c*(1-k*.7)),amb:E.amb.map(c=>c*(1+k*.12)),top:grey(E.top),fog:grey(E.fog),night:t===2?1:0,wet:w===2?1:0,clouds:[.15,.85,1][w],fogK:[1,1.15,1.5][w]};}
 // ===== بداية ونهاية السباق =====
 function loading(f){$('#load').hidden=false;setTimeout(()=>{f();$('#load').hidden=true;},40);}
-function startRace(){AU.init();loading(()=>{
- buildWorld(save.race.track,Q());const car=tunedCar(save.car),st=newState();const r=roadAt(14,2.9);st.x=r.x;st.z=r.z;st.psi=r.yaw;camYaw=r.yaw;
- P={car,st,s:14,lat:2.9,v:0,y:r.y,idx:r.i,time:0,score:0,combo:0,comboT:0,nitro:.5,temp:.2,rpm:900,gear:1,man:1,rev:false,spin:0,crash:0,nears:0,wasGas:0,dist:0};
+function startRace(options={}){AU.init();loading(()=>{
+ buildWorld(save.race.track,Q());const car=tunedCar(save.car),st=newState(),slot=Math.max(0,Math.min(7,options.slot|0)),startS=14+Math.floor(slot/2)*14,startLat=slot%2===0?2.9:6.8,r=roadAt(startS,startLat);st.x=r.x;st.z=r.z;st.psi=r.yaw;camYaw=r.yaw;
+ P={car,st,s:startS,lat:startLat,v:0,y:r.y,idx:r.i,time:0,score:0,combo:0,comboT:0,nitro:.5,temp:.2,rpm:900,gear:1,man:1,rev:false,spin:0,crash:0,nears:0,wasGas:0,dist:0};
  Object.assign(game,{on:true,paused:false,ghost:false,ind:0,lights:save.race.time===2,finished:false});$('#lights').classList.toggle('on',game.lights);WIPE.on=false;WIPE.phase=0;$('#wiper').classList.remove('on');screenDrops.length=0;parts.length=0;skids.length=0;msgs=[];
- initTraffic(Math.round(Q().traffic*save.set.traffic*1.3),14);$('#hud').classList.remove('ghost');$('#extra').hidden=true;applySettings();show('race');if(save.set.steer==='tilt')askTilt();});}
+ const mp=!!options.multiplayer;if(window.T5YAT_MP_API){window.T5YAT_MP_API.isClient=!!options.client;window.T5YAT_MP_API.remotes=[];}
+ const trafficCount=mp?(options.trafficEnabled&&!options.client?10:0):Math.round(Q().traffic*save.set.traffic*1.3);initTraffic(trafficCount,14);
+ $('#hud').classList.remove('ghost');$('#extra').hidden=true;applySettings();show('race');if(save.set.steer==='tilt')askTilt();});}
 function endRace(){if(!game.on)return;game.on=false;persist();for(const k in inp)inp[k]=0;}
 function finish(){const id=save.race.track,t=P.time,reward=Math.round((W.len*1.6+P.score*2)*(1+save.race.weather*.15));save.money+=reward;
  const rec=!save.best[id]||t<save.best[id];if(rec)save.best[id]=t;endRace();screen='result';$('#hud').hidden=true;
@@ -58,7 +60,7 @@ function sim(dt){
  for(const b of W.bumps)if(P.s<b*4&&sPos>=b*4&&v>5){shake=Math.min(1,shake+v*.012);s.vx*=.93;s.vz*=.93;AU.burst(200,.4,.2);}
  P.dist+=Math.abs(sPos-P.s);P.s=sPos;P.lat=lat;v=P.v=s.speed;const r=roadAt(sPos,lat);P.y=r.y;P.slope=r.slope;
  // الزحمة: الاصطدام والتخياط
- updateTraffic(dt,P);P.comboT-=dt;if(P.comboT<=0)P.combo=0;P.crash-=dt;
+ if(!window.T5YAT_MP_API?.isClient)updateTraffic(dt,P);P.comboT-=dt;if(P.comboT<=0)P.combo=0;P.crash-=dt;
  for(const t of traffic){const ds=t.s-P.s,dl=t.lat-P.lat;
   if(Math.abs(ds)<4.1&&Math.abs(dl)<1.85&&t.dir>0){const rel=v-t.v;if(P.crash<=0){hit(Math.max(3,Math.abs(rel)*.7));P.crash=.6;}
    if(Math.abs(ds)>2.6){const k=ds>0?Math.max(.3,t.v*.85/Math.max(v,1)):1.04;s.vx*=k;s.vz*=k;if(ds>0){s.x-=tx*(4.1-ds);s.z-=tz*(4.1-ds);t.v+=2;}else{t.v=Math.min(t.v,Math.max(0,v*.8));}}
@@ -112,8 +114,10 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
  if(!depth&&game.on){XTRA.draw(envNow(),eye,q);ORAN.draw(envNow(),eye);}}
 // ===== واجهة آمنة لنظام اللعب الجماعي =====
 window.T5YAT_MP_API={
- remotes:[],
+ remotes:[],isClient:false,startRace:options=>startRace(options||{}),
  snapshot:()=>game.on&&P?{x:P.st.x,y:P.y,z:P.st.z,psi:P.st.psi,speed:P.v,car:save.car,route:save.race.track,time:save.race.time,weather:save.race.weather}:null,
+ getTrafficSnapshot:()=>traffic.map(t=>({id:t.id,dir:t.dir,lane:t.lane,lat:t.lat,s:t.s,v:t.v,base:t.base,mood:t.mood,moodT:t.moodT,indL:t.indL,indR:t.indR,passed:t.passed,brake:t.brake,paint:t.paint})),
+ applyTrafficSnapshot:list=>{if(Array.isArray(list))traffic=list.map(t=>({...t}));},
  getRaceConfig:()=>({track:save.race.track,time:save.race.time,weather:save.race.weather}),
  setRaceConfig:c=>{if(!c||!TRACKS.some(t=>t.id===c.track))return false;save.race.track=c.track;save.race.time=Math.max(0,Math.min(2,Number(c.time)||0));save.race.weather=Math.max(0,Math.min(2,Number(c.weather)||0));persist();return true;},
  getTracks:()=>TRACKS.map(t=>({id:t.id,name:t.name})),
@@ -221,6 +225,13 @@ function overlay(cam,E,q,dt,w,h,dpr){
  const g=g2;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  if(!game.on)return;const U=Math.min(h/100,w*.0056);
  drawRainScreen(g,w,h,dt,E.wet>0&&!game.paused,Math.abs(P.v));
+ if(window.T5YAT_MP_API?.snapshot()){
+  const project=(x,y,z)=>{const m=cam.VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cz=m[2]*x+m[6]*y+m[10]*z+m[14],cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(cw<=.1||cz< -cw||cz>cw)return null;const px=(cx/cw*.5+.5)*w,py=(1-(cy/cw*.5+.5))*h;return px>=0&&px<=w&&py>=0&&py<=h?{x:px,y:py}:null;};
+  const tags=[{x:P.st.x,y:P.y,z:P.st.z,name:window.T5YAT_MP_API.getNickname()},...(window.T5YAT_MP_API.remotes||[])];
+  g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 14px system-ui,sans-serif';
+  for(const p of tags){if(!p.name)continue;const q=project(p.x,(Number(p.y)||0)+2.35,p.z);if(!q)continue;const label=String(p.name).slice(0,16),tw=g.measureText(label).width+18;g.fillStyle='rgba(5,12,24,.82)';g.beginPath();g.roundRect(q.x-tw/2,q.y-12,tw,24,8);g.fill();g.lineWidth=2;g.strokeStyle='rgba(255,177,59,.8)';g.stroke();g.fillStyle='#fff';g.fillText(label,q.x,q.y);}
+  g.restore();
+ }
  if(game.ghost)return;g.textAlign='center';g.textBaseline='middle';
  const text=(s,x,y,sz,col,b=true)=>{g.font=`${b?'800 ':''}${sz}px system-ui,sans-serif`;g.fillStyle=col;g.fillText(s,x,y);};
  if(!(game.cam===4&&cam.VPn)){
