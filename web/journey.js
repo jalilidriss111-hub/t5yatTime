@@ -151,8 +151,5 @@
  const it=initTraffic;initTraffic=function(n,from){if(W.journey&&W.rev)from=place();it(n,from);};
  const fin=finish;finish=function(){fin();if(W.journey&&W.rev&&game.on)place();};
  // زر الرجعة في شاشة الإعداد
- const sh=show;show=function(n){sh(n);if(n!=='setup')return;const b=scr.querySelector('[data-start]');if(!b)return;const on=save.race.rev&&save.race.free&&save.race.track==='mosque';
-  b.insertAdjacentHTML('beforebegin',`<button id="revb" class="${b.className}">${on?'✅ ':''}وهران ← الجزائر العاصمة (طريق الرجعة)</button>`);
-  $('#revb').onclick=e=>{e.stopPropagation();save.race.rev=!on;if(!on){save.race.track='mosque';save.race.free=true;}persist();show('setup');};};
  window.journeyInfo=()=>J;window.journeyStream=s=>stream(s,true);
 }

@@ -9,28 +9,52 @@ const look=id=>{const s=carState(id);return{paint:s.paint?PAINTS[s.paint]:null,r
 const fmt=n=>Math.round(n).toLocaleString('en');
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;scr.appendChild(d);setTimeout(()=>d.remove(),2200);}
 const win=(title,body,back='main')=>`<div class="win"><div class="bar"><span>${title}</span><button data-go="${back}">✕</button></div><div class="body">${body}</div></div>`;
+const ico=d=>`<svg class="ic" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const IC={flag:'M5 3h2v18H5zm3 1h11l-2 4 2 4H8z',map:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zm6 0v10l6 2V8z',car:'M5 11l1.5-5h11L19 11h1v7h-2v2h-2v-2H8v2H6v-2H4v-7zm2.4-.5h9.2L15.5 8h-7zM7 13a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm10 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z',gear:'M10 2h4l.5 3 2 1 2.800-1.2 2 3.500-2.300 1.900v2.600l2.300 1.900-2 3.500-2.800-1.200-2 1-.5 3h-4l-.5-3-2-1-2.800 1.200-2-3.500L5 12.800v-2.600L2.700 8.300l2-3.500L7.500 6l2-1zm2 6.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',info:'M12 2a10 10 0 100 20 10 10 0 000-20zm-1.300 8h2.600v7h-2.600zm0-4h2.600v2.600h-2.600z'};
+const brand=`<div class="brand"><b>تخياط تايم</b><i>T5YAT TIME</i></div>`;
+const head=(title,left='')=>`<div class="hd">${brand}<h1>${title}</h1><div class="hdl">${left}<button data-go="main">رجوع ←</button></div></div>`;
+const coins=()=>`<span class="chip">الرصيد: <b>${fmt(save.money)} دج</b></span>`;
 const seg=(path,opts)=>{const[a,b]=path.split('.');return `<div class="seg">${opts.map(([v,l])=>`<button data-set="${path}" data-v='${JSON.stringify(v)}' class="${save[a][b]===v?'on':''}">${l}</button>`).join('')}</div>`;};
-const row=(l,c)=>`<div class="set"><span>${l}</span>${c}</div>`;
-const slider=(path,min,max)=>{const[a,b]=path.split('.');return `<input type="range" data-r="${path}" min="${min}" max="${max}" step="0.05" value="${save[a][b]}">`;};
-function show(name){screen=name;
+const card=(l,c)=>`<div class="sc"><span>${l}</span>${c}</div>`;
+const tgl=(l,path)=>{const[a,b]=path.split('.'),v=!!save[a][b];return card(l,`<button class="tgl${v?' yes':''}" data-set="${path}" data-v="${!v}"><i></i>${v?'تفعيل':'إيقاف'}</button>`);};
+const pct=(v,max)=>Math.round(v/max*100)+'%';
+const slider=(l,path,min,max)=>{const[a,b]=path.split('.');return card(l,`<div class="sl"><input type="range" data-r="${path}" data-max="${max}" min="${min}" max="${max}" step="0.05" value="${save[a][b]}"><output>${pct(save[a][b],max)}</output></div>`);};
+let setSnap=null;
+function settingsUI(){const tabs=['العرض والقرافيك','الصوت والموسيقى','التحكم والقيادة','إعدادات اللعب'],icons=['🖥','🎵','🎮','🕹'];
+ const sec=(t,h)=>`<h3>${t}</h3><div class="grid3">${h}</div>`;
+ const pages=[sec('إعدادات الرسوميات والجرافيكس',card('جودة الرسوميات',seg('set.q',[[0,'منخفضة'],[1,'متوسطة'],[2,'عالية'],[3,'فائقة']]))+card('معدل الإطارات',seg('set.fps',[[30,'30'],[60,'60'],[90,'90']]))+slider('دقة العرض','set.res',.6,1)+tgl('الظلال','set.shadows')+tgl('التوهج','set.bloom')+tgl('تنعيم الحواف','set.aa')+tgl('المباني','set.bld')+tgl('الأشجار','set.trees')+tgl('أضواء الشوارع','set.lamps')+tgl('فنارات تنير الطريق','set.beam')+tgl('المرايا','set.mirrors')+tgl('عدّاد الأداء FPS','set.meter')+tgl('خفض الدقة عند اللاق','set.auto')),
+  sec('الصوت والموسيقى',slider('المحرك والمؤثرات','set.sfx',0,1)+slider('الموسيقى','set.music',0,1)+tgl('صوت التوربو','set.turbo')),
+  sec('التحكم والقيادة',card('نمط القيادة',seg('set.drive',[['easy','سهل'],['real','واقعي']]))+card('نوع المقود',seg('set.steer',[['arrows','أسهم'],['wheel','مقود'],['tilt','إمالة']]))+slider('حساسية المقود','set.sens',.5,1.6)+card('علبة السرعة',seg('set.gearbox',[['auto','آلية'],['manual','يدوية']]))+tgl('مساعد المنعطفات','set.assist')+tgl('US / ES Lights','set.us')+card('النيترو',seg('set.nitro',[['auto','آلي'],['manual','يدوي']]))),
+  sec('إعدادات اللعب',card('كثافة الزحمة',seg('set.traffic',[[0,'بدون'],[.5,'خفيفة'],[1,'عادية'],[1.5,'خانقة']]))+slider('سرعة سيارات الزحمة','set.npc',.6,1.5)+tgl('كل السيارات مفتوحة','set.unlock'))];
+ const old=scr.querySelector('.panel'),top=old&&old.dataset.tab==setTab?old.scrollTop:0;
+ scr.innerHTML=`<div class="page">${head('إعدادات اللعبة — الخيارات العامة')}<div class="setw"><div class="panel" data-tab="${setTab}">${pages[setTab]}</div>
+  <div class="side">${tabs.map((t,i)=>`<button data-tab="${i}" class="${i===setTab?'on':''}">${icons[i]} ${t}</button>`).join('')}</div></div>
+  <div class="ft"><button data-sreset>استعادة الإعدادات الافتراضية</button><span></span><button data-scancel>إلغاء</button><button class="go" data-go="main">حفظ وتطبيق التغييرات</button></div></div>`;
+ scr.querySelector('.panel').scrollTop=top;}
+function setupUI(){const r=save.race,t=TRACKS.find(x=>x.id===r.track),mode=(k,i,l)=>`<button data-race="${k}" data-v="${i}" class="${r[k]===i?'on':''}">${l}</button>`,rev=!!(r.rev&&r.free&&r.track==='mosque');
+ scr.innerHTML=`<div class="page">${head('إعدادات السباق — اختيار المسار والظروف',coins())}<div class="race">
+  <div class="panel tracks"><h3>اختيار المسار والمدينة</h3><div class="tgrid">${TRACKS.map(x=>`<button data-track="${x.id}" class="tc${x.id===r.track?' on':''}"><span>${x.name}</span><canvas data-mini="${x.id}" width="180" height="100"></canvas></button>`).join('')}</div>
+   <small>${t.desc}${save.best[t.id]?` · أفضل وقت ${clock(save.best[t.id])}`:''}</small></div>
+  <div class="opt"><div class="panel"><h3>الوقت والطقس</h3><div class="cards">${mode('time',0,'☀️ صباح')}${mode('time',1,'🌇 غروب')}${mode('time',2,'🌙 ليل')}</div><div class="cards">${mode('weather',0,'مشمس')}${mode('weather',1,'غائم')}${mode('weather',2,'ممطر')}</div></div>
+   <div class="panel"><h3>اتجاه المسار</h3><div class="cards"><button data-dir="0" class="${rev?'':'on'}">ذهاب →</button><button data-dir="1" class="${rev?'on':''}">↩ وهران ← العاصمة</button></div>
+    <div class="cards"><button data-free class="${r.free?'on':''}">${r.free?'✔ ':''}وضع التجوال الحر</button></div><small>السيارة: ${CARS.find(c=>c.id===save.car).name}</small></div>
+   <div class="cards act"><button class="go" data-start>🏁 ابدأ السباق</button><button data-go="garage">تخصيص المركبة</button></div></div></div></div>`;
+ for(const c of scr.querySelectorAll('[data-mini]'))drawMini(c,c.dataset.mini);}
+function drawMini(c,id){let P_;try{P_=makePath(id);}catch(e){return;}const g=c.getContext('2d');let a=1e9,b=1e9,e=-1e9,f=-1e9;for(const[x,z]of P_){a=Math.min(a,x);b=Math.min(b,z);e=Math.max(e,x);f=Math.max(f,z);}
+ const s=Math.min((c.width-24)/(e-a||1),(c.height-20)/(f-b||1)),X=x=>c.width/2+(x-(a+e)/2)*s,Y=z=>c.height/2-(z-(b+f)/2)*s;g.lineJoin=g.lineCap='round';
+ for(const[w,col,n]of[[7,'#dfe6ee',P_.length],[3,'#f5862a',P_.length>>1]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(let i=0;i<n;i++)i?g.lineTo(X(P_[i][0]),Y(P_[i][1])):g.moveTo(X(P_[i][0]),Y(P_[i][1]));g.stroke();}
+ g.fillStyle='#fff';g.beginPath();g.arc(X(P_[0][0]),Y(P_[0][1]),6,0,7);g.fill();}
+function show(name){const prev=screen;screen=name;
  $('#hud').hidden=name!=='race';
  if(name==='race'){scr.innerHTML='';return;}
- if(name==='main')scr.innerHTML=`<div class="logo"><h1>تخياط تايم</h1><h2>T5YAT TIME</h2><p>STREET RACING &amp; DRIFT</p></div><div class="money">💰 ${fmt(save.money)} دج</div>
-  <div class="menu"><button class="go" data-go="setup">▶ ابدأ السباق / START RACE</button><button data-go="garage">🚗 المرآب / GARAGE</button><button data-go="shop">🛒 المتجر / SHOP</button><button data-go="settings">⚙ الإعدادات / SETTINGS</button></div>`;
- if(name==='setup'){const r=save.race,t=TRACKS.find(x=>x.id===r.track),card=(k,i,ic,l)=>`<button data-race="${k}" data-v="${i}" class="${r[k]===i?'on':''}"><b>${ic}</b>${l}</button>`;
-  scr.innerHTML=win('اختر السباق / RACE SETUP',`<div class="setup"><div><canvas id="map" width="460" height="340"></canvas>
-   <div class="row">${TRACKS.map(x=>`<button data-track="${x.id}" class="${x.id===r.track?'on':''}" style="padding:6px 10px">${x.name}</button>`).join('')}</div>
-   <small>${t.desc} · ${(makePath(t.id).length*4/1000).toFixed(1)} KM · ${'★'.repeat(t.diff)}${save.best[t.id]?` · أفضل وقت ${clock(save.best[t.id])}`:''}</small></div>
-   <div><span>الوقت / TIME</span><div class="cards">${card('time',0,'🌅','صباح')}${card('time',1,'🌇','غروب')}${card('time',2,'🌙','ليل')}</div>
-   <span>الطقس / WEATHER</span><div class="cards">${card('weather',0,'☀️','مشمس')}${card('weather',1,'☁️','سحابي')}${card('weather',2,'🌧️','ممطر')}</div>
-   <small>السيارة: ${CARS.find(c=>c.id===save.car).name}</small><button class="go" data-start>ابدأ السباق<br>START RACE ▶</button></div></div>`);drawMap($('#map'),r.track);}
- if(name==='settings'){const tabs=['التحكم','القرافيك','الصوت','اللعب'],s=save.set;
-  const pages=[row('طريقة القيادة',seg('set.drive',[['easy','تحكم افتراضي (سهل)'],['real','تحكم حقيقي']]))+row('نوع المقود',seg('set.steer',[['arrows','أسهم'],['wheel','مقود'],['tilt','إمالة']]))+row('حساسية المقود',slider('set.sens',.5,1.6))+row('مساعدة المنعطفات',seg('set.assist',[[true,'ON'],[false,'OFF']]))+row('علبة السرعة',seg('set.gearbox',[['auto','آلية'],['manual','يدوية']]))+row('US / ES Lights (برتقالي ثابت)',seg('set.us',[[true,'ON'],[false,'OFF']])),
-   row('الجودة',seg('set.q',[[0,'Low'],[1,'Medium'],[2,'High'],[3,'Ultra']]))+row('الإطارات FPS',seg('set.fps',[[30,'30'],[60,'60'],[90,'90']]))+row('المباني',seg('set.bld',[[true,'ON'],[false,'OFF']]))+row('الأشجار',seg('set.trees',[[true,'ON'],[false,'OFF']]))+row('الظلال',seg('set.shadows',[[true,'ON'],[false,'OFF']]))+row('أضواء الشوارع',seg('set.lamps',[[true,'ON'],[false,'OFF']]))+row('إنارة الطريق بفنارات السيارة',seg('set.beam',[[true,'ON'],[false,'OFF']]))+row('المرايا',seg('set.mirrors',[[true,'ON'],[false,'OFF']]))+row('التوهج',seg('set.bloom',[[true,'ON'],[false,'OFF']]))+row('دقة العرض',slider('set.res',.6,1))+row('تنعيم الحواف',seg('set.aa',[[true,'ON'],[false,'OFF']]))+row('عدّاد الأداء FPS',seg('set.meter',[[true,'ON'],[false,'OFF']]))+row('خفض الدقة تلقائيا عند اللاق',seg('set.auto',[[true,'ON'],[false,'OFF']]))+row('سرعة سيارات الزحمة',slider('set.npc',.6,1.5))+row('كثافة الزحمة',seg('set.traffic',[[0,'بدون'],[.5,'خفيفة'],[1,'عادية'],[1.5,'خانقة']]))+'<p style="opacity:.7;margin-top:8px">High: ظلال وتوهج. Ultra: رؤية أبعد وزحمة ومطر أكثر. إذا ارتفعت حرارة الهاتف فاختر Medium.</p>',
-   row('صوت المحرك والمؤثرات',slider('set.sfx',0,1))+row('صوت التوربو (Blow-off)',seg('set.turbo',[[true,'ON'],[false,'OFF']]))+row('الموسيقى',slider('set.music',0,1)),
-   row('كل السيارات مفتوحة (وضع التجربة)',seg('set.unlock',[[true,'ON'],[false,'OFF']]))+row('النيترو',seg('set.nitro',[['auto','آلي'],['manual','يدوي']]))+row('الزحمة',seg('set.traffic',[[.5,'خفيفة'],[1,'عادية'],[1.5,'خانقة']]))+
-    '<p style="opacity:.6;margin-top:10px">خرائط الطرق: © OpenStreetMap contributors (ODbL) عبر Map2Model. نماذج السيارات: انظر CREDITS.txt</p>'];
-  scr.innerHTML=win('الإعدادات / SETTINGS',`<div class="tabs">${tabs.map((t,i)=>`<button data-tab="${i}" class="${i===setTab?'on':''}">${t}</button>`).join('')}</div>${pages[setTab]}`);}
+ if(name==='main'){const b=(attr,cls,t,sub,ic)=>`<button ${attr} class="${cls}"><span><b>${t}</b><small>${sub}</small></span>${ic}</button>`;
+  scr.innerHTML=`<div class="home"><div class="top"><span class="chip">v1.4.2 (بيتا)</span><button data-go="settings" class="chip">${ico(IC.gear)}</button>${coins()}</div>
+  <div class="season">الموسم الأول: سباقات الشوارع • عِش الإثارة في عالم مفتوح!</div>${brand}
+  <div class="menu">${b('data-start','go main','ابدأ اللعب 🔥','دخول العالم المفتوح والسباقات',ico(IC.flag))+b('data-go="setup"','','اختيار المسار والظروف','تحديد المسار والطقس وتوقيت السباق',ico(IC.map))+b('data-go="garage"','','مرآب السيارات','اختيار وتعديل المركبات والقطع',ico(IC.car))+b('data-go="settings"','','إعدادات اللعبة','تخصيص التحكم، الجرافيك والصوت',ico(IC.gear))+b('data-go="about"','','حول اللعبة','المطورون والمصادر',ico(IC.info))}</div>
+  <div class="foot"><span>T5YAT TIME - نسخة التجريبية v1.4.2</span><span>© 2027 T5YAT TIME — STREET RACING &amp; DRIFT. جميع الحقوق محفوظة</span></div></div>`;}
+ if(name==='about')scr.innerHTML=win('حول اللعبة',`<p style="line-height:1.9">تخياط تايم — لعبة قيادة وتخياط وسط الزحمة.<br>خرائط الطرق: © OpenStreetMap contributors (ODbL) عبر Map2Model.<br>نماذج السيارات واللافتات: انظر CREDITS.txt</p>`);
+ if(name==='setup')setupUI();
+ if(name==='settings'){if(prev!=='settings')setSnap=JSON.stringify(save.set);settingsUI();}
  if(name==='garage'||name==='shop')garageUI();
 }
 function drawMap(c,id){const g=c.getContext('2d'),d=TRACKDATA[id],k=un64(d.k,Uint8Array),P=makePath(id);
@@ -42,27 +66,24 @@ function drawMap(c,id){const g=c.getContext('2d'),d=TRACKDATA[id],k=un64(d.k,Uin
  for(const[p,col]of[[P[0],'#3c6'],[P[P.length-1],'#f73']]){g.fillStyle=col;g.beginPath();g.arc(X(p[0]),Y(p[1]),9,0,7);g.fill();}}
 function garageUI(){
  const c=CARS.find(x=>x.id===gCar),st=carState(gCar),own=isOwned(gCar),t=tunedCar(gCar),
-  stat=(n,v)=>`<div class="st"><span>${n}</span><i><b style="width:${Math.max(6,Math.min(v,1)*100)|0}%"></b></i></div>`,
+  stat=(n,v,l)=>`<div class="st"><span>${n}</span><i><b style="width:${Math.max(6,Math.min(v,1)*100)|0}%"></b></i><em dir="ltr">${l}</em></div>`,
   opt=(a,v,l,on,extra='')=>`<button data-g="${a}" data-v="${v}" class="${on?'on':''}" ${extra}>${l}</button>`,
-  price=(key,p)=>st.parts.includes(key)||save.set.unlock?'':` · ${fmt(p)} دج`;
- const opts={paint:PAINTS.map((p,i)=>opt('paint',i,'',st.paint===i||(!st.paint&&!i),`style="background:${rgb(p)}"`).replace('class="','class="sw ')).join(''),
-  tint:['شفاف','تظليل خفيف','تظليل متوسط','تظليل داكن'].map((l,i)=>opt('tint',i,l,st.tint===i)).join(''),
-  rims:RIMS.map((p,i)=>opt('rim',i,'',st.rim===i,`style="background:${rgb(p)}"`).replace('class="','class="sw ')).join('')+[[.88,'16"'],[1,'17"'],[1.12,'18"'],[1.24,'19"']].map(([v,l])=>opt('rimSize',v,l,st.rimSize===v)).join(''),
-  engine:opt('intake',1,'تنفس NA'+price('intake',8000),st.intake)+opt('turbo',1,'Turbo Kit'+price('turbo',30000),st.turbo)+opt('stage',0,'أصلي',st.stage===0)+opt('stage',1,'Stage 1'+price('stage1',12000),st.stage===1)+opt('stage',2,'Stage 2'+price('stage2',24000),st.stage===2)+
-    `<button data-g="repair">🔧 صيانة (تآكل ${(st.wear*100)|0}%)</button>`,
-  kit:opt('spoiler',0,'دون جناح',!st.spoiler)+opt('spoiler',1,'جناح رياضي'+price('spoiler',6000),st.spoiler)};
- scr.innerHTML=`<div class="gtitle">${screen==='shop'?'المتجر / SHOP':'المرآب / GARAGE'} · 💰 ${fmt(save.money)} دج</div>
- <div class="info"><h3>${c.name}</h3><div dir="ltr" style="text-align:right"><b>${t.hp} HP</b> · ${c.vmax} km/h · 0-100: ${c.z100}s</div><div>${c.drive==='A'?'دفع رباعي':c.drive==='R'?'دفع خلفي':'دفع أمامي'} · ${c.tag}</div>
-  ${stat('السرعة',(c.vmax-130)/150)}${stat('الإقلاع',(14.5-c.z100)/10.7)}${stat('التماسك',(c.lat-.7)/1.05)}${stat('الثبات',c.stab)}${stat('المقود',(c.turn-2)/11)}
-  <div>السعر: ${c.price?fmt(c.price)+' دج':'مجانية (سيارة البداية)'}</div></div>
- <div class="dyno"><b>داينو / DYNO</b><canvas id="dyno" width="360" height="190"></canvas>
-  <div>دخان العادم <input type="range" id="smoke" min="0" max="1" step="0.05" value="${st.smoke}" style="width:55%"></div>
-  <button class="go" data-go="${own?'main':''}" ${own?'data-pick':'data-buy'} style="width:100%;font-size:inherit">${own?(save.car===gCar?'✔ سيارتك الحالية · رجوع':'اختيار السيارة'):`شراء · ${fmt(c.price)} دج`}</button></div>
- <div class="gbot"><div class="tabs">${[['paint','الطلاء'],['tint','تظليل الزجاج'],['rims','الجنوط'],['engine','المحرك'],['kit','الهيكل']].map(([k,l])=>`<button data-gtab="${k}" class="${gTab===k?'on':''}">${l}</button>`).join('')}<button data-go="main">✕</button></div>
-  <div class="opts">${own?opts[gTab]:'🔒 اشترِ السيارة لتتمكن من تعديلها'}</div>
-  <div id="carlist">${CARS.map(x=>`<button data-car="${x.id}" class="${x.id===gCar?'on':''}">${isOwned(x.id)?'':'🔒 '}${x.name}</button>`).join('')}</div></div>`;
- drawDyno($('#dyno'),c,powerMult(st)*(1-Math.max(0,st.wear-.5)*.6),st.turbo);
- const l=$('#carlist'),on=l.querySelector('.on');l.scrollLeft+=on.getBoundingClientRect().left-l.getBoundingClientRect().left-l.clientWidth/2;
+  price=(key,p)=>st.parts.includes(key)||save.set.unlock?'':` · ${fmt(p)} دج`,grp=(n,h)=>`<div class="grp"><b>${n}</b><div>${h}</div></div>`;
+ const sw=(a,list,on)=>list.map((p,i)=>`<button data-g="${a}" data-v="${i}" class="sw${on(i)?' on':''}" style="background:${rgb(p)}"></button>`).join('');
+ const opts={paint:grp('الطلاء الرئيسي',sw('paint',PAINTS,i=>st.paint===i||(!st.paint&&!i)))+grp('تظليل النوافذ',['شفاف','خفيف','متوسط','داكن'].map((l,i)=>opt('tint',i,l,st.tint===i)).join('')),
+  engine:grp('المحرك',opt('intake',1,'تنفس NA'+price('intake',8000),st.intake)+opt('turbo',1,'Turbo Kit'+price('turbo',30000),st.turbo)+opt('stage',0,'أصلي',st.stage===0)+opt('stage',1,'Stage 1'+price('stage1',12000),st.stage===1)+opt('stage',2,'Stage 2'+price('stage2',24000),st.stage===2)+`<button data-g="repair">🔧 صيانة (تآكل ${(st.wear*100)|0}%)</button>`)+`<canvas id="dyno" width="360" height="190"></canvas>`,
+  rims:grp('لون الجنوط',sw('rim',RIMS,i=>st.rim===i))+grp('المقاس',[[.88,'16"'],[1,'17"'],[1.12,'18"'],[1.24,'19"']].map(([v,l])=>opt('rimSize',v,l,st.rimSize===v)).join('')),
+  kit:grp('الجناح الخلفي',opt('spoiler',0,'دون جناح',!st.spoiler)+opt('spoiler',1,'جناح رياضي'+price('spoiler',6000),st.spoiler))+grp('دخان العادم',`<input type="range" id="smoke" min="0" max="1" step="0.05" value="${st.smoke}">`)};
+ const oldList=scr.querySelector('#carlist'),oldTop=oldList?oldList.scrollTop:null;
+ scr.innerHTML=`<div class="garage">${head('مرآب السيارات — اختيار وتعديل المركبة',coins())}
+ <div class="cust"><h3>تخصيص وتعديل السيارة</h3><div class="gt">${[['paint','الطلاء والزجاج'],['engine','الأداء والمحرك'],['rims','الجنوط والإطارات'],['kit','الهيكل والدخان']].map(([k,l])=>`<button data-gtab="${k}" class="${gTab===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="gopts">${own?opts[gTab]||opts.paint:'🔒 اشترِ السيارة لتتمكن من تعديلها'}</div>
+  <button class="go" data-go="${own?'main':''}" ${own?'data-pick':'data-buy'}>${own?(save.car===gCar?'✔ سيارتك الحالية':'تأكيد واختيار السيارة'):`شراء · ${fmt(c.price)} دج`}</button></div>
+ <div class="stats"><div class="cn">${c.name} · ${c.tag}</div>${stat('السرعة القصوى',(c.vmax-130)/150,c.vmax+' km/h')}${stat('التسارع',(14.5-c.z100)/10.7,'0-100: '+c.z100+'s')}${stat('التماسك',(c.lat-.7)/1.05,'')}${stat('الثبات',c.stab,'')}${stat('المقود',(c.turn-2)/11,'')}${stat('قوة المحرك',t.hp/400,t.hp+' HP')}</div>
+ <div class="list"><h3>اختيار السيارة</h3><div id="carlist">${CARS.map(x=>`<button data-car="${x.id}" class="${x.id===gCar?'on':''}">${x.id===save.car?'<em>الحالية</em>':''}<b>${x.name}</b><small>${isOwned(x.id)?'✔ ':'🔒 '+fmt(x.price)+' دج · '}${x.vmax} km/h</small></button>`).join('')}</div>
+  <button data-go="setup">← اختيار المسار</button></div></div>`;
+ const cv=$('#dyno');if(cv)drawDyno(cv,c,powerMult(st)*(1-Math.max(0,st.wear-.5)*.6),st.turbo);
+ const l=$('#carlist'),on=l.querySelector('.on');if(oldTop!==null)l.scrollTop=oldTop;else l.scrollTop+=on.getBoundingClientRect().top-l.getBoundingClientRect().top-l.clientHeight/3;
 }
 function curve(hp,rpm,turbo){const x=rpm/6800,tq=turbo?Math.min(1,.45+Math.max(0,rpm-1500)/1500*.55)*(1-Math.max(0,x-.65)*.75):.72+.28*Math.sin(Math.PI*Math.min(x,.95)*.9);
  let peak=0;for(let r=1000;r<=6800;r+=100){const q=r/6800,t=turbo?Math.min(1,.45+Math.max(0,r-1500)/1500*.55)*(1-Math.max(0,q-.65)*.75):.72+.28*Math.sin(Math.PI*Math.min(q,.95)*.9);peak=Math.max(peak,t*r);}
@@ -82,6 +103,10 @@ scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  if(d.set){const[a,k]=d.set.split('.');save[a][k]=JSON.parse(d.v);persist();if(k==='steer'&&save.set.steer==='tilt')askTilt();show('settings');applySettings();}
  if(d.race){save.race[d.race]=+d.v;persist();show('setup');}
  if(d.track){save.race.track=d.track;persist();show('setup');}
+ if(d.dir!==undefined){save.race.rev=d.dir==='1';if(save.race.rev){save.race.track='mosque';save.race.free=true;}persist();show('setup');}
+ if(d.free!==undefined){save.race.free=!save.race.free;persist();show('setup');}
+ if(d.sreset!==undefined){save.set={...DEF.set};persist();applySettings();settingsUI();}
+ if(d.scancel!==undefined){save.set=JSON.parse(setSnap);persist();applySettings();show('main');}
  if(d.start!==undefined)startRace();
  if(d.resume!==undefined){game.paused=false;show('race');}
  if(d.gtab){gTab=d.gtab;garageUI();}
@@ -95,4 +120,4 @@ scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   if(d.g==='repair'){const cost=Math.round(st.wear*12000);if(save.set.unlock||save.money>=cost){if(!save.set.unlock)save.money-=cost;st.wear=0;st.plate=0;toast('عاد المحرك كالجديد 🔧');}else toast(`تحتاج ${fmt(cost)} دج`);}
   persist();garageUI();}
 });
-scr.addEventListener('input',e=>{const t=e.target;if(t.dataset.r){const[a,k]=t.dataset.r.split('.');save[a][k]=+t.value;persist();}if(t.id==='smoke'){carState(gCar).smoke=+t.value;persist();}});
+scr.addEventListener('input',e=>{const t=e.target;if(t.dataset.r){const[a,k]=t.dataset.r.split('.');save[a][k]=+t.value;persist();const o=t.nextElementSibling;if(o&&t.dataset.max)o.textContent=pct(+t.value,+t.dataset.max);}if(t.id==='smoke'){carState(gCar).smoke=+t.value;persist();}});

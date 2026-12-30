@@ -144,7 +144,6 @@ function chaseSim(dt){const q=EV.chase,gap=P.s-q.s,v=Math.max(0,P.v),top=Math.mi
  const fin0=finish;finish=function(){if(!EV.free)return fin0();const r=roadAt(20,2.9),s=P.st;s.x=r.x;s.z=r.z;s.psi=camYaw=r.yaw;P.s=20;P.idx=r.i;evReset();say('🔁 جولة جديدة');};
  const flash0=flashTraffic;flashTraffic=function(p){const before=traffic.map(t=>t.cd);flash0(p);traffic.forEach((t,i)=>{const k=CARS.find(c=>c.id===t.id);if(t.cd===3.5&&before[i]!==3.5&&t.mood!=='yield'&&k.hp>p.car.hp&&Math.random()<.5){t.mood='speed';t.moodT=6;t.base*=1.45;t.msg='🔥';}});};
  const end0=endRace;endRace=function(){$('#ask').hidden=true;end0();};
- const show0=show;show=function(n){show0(n);if(n!=='race')$('#ask').hidden=true;if(n==='setup'){const b=scr.querySelector('[data-start]');b.insertAdjacentHTML('beforebegin',`<button id="freeb">${save.race.free?'✔ ':''}وضع التجوال الحر</button>`);
-   $('#freeb').onclick=e=>{e.stopPropagation();save.race.free=!save.race.free;persist();show('setup');};}};
+ const show0=show;show=function(n){show0(n);if(n!=='race')$('#ask').hidden=true;};
 }
 show(screen);
