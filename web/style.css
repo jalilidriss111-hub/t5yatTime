@@ -1,5 +1,6 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#0b111c;color:#fff;font-family:system-ui,sans-serif;touch-action:none}
+body{background:none} /* حتى يبان الفيديو من ثقب شاشة السيارة */
 :root{--u:min(1vh,.56vw);--o:#f5a12a}
 canvas{position:fixed;inset:0;width:100%;height:100%}#h2d{pointer-events:none}
 [hidden]{display:none!important}

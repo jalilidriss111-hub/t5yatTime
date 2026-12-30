@@ -213,7 +213,10 @@ function render(dt){
   gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(mx,my,mw,mh);gl.enable(gl.SCISSOR_TEST);gl.scissor(mx,my,mw,mh);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);scene(m,true);
   if(side){gl.useProgram(main3.p);drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer},look(save.car),false,false);}gl.disable(gl.SCISSOR_TEST);}
  if(!direct)postProcess(save.set.bloom?q:{...q,bloom:0});
+ // اللوحة شفافة (فيديو الطابلو خلفها): نثبتو الشفافية على 1 ثم نفتحو الشاشة وحدها
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
  PHONE.capture();
+ if(cab&&PHONE.S.hole){gl.useProgram(main3.p);setScene(main3.u,E,q,false);CAB.punch(cam,E.night>0);}
  hudDt+=dt;if(++hudN%2||game.paused||!game.on){overlay(cam,E,q,hudDt,cw,chh,dpr);hudDt=0;}
 }
 // أماكن المرايا بالبكسل على الشاشة: [س، ص، عرض، ارتفاع، الجهة]

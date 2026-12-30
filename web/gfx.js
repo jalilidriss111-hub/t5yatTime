@@ -1,7 +1,7 @@
 'use strict';
 // ===== محرك الرسم WebGL2 =====
 const cv=document.getElementById('gl');
-const gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
+const gl=cv.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'high-performance'});
 if(!gl){document.body.innerHTML='<p style="padding:30px">هذا الهاتف لا يدعم WebGL2</p>';throw new Error('no webgl2');}
 const QUALITY=[
  {name:'Low',scale:.6,dist:260,shadow:0,bloom:0,msaa:0,rain:250,traffic:7,mirror:1,detail:0},

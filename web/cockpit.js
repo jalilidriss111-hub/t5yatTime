@@ -192,5 +192,12 @@ function tablet(){if(!C||game.cam!==4)return null;const ps=C.scr[1].cn.map(proj)
  return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y,quad:[t[0],t[1],d[1],d[0]]};}
 const vent=()=>C&&proj([C.wc[0]-.3,C.wc[1]+.1,C.wc[2]+.14]);
 const draw2=(cam,night,dt)=>{lastVP=cam.VPn;draw(cam,night,dt);};
-return{active,view,draw:draw2,mirrors,tablet,vent};
+// ثقب في اللوحة مكان شاشة الوسط: نعيدو رسم المقصورة في العمق فقط حتى تبقى اليدين والمقود قدّام الفيديو
+let holeP=null;
+function punch(cam,night){gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
+ gl.colorMask(false,false,false,false);gl.depthRange(0,.08);draw2(cam,night,0);gl.colorMask(true,true,true,true);
+ holeP=holeP||prog(`layout(location=0) in vec3 p;uniform mat4 VP,M;void main(){gl_Position=VP*M*vec4(p,1.);}`,`out vec4 o;void main(){o=vec4(0.);}`,['VP','M']);
+ gl.disable(gl.BLEND);gl.depthFunc(gl.LEQUAL);gl.useProgram(holeP.p);gl.uniformMatrix4fv(holeP.u.VP,false,cam.VPn);gl.uniformMatrix4fv(holeP.u.M,false,carM());
+ gl.bindVertexArray(C.scr[1].vao);gl.drawArrays(gl.TRIANGLES,0,C.scr[1].n);gl.bindVertexArray(null);gl.depthFunc(gl.LESS);gl.depthRange(0,1);}
+return{active,view,draw:draw2,mirrors,tablet,vent,punch};
 })();
