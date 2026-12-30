@@ -4,33 +4,33 @@ window.SIDE=(()=>{
 const SL=160,HW=10,ASPH=[.19,.2,.23],WHITE=[.93,.93,.9],RED=[.72,.33,.2],STEEL=[.62,.64,.68],GREEN=[.04,.36,.18],BLUE=[.08,.3,.68];
 const WALL=[[.95,.93,.88],[.91,.86,.75],[.87,.83,.75],[.97,.97,.95],[.77,.62,.46],[.95,.93,.88]];
 const hash=n=>{let s=(n*7919+13)%2147483647;return()=>(s=(s*16807)%2147483647)/2147483647;};
-let J=null,D=null,jW=null,ret=0,busy=false,msgAt='';
+let S=null,D=null,jW=null,busy=false,msgAt='';
 // ---- أماكن الدخلات على طريق الذهاب فقط ----
 function exits(){const I=window.journeyInfo&&journeyInfo();if(!W||!W.journey||W.rev||!I)return[];
  const g=k=>I.segs.find(x=>x.k===k),a=g('algiers'),b=g('blida');
  return[{id:'maqam',s:Math.round(a.s0+Math.min(600,(a.s1-a.s0)*.5)),t:'مقام الشهيد'},{id:'chrea',s:b.s0+1200,t:'بني تامو - الشريعة'}];}
-const gap=s=>exits().some(e=>s>e.s-204&&s<e.s+100);
-const skip=(s,lat)=>lat>0&&lat<75&&exits().some(e=>s>e.s-240&&s<e.s+160);
+const gap=s=>exits().some(e=>s>e.s-204&&s<e.s+480);
+const skip=(s,lat)=>lat>0&&exits().some(e=>(lat<75&&s>e.s-240&&s<e.s+160)||(lat<260&&s>e.s-90&&s<e.s+520));
 function text(b,t,px,py,w,h,at){const c=document.createElement('canvas');c.width=256;c.height=32;const g=c.getContext('2d');g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';
  let f=28;do{g.font='bold '+f+'px sans-serif';f--;}while(g.measureText(t).width>250&&f>10);g.fillText(t,128,17);const d=g.getImageData(0,0,256,32).data;
  for(let y=0;y<32;y++)for(let x=0;x<256;){if(d[(y*256+x)*4+3]<100){x++;continue;}let e=x;while(e<256&&d[(y*256+e)*4+3]>=100)e++;
   const u0=px+x/256*w,u1=px+e/256*w,v0=py-y/32*h,v1=py-(y+1)/32*h;b.quad(at(u0,v1),at(u1,v1),at(u1,v0),at(u0,v0),[.97,.98,.97],6);x=e;}}
 const mk=b=>{if(!b.n)return null;const m=b.mesh();flatNormals(m,b);return m;};
-// لافتة فوق النصف الأيمن من الطريق (تُقرأ من جهة القدوم)
-function gantry(b,s,l0,l1,t,sub,col){const at=(s_,lat,y)=>{const r=roadAt(s_,lat);return[r.x,r.y+y,r.z];},r0=roadAt(s,0),mid=(l0+l1)/2,half=(l1-l0)/2;
- for(const l of[l0-.6,l1+.6]){const r=roadAt(s,l);b.box(r.x,r.y,r.z,.16,8.6,.16,STEEL,10,r0.yaw);}
- b.quad(at(s,l0,5.6),at(s,l1,5.6),at(s,l1,8.6),at(s,l0,8.6),col,9);
- text(b,t,mid-half*.92,8.4,half*1.84,1.55,(u,y)=>at(s-.15,u,y));text(b,sub,mid-half*.7,6.8,half*1.4,1.1,(u,y)=>at(s-.15,u,y));}
-// ---- منحدر الخروج واللافتات في طريق التجوال ----
+// لافتة جانبية على عمودين خارج الطريق (at(s,lat,y) تعطي النقطة)
+function roadsign(b,at,s,l0,l1,t,sub,col){const mid=(l0+l1)/2,half=(l1-l0)/2;
+ for(const l of[l0+.35,l1-.35]){const p=at(s,l,-1.2);b.box(p[0],p[1],p[2],.1,3.4,.1,STEEL,10);}
+ b.quad(at(s,l0,2.2),at(s,l1,2.2),at(s,l1,5),at(s,l0,5),col,9);
+ text(b,t,mid-half*.92,4.85,half*1.84,1.45,(u,y)=>at(s-.15,u,y));text(b,sub,mid-half*.7,3.35,half*1.4,1.05,(u,y)=>at(s-.15,u,y));}
+// ---- فتحة الخروج واللافتات في طريق التجوال ----
 let ramps=null,rampsW=null;
 function buildRamps(){return exits().map(e=>{const b=new Builder(),at=(s,lat,y)=>{const r=roadAt(s,lat);return[r.x,r.y+y,r.z];};
  const edge=s=>s<e.s-200?21.5:s<e.s-60?21.5+(s-(e.s-200))/140*12.5:34;
- for(let s=e.s-200;s<e.s+80;s+=4){const a=edge(s),c=edge(s+4);
+ for(let s=e.s-200;s<e.s-60;s+=4){const a=edge(s),c=edge(s+4);
   b.quad(at(s,21.4,.012),at(s,a,.012),at(s+4,c,.012),at(s+4,21.4,.012),ASPH,1);
   b.quad(at(s,a-.3,.045),at(s,a,.045),at(s+4,c,.045),at(s+4,c-.3,.045),WHITE,9);
   b.quad(at(s,a+.4,.5),at(s+4,c+.4,.5),at(s+4,c+.4,1),at(s,a+.4,1),[.74,.77,.81],10);}
- for(let s=e.s-50;s<e.s+50;s+=18){for(const d of[-1,1])b.quad(at(s,27.5,.05),at(s+7,27.5+d*3.2,.05),at(s+9,27.5+d*3.2,.05),at(s+2.4,27.5,.05),WHITE,9);}
- gantry(b,e.s-220,13,21,e.t,'بعد 200 متر ↗',e.id==='maqam'?BLUE:GREEN);gantry(b,e.s-20,22,33,e.t,'دخلة ↗',e.id==='maqam'?BLUE:GREEN);
+ for(let s=e.s-100;s<e.s-62;s+=18){for(const d of[-1,1])b.quad(at(s,27.5,.05),at(s+7,27.5+d*3.2,.05),at(s+9,27.5+d*3.2,.05),at(s+2.4,27.5,.05),WHITE,9);}
+ const col=e.id==='maqam'?BLUE:GREEN;roadsign(b,at,e.s-220,23.5,31,e.t,'بعد 200 متر ↗',col);roadsign(b,at,e.s-70,36,43.5,e.t,'دخلة ↗',col);
  return{s:e.s,m:mk(b)};});}
 // ---- بيانات العالم الجانبي ----
 const bin=(s,T_)=>{const a=un64(s,Uint8Array);return new T_(a.buffer,a.byteOffset,a.byteLength/T_.BYTES_PER_ELEMENT);};
@@ -43,7 +43,7 @@ function dataChrea(){const d=SIDE_DATA,pts=bin(d.p,Float32Array),n=d.n,P=[],Y=[]
  return{P,Y,v,byChunk,bld,cell:d.cell,snow:i=>sn[Math.max(0,Math.min(n-1,i|0))],town:s=>s<L,
   signs:[[120,'بني تامو ترحب بكم','الشريعة 28 كم'],[2600,'بني تامو','البليدة ← الشريعة',BLUE],[L-200,'البليدة','الشريعة 18 كم'],[L+2500,'الحظيرة الوطنية للشريعة','حافظوا على الطبيعة'],
    [L+(sn.findIndex((x,i)=>i>d.legAt&&x>.25)-d.legAt)*4,'طريق الثلج','سوق بحذر',BLUE],[end-2500,'الشريعة','محطة التزلج ↑'],[end-300,'ترجعو للطريق السيار','تهلاو',BLUE]]};}
-function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=125,arc=R*3.49,n=Math.round((600+arc+700)/4);let cx=0,cz=0;
+function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=125,arc=R*3.49,n=Math.round((600+arc+450)/4);let cx=0,cz=0;
  for(let i=0;i<n;i++){const s=i*4;P.push([x,z]);const k=Math.max(0,Math.min(1,s/600));Y.push(34*k*k*(3-2*k)*Math.min(1,(n*4-s)/600));
   if(i===150){cx=x-Math.cos(psi)*R;cz=z+Math.sin(psi)*R;}if(s>=600&&s<600+arc)psi-=4/R;else if(s<600)psi=.14*Math.sin(s/600*6.283);x+=Math.sin(psi)*4;z+=Math.cos(psi)*4;}
  const cell=20,byChunk=[],seen=new Map();
@@ -53,15 +53,92 @@ function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=125,arc=R*3.49,n=
    const g=dc<70?[.78,.74,.66]:[[.3,.46,.22],[.36,.5,.24],[.62,.58,.5]][Math.abs(a*7+b*3)%3];seen.set(key,{p:[X,h,Z],c:g});(byChunk[(j0/40)|0]||(byChunk[(j0/40)|0]=[])).push([gx+a,gz+b]);}}
  return{P,Y,v:(x,z)=>seen.get(x+','+z),byChunk,bld:[],cell,snow:()=>0,town:()=>true,monument:{x:cx,z:cz,y:Y[150]-6,r:R},
   signs:[[90,'رياض الفتح','مقام الشهيد ↑',BLUE],[520,'مقام الشهيد','المجد والخلود لشهدائنا'],[n*4-280,'ترجعو للطريق السيار','تهلاو',BLUE]]};}
+// ---- تحويل بيانات الطريق الجانبي إلى مكانها الحقيقي: منحدر الدخول + الطريق + دوران + رجوع + منحدر الخروج ----
+const smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+function normals(P_){const n=P_.length,Tn=[],Nr=[];for(let i=0;i<n;i++){const a=P_[Math.max(0,i-1)],b=P_[Math.min(n-1,i+1)],x=b[0]-a[0],z=b[1]-a[1],l=Math.hypot(x,z)||1;Tn.push([x/l,z/l]);Nr.push([-z/l,x/l]);}return{T:Tn,Nr};}
+const path=(kind,P_,Y)=>Object.assign({kind,P:P_,Y},normals(P_));
+const hwDist=(x,z)=>{let m=1e9;const H=S.hw;for(let i=0;i<H.length;i++){const d=(H[i][0]-x)**2+(H[i][1]-z)**2;if(d<m)m=d;}return Math.sqrt(m);};
+function prepare(e){
+ const d=e.id==='maqam'?dataMaqam():dataChrea();
+ // منحدر الدخول بإحداثيات الطريق السيار (s,l)
+ const inP=[],inY=[];let s=e.s-60,l=23.5;const inSL=[];
+ for(let i=0;i<=80;i++){const r=roadAt(s,l);inP.push([r.x,r.z]);inY.push(r.y);inSL.push([s,l]);const th=.9*smooth((i*4+2)/280);s+=Math.cos(th)*4;l+=Math.sin(th)*4;}
+ const end=inP[80],pre=inP[79];let dx=end[0]-pre[0],dz=end[1]-pre[1];const dl=Math.hypot(dx,dz);dx/=dl;dz/=dl;const hy=inY[80];
+ const tw=(x,z)=>[end[0]+x*dz+z*dx,end[1]-x*dx+z*dz],ti=(X,Z)=>{const a=X-end[0],b=Z-end[1];return[a*dz-b*dx,a*dx+b*dz];};
+ const roadP=d.P.map(p=>tw(p[0],p[1])),roadY=d.Y.map(y=>y+hy),n=roadP.length;
+ // دوران في آخر الطريق: 60° يمين ثم 300° يسار ثم 60° يمين
+ const loopP=[roadP[n-1]],loopY=[roadY[n-1]];{const q=roadP[n-2];let x=roadP[n-1][0],z=roadP[n-1][1],h=Math.atan2(x-q[0],z-q[1]);const R=25;
+  for(const[ang,sg]of[[1.0472,-1],[5.236,1],[1.0472,-1]]){const m=Math.max(1,Math.round(R*ang/4)),st=ang/m,c=2*R*Math.sin(st/2);for(let i=0;i<m;i++){h+=sg*st/2;x+=Math.sin(h)*c;z+=Math.cos(h)*c;h+=sg*st/2;loopP.push([x,z]);loopY.push(roadY[n-1]);}}
+  loopP[loopP.length-1]=roadP[n-1];}
+ // منحدر الرجوع: قوس من الاتجاه المعاكس حتى يندمج مع الطريق السيار
+ const outP=[end],outY=[hy];let os=inSL[80][0],ol=inSL[80][1];{const t0=Math.PI+.9,sw=Math.PI-.9,R=(ol-23.5)/(1+Math.cos(.9)),m=Math.round(R*sw/4),st=sw/m,c=2*R*Math.sin(st/2);
+  const put=()=>{const r=roadAt(os,ol);outP.push([r.x,r.z]);outY.push(r.y);};
+  for(let i=0;i<m;i++){const th=t0+(i+.5)*st;os+=Math.cos(th)*c;ol+=Math.sin(th)*c;put();}
+  const l1=ol,s1=os;for(let i=1;i<=25;i++){os=s1+i*4;ol=l1+(13-l1)*smooth(i/25);put();}}
+ const hw=[],hash={hash:new Map()};for(let v=e.s-300;v<e.s+600;v+=8){const r=roadAt(v,0);hw.push([r.x,r.z]);}
+ const paths=[path('in',inP,inY),path('road',roadP,roadY),path('loop',loopP,loopY),path('out',outP,outY)];
+ // مسار السياقة
+ const P_=inP.slice(),Y=inY.slice(),map=[];for(let i=0;i<inP.length;i++)map.push([0,i]);
+ const add=(k,i)=>{P_.push(paths[k].P[i]);Y.push(paths[k].Y[i]);map.push([k,i]);};
+ for(let i=1;i<n;i++)add(1,i);for(let i=1;i<loopP.length;i++)add(2,i);for(let i=n-2;i>=0;i--)add(1,i);for(let i=1;i<outP.length;i++)add(3,i);
+ // شبكة الفراغ: ما نبنيوش فوق الطرق
+ const all=[];for(const q of paths)for(const p of q.P)all.push(p);
+ all.forEach((p,i)=>{const k=Math.floor(p[0]/48)+','+Math.floor(p[1]/48);if(!hash.hash.has(k))hash.hash.set(k,[]);hash.hash.get(k).push(i);});
+ const chunks=[],cmap=paths.map((q,k)=>{const out=[];for(let c=0;c*40<q.P.length-1;c++){const p=q.P[Math.min(q.P.length-1,c*40+20)],o={x:p[0],z:p[1],m:null,mt:null,mh:null,sn:null,M:T(0,0,0),on:false,path:k,k:c};out.push(o);chunks.push(o);}return out;});
+ let mo=null;if(d.monument){const w=tw(d.monument.x,d.monument.z);mo={x:w[0],z:w[1],y:d.monument.y+hy,r:d.monument.r};}
+ const D_=Object.assign({},d,{monument:mo,v:(i,j)=>{const a=d.v(i,j);if(!a)return null;const w=tw(a.p[0],a.p[2]);return{p:[w[0],a.p[1]+hy,w[1]],c:a.c};}});
+ // تغطية الثلج تدريجية على 600 متر
+ let first=-1;for(let i=0;i<n;i++)if(d.snow(i)>.25){first=i;break;}
+ const cover=i=>first<0?0:smooth((i-first+60)/170);
+ const N=normals(P_),len=(P_.length-1)*4,a=inP.length-1,b=a+n-1,c=b+loopP.length-1,z=c+n-1;
+ S={e,D:D_,paths,map,cmap,chunks,hw,hy,hash,tw,ti,ang:Math.atan2(-dx,dz),inSL,endS:os,endL:13,cover,first,mon:null,a,b,c,z,
+  w:{id:'side',side:e.id,detail:jW.detail,info:Object.assign({},jW.info,{loop:0,free:1,park:0,name:e.id==='maqam'?'مقام الشهيد':'بني تامو ← الشريعة'}),P:P_,Y,T:N.T,Nr:N.Nr,N:P_.length,chunks:[],lamps:[],bumps:[],len,period:len,nocp:1,hi:8.8,lo:1.35,
+   noAds:s=>{const i=s/4;return i<a+20||(i>b-20&&i<c+20)||i>z-20;}}};
+ if(mo)S.mon=monument();}
 // ---- بناء قطعة من العالم الجانبي ----
-const clear=(x,z,r)=>{const H=J.hash,cx=Math.floor(x/48),cz=Math.floor(z/48);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of H.get((cx+i)+','+(cz+j))||[]){const p=D.P[n];if((p[0]-x)**2+(p[1]-z)**2<r*r)return false;}return true;};
-function groundY(x,z){const c=D.cell,i=Math.floor(x/c),j=Math.floor(z/c),a=D.v(i,j),b=D.v(i+1,j),d=D.v(i,j+1),e=D.v(i+1,j+1);if(!a||!b||!d||!e)return null;const u=x/c-i,v=z/c-j;return(a.p[1]*(1-u)+b.p[1]*u)*(1-v)+(d.p[1]*(1-u)+e.p[1]*u)*v;}
-function buildChunk(k){
- const c=W.chunks[k],s0=k*SL,s1=Math.min(W.len-4,s0+SL),b=new Builder(),t=new Builder(),h=new Builder(),rnd=hash(k+3),det=Q().detail,lamps=[];
- const at=(s,lat,y)=>{const r=roadAt(s,lat);return[r.x,r.y+y,r.z];};
+const clear=(x,z,r)=>{const H=S.hash.hash,cx=Math.floor(x/48),cz=Math.floor(z/48);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of H.get((cx+i)+','+(cz+j))||[]){const p=S.all[n];if((p[0]-x)**2+(p[1]-z)**2<r*r)return false;}return true;};
+function groundY(x,z){const c=D.cell,q=S.ti(x,z),i=Math.floor(q[0]/c),j=Math.floor(q[1]/c),a=D.v(i,j),b=D.v(i+1,j),d=D.v(i,j+1),e=D.v(i+1,j+1);if(!a||!b||!d||!e)return null;const u=q[0]/c-i,v=q[1]/c-j;return(a.p[1]*(1-u)+b.p[1]*u)*(1-v)+(d.p[1]*(1-u)+e.p[1]*u)*v;}
+const atP=q=>(s,lat,y)=>{const f=Math.max(0,Math.min(q.P.length-1.001,s/4)),i=f|0,t=f-i,L=(a,b)=>a+(b-a)*t;return[L(q.P[i][0],q.P[i+1][0])+L(q.Nr[i][0],q.Nr[i+1][0])*lat,L(q.Y[i],q.Y[i+1])+y,L(q.P[i][1],q.P[i+1][1])+L(q.Nr[i][1],q.Nr[i+1][1])*lat];};
+// ---- طبقة الثلج المكسوة ----
+function snowQuad(d,q,cv,y,uv){for(const i of[0,1,2,0,2,3]){const p=q[i],t=uv?uv[i]:[p[0]/7,p[2]/7];d.push(p[0],p[1]+y,p[2],t[0],t[1],cv[i]);}}
+function vao(d){if(!d.length)return null;const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);
+ for(const[i,n,o]of[[0,3,0],[1,2,12],[2,1,20]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,24,o);}gl.bindVertexArray(null);return{vao:v,b,n:d.length/6};}
+let sprg=null;const stex={};
+function snowInit(){if(sprg)return;sprg=prog(`layout(location=0) in vec3 p;layout(location=1) in vec2 a;layout(location=2) in float k;uniform mat4 VP;out vec2 uv;out vec3 w;out float cv;void main(){uv=a;w=p;cv=k;gl_Position=VP*vec4(p,1.);}`,
+ `in vec2 uv;in vec3 w;in float cv;out vec4 o;uniform sampler2D s,ns;uniform vec3 eye,fog,light,car,fwd;uniform float fd,night;void main(){
+ float n=texture(ns,w.xz/23.).g*.6+texture(ns,w.xz/3.7).g*.4;n=clamp((n-.86)*3.5+.5,0.,1.);
+ float a=clamp((cv*1.5-.25-n*.9)*3.,0.,1.);if(a<.02)discard;vec3 c=texture(s,uv).rgb*light;
+ if(night>.5){vec3 d=w-car;float r=length(d.xz),k=dot(d.xz/max(r,.1),fwd.xz);c+=texture(s,uv).rgb*vec3(.9,.85,.7)*smoothstep(.8,.97,k)*max(0.,1.-r/55.);}
+ float f=1.-exp(-pow(length(eye-w)*fd,2.));o=vec4(mix(c,fog,f),a);}`,['VP','s','ns','eye','fog','fd','light','car','fwd','night']);
+ for(const k of['g','r']){const im=new Image();im.onload=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);gl.activeTexture(gl.TEXTURE0);stex[k]=t;};im.src=SNOW_TEX[k];}}
+function drawSnow(E,eye,q){if(!S||S.first<0||!stex.g||!stex.r)return;const cam=main3.lastVP||null;
+ const vp=gl.getUniform(main3.p,main3.u.VP);gl.useProgram(sprg.p);const u=sprg.u,li=[0,1,2].map(i=>Math.min(1.02,E.amb[i]*.9+E.sc[i]*.45));
+ gl.uniformMatrix4fv(u.VP,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.fog,E.fog);gl.uniform1f(u.fd,1.7/q.dist*E.fogK);gl.uniform3fv(u.light,li);gl.uniform1f(u.night,E.night?1:0);
+ gl.uniform3f(u.car,P.st.x,P.y,P.st.z);gl.uniform3f(u.fwd,Math.sin(P.st.psi),0,Math.cos(P.st.psi));gl.uniform1i(u.s,6);gl.uniform1i(u.ns,7);
+ gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,stex.g);gl.activeTexture(gl.TEXTURE6);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-2);
+ for(const c of S.chunks){if(!c.sn||Math.hypot(c.x-eye[0],c.z-eye[2])>q.dist+200)continue;
+  for(const[t,m]of[['g',c.sn[0]],['r',c.sn[1]]])if(m){gl.bindTexture(gl.TEXTURE_2D,stex[t]);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}}
+ gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.useProgram(main3.p);}
+// منحدرات ودوران: طريق عادي بمسربين
+function buildLink(c){const q=S.paths[c.path],at=atP(q),rd=at,b=new Builder(),h=new Builder(),sg=[],sr=[],s0=c.k*160,s1=Math.min((q.P.length-1)*4,s0+160);
+ for(let s=s0;s<s1;s+=4){const i=s/4,e=Math.min(s+4,s1),band=(u,v,y,col,m)=>b.quad(at(s,u,y),at(s,v,y),at(e,v,y),at(e,u,y),col,m);
+  // عند الالتحام مع الطريق السيار ما نحطوش حاجز فوق مساربو
+  const onHw=l=>{const p=at(s,l,0);return hwDist(p[0],p[2])<22.3;},merge=(c.path===0&&s<12)||(c.path===3&&onHw(-.5));
+  band(-.4,10,c.path===3?.022:.016,ASPH,1);band(9.15,9.4,.04,WHITE,9);if(!merge)band(.75,.98,.04,[.96,.75,.15],9);if(i%3<2)band(4.72,4.96,.04,WHITE,9);
+  for(const l of[-.55,10.15]){if((l<0&&(merge||(c.path===0&&s<60)))||(c.path===3&&onHw(l)))continue;b.quad(at(s,l,.5),at(e,l,.5),at(e,l,.95),at(s,l,.95),[.74,.77,.81],10);const p=at(s,l,0);b.box(p[0],p[1],p[2],.07,1,.07,[.4,.42,.46],10);}
+  if(c.path===2&&S.cover(S.paths[1].P.length-1)>0){const cv=S.cover(S.paths[1].P.length-1);snowQuad(sr,[at(s,-.4,0),at(s,10,0),at(e,10,0),at(e,-.4,0)],[cv,cv,cv,cv],.05,[[-.35,s/3.9],[2.3,s/3.9],[2.3,e/3.9],[-.35,e/3.9]]);}}
+ c.m=mk(b);c.mh=mk(h);c.sn=[vao(sg),vao(sr)];c.lamps=[];c.on=true;}
+function buildChunk(c){if(c.path!==1)return buildLink(c);
+ const k=c.k,q=S.paths[1],at=atP(q),rd=(s,lat)=>{const p=at(s,lat,0),i=Math.min(q.P.length-1,s/4|0);return{x:p[0],y:p[1],z:p[2],yaw:Math.atan2(q.T[i][0],q.T[i][1])};};
+ const s0=k*SL,s1=Math.min((q.P.length-1)*4,s0+SL),b=new Builder(),t=new Builder(),h=new Builder(),sg=[],sr=[],rnd=hash(k+3),det=Q().detail,lamps=[];
  for(let s=s0;s<s1;s+=4){const i=s/4,sn=D.snow(i),band=(u,v,y,col,m)=>b.quad(at(s,u,y),at(s,v,y),at(s+4,v,y),at(s+4,u,y),col,m);
   const verge=sn>.3?[.88,.9,.94]:[.4,.38,.34];
   band(-HW,HW,0,ASPH,1);
+  const c0=S.cover(i),c1=S.cover(i+1);if(c1>0)for(const d of[-1,1])snowQuad(sr,[at(s,d*.98,0),at(s,d*HW,0),at(s+4,d*HW,0),at(s+4,d*.98,0)],[c0,c0,c1,c1],.05,[[0,s/3.9],[(HW-.98)/3.9,s/3.9],[(HW-.98)/3.9,(s+4)/3.9],[0,(s+4)/3.9]]);
+  if(sn>.3)for(const d of[-1,1])snowQuad(sg,[at(s,d*HW,-.01),at(s,d*12.6,-.01),at(s+4,d*12.6,-.01),at(s+4,d*HW,-.01)],[1,1,1,1],.02);
   for(const d of[-1,1]){band(d*9.15,d*9.4,.02,WHITE,9);band(d*.75,d*.98,.02,[.96,.75,.15],9);if(i%3<2)band(d*4.72,d*4.96,.02,WHITE,9);
    band(d*HW,d*12.6,-.01,verge,sn>.3?0:10);b.quad(at(s,d*12.6,-.015),at(s,d*18,-1.7),at(s+4,d*18,-1.7),at(s+4,d*12.6,-.015),sn>.3?[.9,.92,.96]:[.42,.45,.24],0);
    for(const[y0,y1]of[[.45,.7],[.82,1.02]])b.quad(at(s,d*9.9,y0),at(s+4,d*9.9,y0),at(s+4,d*9.9,y1),at(s,d*9.9,y1),[.74,.77,.81],10);
@@ -69,7 +146,7 @@ function buildChunk(k){
    if(i%4===0){const r=at(s,d*9.8,.86);b.box(r[0],r[1],r[2],.04,.12,.09,d>0?[1,.55,.1]:[.92,.94,1],6);}
    b.quad(at(s,d*.42,0),at(s+4,d*.42,0),at(s+4,d*.17,.55),at(s,d*.17,.55),i%2?[.73,.72,.68]:[.69,.68,.65],0);}
   band(-.17,.17,.55,[.8,.79,.75],0);
-  if(D.town(s)&&i%12===5){const r=roadAt(s,0),p=[r.x,r.y,r.z];b.box(p[0],p[1],p[2],.16,9,.16,[.42,.44,.48],10,r.yaw);
+  if(D.town(s)&&i%12===5){const r=rd(s,0),p=[r.x,r.y,r.z];b.box(p[0],p[1],p[2],.16,9,.16,[.42,.44,.48],10,r.yaw);
    for(const d of[-1,1]){const m=at(s,d*1.6,9),l=at(s,d*3.2,8.86);b.box(m[0],m[1],m[2],.09,.14,1.65,[.42,.44,.48],10,r.yaw);b.box(l[0],l[1],l[2],.3,.18,.42,[1,.9,.65],6,r.yaw);lamps.push({p:l,i,g:r.y});}}}
  const tree=(x,y,z,sz,sn)=>{const g=[.14+rnd()*.08,.31+rnd()*.12,.14],R=2.3*sz;t.box(x,y-.3,z,.2*sz,2*sz,.2*sz,[.34,.25,.16],0);
   for(let lv=0;lv<3;lv++){const r=(2.3-lv*.55)*sz,hh=y+(1.1+lv*1.25)*sz,col=sn>.3?g.map((v,n)=>v+(.93-v)*Math.min(1,sn*(.25+lv*.33))):g;
@@ -79,72 +156,80 @@ function buildChunk(k){
  for(const[i,j]of D.byChunk[k]||[]){const a=D.v(i,j),e=D.v(i+1,j),f=D.v(i+1,j+1),g=D.v(i,j+1);if(!e||!f||!g)continue;
   let col=[0,1,2].map(n=>(a.c[n]+e.c[n]+f.c[n]+g.c[n])/4);const white=col[0]>.55&&col[2]>.55;
   // ألوان القمر الصناعي باهتة: نقويو الخضرة والتربة
-  if(!white&&!D.monument){const m=(col[0]+col[1]+col[2])/3;col=[m+(col[0]-m)*1.5,(m+(col[1]-m)*1.5)*1.08,(m+(col[2]-m)*1.5)*.82];}b.quad(a.p,e.p,f.p,g.p,col,white?0:3);
+  if(!white&&!D.monument){const m=(col[0]+col[1]+col[2])/3;col=[m+(col[0]-m)*1.5,(m+(col[1]-m)*1.5)*1.08,(m+(col[2]-m)*1.5)*.82];}const q=[a.p,e.p,f.p,g.p];
+  // الأرض ما تطلعش فوق دوران آخر الطريق
+  const lp=S.paths[2],ey=lp.Y[0]-.7;for(let n=0;n<4;n++)if(q[n][1]>ey&&lp.P.some(p=>(p[0]-q[n][0])**2+(p[1]-q[n][2])**2<3600))q[n]=[q[n][0],ey,q[n][2]];let near=1e9;for(const p of q)near=Math.min(near,hwDist(p[0],p[2]));
+  if(near<34)continue;if(near<90)for(let n=0;n<4;n++)if(q[n][1]>S.hy-.6)q[n]=[q[n][0],S.hy-.6,q[n][2]];
+  b.quad(q[0],q[1],q[2],q[3],col,white?0:3);
+  const cv=[a,e,f,g].map(o=>o.c[0]>.55&&o.c[2]>.55?Math.min(1,.55+D.snow(k*40+20)):0);if(cv.some(v=>v>0))snowQuad(sg,q,cv,.035);
   const forest=col[1]>col[0]*1.02&&col[1]<.62;
-  if(!D.monument&&(forest||white)){const m=[1,2,3,4][det];for(let n=0;n<m;n++){if(rnd()>(white?.3:.75))continue;const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(!clear(x,z,19))continue;const y=groundY(x,z),r=Math.max(0,k*40);if(y!==null)tree(x,y,z,.8+rnd()*.8,D.snow(k*40+20));}}
-  else if(rnd()<(D.monument?.14:.04)){const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(clear(x,z,19)&&!(D.monument&&Math.hypot(x-D.monument.x,z-D.monument.z)<85)){const y=groundY(x,z);if(y!==null)tree(x,y,z,.7+rnd()*.6,D.snow(k*40+20));}}}
+  if(!D.monument&&(forest||white)){const m=[1,2,3,4][det];for(let n=0;n<m;n++){if(rnd()>(white?.3:.75))continue;const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(!clear(x,z,19)||hwDist(x,z)<40)continue;const y=groundY(x,z),r=Math.max(0,k*40);if(y!==null)tree(x,y,z,.8+rnd()*.8,D.snow(k*40+20));}}
+  else if(rnd()<(D.monument?.14:.04)){const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(clear(x,z,19)&&hwDist(x,z)>40&&!(D.monument&&Math.hypot(x-D.monument.x,z-D.monument.z)<85)){const y=groundY(x,z);if(y!==null)tree(x,y,z,.7+rnd()*.6,D.snow(k*40+20));}}}
  // المباني
  const house=(x,z,hx,hz,ang,H,col,red)=>{const ax=Math.cos(ang),az=Math.sin(ang),p=(u,v,y)=>[x+ax*u-az*v,y,z+az*u+ax*v],C=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
-  let lo=1e9,hi=-1e9;for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q=p(u,v,0);if(!clear(q[0],q[2],16))return;const y=groundY(q[0],q[2]);if(y===null)return;lo=Math.min(lo,y);hi=Math.max(hi,y);}
+  let lo=1e9,hi=-1e9;for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q=p(u,v,0);if(!clear(q[0],q[2],16)||hwDist(q[0],q[2])<60)return;const y=groundY(q[0],q[2]);if(y===null)return;lo=Math.min(lo,y);hi=Math.max(hi,y);}
   const top=hi+H,snowy=D.snow(k*40+20)>.3,roof=snowy?[.93,.95,.99]:RED;
   for(let e=0;e<4;e++){const m=C[e],n=C[(e+1)%4];h.quad(p(m[0],m[1],lo-.5),p(n[0],n[1],lo-.5),p(n[0],n[1],top),p(m[0],m[1],top),col,18);}
   if(red){const r=top+2.4;h.quad(p(-hx,-hz,top),p(hx,-hz,top),p(hx*.6,0,r),p(-hx*.6,0,r),roof,0);h.quad(p(hx,hz,top),p(-hx,hz,top),p(-hx*.6,0,r),p(hx*.6,0,r),roof,0);h.tri(p(hx,-hz,top),p(hx,hz,top),p(hx*.6,0,r),roof,0);h.tri(p(-hx,hz,top),p(-hx,-hz,top),p(-hx*.6,0,r),roof,0);}
   else h.quad(p(-hx,-hz,top),p(hx,-hz,top),p(hx,hz,top),p(-hx,hz,top),snowy?roof:[.8,.77,.7],0);};
- (D.bld[k]||[]).forEach((a,n)=>house(a[0],a[1],a[2],a[3],a[4],a[5],WALL[n%6],a[5]<10&&n%3<2));
+ (D.bld[k]||[]).forEach((a,n)=>{const w=S.tw(a[0],a[1]);house(w[0],w[1],a[2],a[3],a[4]+S.ang,a[5],WALL[n%6],a[5]<10&&n%3<2);});
  // نعمرو الطريق: ديار بيضاء في المدينة وشاليهات في الشريعة
  const chalet=!D.town(s0)&&(s1>W.len-2600||D.snow(k*40)>.6&&k%5===0);
- if(D.town(s0)||chalet)for(let s=s0+8;s<s1;s+=chalet?36:D.monument?22:26)for(const d of[-1,1]){if(rnd()<(chalet?.45:.15))continue;const r=roadAt(s,d*(27+rnd()*(chalet?18:42)));
+ if(D.town(s0)||chalet)for(let s=s0+8;s<s1;s+=chalet?36:D.monument?22:26)for(const d of[-1,1]){if(rnd()<(chalet?.45:.15))continue;const r=rd(s,d*(27+rnd()*(chalet?18:42)));
   if(D.monument&&Math.hypot(r.x-D.monument.x,r.z-D.monument.z)<D.monument.r+95)continue;
   house(r.x,r.z,chalet?4:5+rnd()*3,chalet?3.5:4+rnd()*2,r.yaw+rnd()*.3-.15,chalet?3.5:6+rnd()*9,chalet?[.55,.36,.22]:WALL[(rnd()*6)|0],chalet||rnd()<.5);}
- // لافتات
- for(const g of D.signs){const s=g[0];if(s>=s0&&s<s1)gantry(h,s,1.6,9.2,g[1],g[2],g[3]||GREEN);}
- c.m=mk(b);c.mt=mk(t);c.mh=mk(h);c.lamps=lamps;c.on=true;W.lamps=W.lamps.concat(lamps);}
-function drop(c){for(const m of[c.m,c.mt,c.mh])if(m)freeMesh(m);if(c.lamps){const S=new Set(c.lamps);W.lamps=W.lamps.filter(l=>!S.has(l));}c.m=c.mt=c.mh=c.lamps=null;c.on=false;}
-function stream(s,all){const cur=(s/SL)|0,ahead=Math.min(14,Math.ceil((Q().dist+200)/SL)),n=W.chunks.length,a=Math.max(0,cur-2),b=Math.min(n-1,cur+ahead);
- for(let k=0;k<n;k++)if(W.chunks[k].on&&(k<a-1||k>b+2))drop(W.chunks[k]);
- for(let k=a;k<=b;k++)if(!W.chunks[k].on){buildChunk(k);if(!all)return;}}
+ // لافتات على جنب الطريق
+ for(const g of D.signs){const s=g[0];if(s>=s0&&s<s1)roadsign(h,at,s,11,17.6,g[1],g[2],g[3]||GREEN);}
+ c.m=mk(b);c.mt=mk(t);c.mh=mk(h);c.sn=[vao(sg),vao(sr)];c.lamps=lamps;c.on=true;if(W.side)W.lamps=W.lamps.concat(lamps);}
+function drop(c){for(const m of[c.m,c.mt,c.mh,...(c.sn||[])])if(m)freeMesh(m);if(c.lamps&&W.side){const Z=new Set(c.lamps);W.lamps=W.lamps.filter(l=>!Z.has(l));}c.m=c.mt=c.mh=c.sn=c.lamps=null;c.on=false;}
 // مقام الشهيد من المجسم
-function monument(){const m=D.monument,v=bin(MAQAM,Int16Array),b=new Builder(),S=1.05;
- for(let i=0;i<v.length;i+=9){const p=j=>[m.x+v[i+j]/100*S,m.y+v[i+j+1]/100*S,m.z+v[i+j+2]/100*S];b.tri(p(0),p(3),p(6),[.62,.5,.36],0);}
+function monument(){const m=S.D.monument,v=bin(MAQAM,Int16Array),b=new Builder(),K=1.05;
+ for(let i=0;i<v.length;i+=9){const p=j=>[m.x+v[i+j]/100*K,m.y+v[i+j+1]/100*K,m.z+v[i+j+2]/100*K];b.tri(p(0),p(3),p(6),[.62,.5,.36],0);}
  for(let a=0;a<36;a++){const u=a/36*6.2832,w=(a+1)/36*6.2832,p=(t,r,y)=>[m.x+Math.cos(t)*r,m.y+y,m.z+Math.sin(t)*r];
   b.quad(p(u,0,.2),p(w,0,.2),p(w,50,8),p(u,50,8),a%2?[.66,.6,.5]:[.56,.5,.4],0);b.quad(p(u,50,8),p(w,50,8),p(w,56,-4),p(u,56,-4),[.7,.66,.58],0);}
- return{x:m.x,z:m.z,m:mk(b),mt:null,mh:null,M:T(0,0,0)};}
-// ---- الدخول والخروج ----
-function world(id){D=id==='maqam'?dataMaqam():dataChrea();const n=D.P.length,P_=D.P,Tn=[],Nr=[];
- for(let i=0;i<n;i++){const a=P_[Math.max(0,i-1)],b=P_[Math.min(n-1,i+1)],x=b[0]-a[0],z=b[1]-a[1],l=Math.hypot(x,z)||1;Tn.push([x/l,z/l]);Nr.push([-z/l,x/l]);}
- J={hash:new Map()};P_.forEach((p,i)=>{const k=Math.floor(p[0]/48)+','+Math.floor(p[1]/48);if(!J.hash.has(k))J.hash.set(k,[]);J.hash.get(k).push(i);});
- const len=(n-1)*4,chunks=[];for(let k=0;k<Math.ceil(len/SL);k++){const p=P_[Math.min(n-1,k*40+20)];chunks.push({x:p[0],z:p[1],m:null,mt:null,mh:null,M:T(0,0,0),on:false});}
- return{id:'side',side:id,detail:jW.detail,info:Object.assign({},jW.info,{loop:0,free:1,park:0,name:id==='maqam'?'مقام الشهيد':'بني تامو ← الشريعة'}),P:P_,Y:D.Y,T:Tn,Nr,N:n,chunks,lamps:[],bumps:[],len,period:len,nocp:1,hi:8.8,lo:1.35};}
-let mon=null;
-function spawn(s){const r=roadAt(s,2.9),st=P.st;st.x=r.x;st.z=r.z;st.psi=camYaw=r.yaw;const v=Math.min(18,Math.max(0,st.speed||0));st.vx=Math.sin(r.yaw)*v;st.vz=Math.cos(r.yaw)*v;st.r=0;
- P.s=s;P.lat=2.9;P.idx=r.i;P.y=r.y;parts.length=0;skids.length=0;P['k-0.72']=P['k0.72']=null;initTraffic(Math.round(Q().traffic*save.set.traffic*1.3),s);
- if(W.side&&EV){EV.cpOn=false;EV.bus=false;EV.stopS=-1e5;}}
-function go(f){busy=true;const box=$('#load');box.hidden=false;box.innerHTML='تخياط تايم<small>…</small>';setTimeout(()=>{try{f();}finally{box.hidden=true;busy=false;}},40);}
-async function enter(id,back){if(busy||!W||!W.journey)return;busy=true;try{await LD.load('side_data.js');}catch(e){busy=false;return;}
- go(()=>{jW=W;ret=back;W=world(id);W.journey=0;if(D.monument){mon=monument();}
-  stream(14,true);spawn(14);msgs.push({t:3.5,s:'مرحبا بيك في '+W.info.name});});}
-function unload(){if(!W||!W.side)return;for(const c of W.chunks)if(c.on)drop(c);if(mon){freeMesh(mon.m);mon=null;}W=jW;D=J=null;}
-function back(){go(()=>{unload();journeyStream(ret);spawn(ret);msgs.push({t:3,s:'رجعت للطريق السيار'});});}
+ return{x:m.x,z:m.z,m:mk(b)};}
+// ---- التحميل التدريجي والالتحام بدون أي انتقال ----
+// القطع المطلوبة حول موضع i من مسار السياقة
+function want(i,back_,ahead){const set=new Set();for(let v=i-back_;v<=i+ahead+19;v+=20){const m=S.map[Math.max(0,Math.min(S.map.length-1,Math.min(v,i+ahead)))],l=S.cmap[m[0]];set.add(l[Math.min(l.length-1,m[1]/40|0)]);}return set;}
+function load(i){const ahead=Math.min(14,Math.ceil((Q().dist+200)/SL))*40,keep=want(i,160,ahead+80);
+ for(const c of S.chunks)if(c.on&&!keep.has(c))drop(c);for(const c of want(i,60,ahead))if(!c.on){buildChunk(c);return;}}
+function traffic_(from){traffic=[];const n=Math.round(Q().traffic*save.set.traffic*1.3);for(let i=0;i<n;i++){const t={};spawnCar(t,from+i*(380/n)+Math.random()*14);traffic.push(t);}}
+function unload(){if(!S)return;const cur=W;if(W&&W.side){W=jW;}for(const c of S.chunks)if(c.on)drop(c);if(S.mon)freeMesh(S.mon.m);S=D=null;}
+function commit(u,lat){const w=S.w,i=u/4|0;
+ // الطريق السيار القريب يبقى مرسوم حتى نبعدو عليه
+ w.hwChunks=jW.chunks.filter(c=>c.on&&Math.hypot(c.x-P.st.x,c.z-P.st.z)<700);
+ w.lamps=jW.lamps.slice();for(const c of S.chunks)if(c.lamps)w.lamps=w.lamps.concat(c.lamps);
+ w.chunks=S.chunks.concat(w.hwChunks);W=w;P.s=u;P.lat=lat;P.idx=i;parts.length=0;traffic_(u+260);
+ if(EV){EV.cpOn=false;EV.bus=false;EV.stopS=-1e5;}msgs.push({t:3.5,s:'مرحبا بيك في '+w.info.name});}
+function leave(){const lat=S.endL+P.lat;W=jW;P.s=S.endS-(S.w.len-P.s);P.lat=lat;const r=roadAt(P.s,lat);P.idx=r.i;parts.length=0;traffic_(P.s+240);S.done=true;msgs.push({t:3,s:'رجعت للطريق السيار'});}
 const bw=buildWorld;buildWorld=function(id,q){unload();return bw(id,q);};
 const sm=sim;sim=function(dt){
- if(busy)return;
- if(game.on&&W.journey&&!W.rev){let hi=20;for(const e of exits()){const d=P.s-e.s;if(d>-200&&d<130){const open=d<-60?20+(d+200)/140*13:d<60?33:33-(d-60)/70*13;hi=Math.max(hi,open);
-     if(d<-120&&msgAt!==e.id){msgAt=e.id;msgs.push({t:3.5,s:'↗ دخلة '+e.t+': شد اليمين'});}
-     if(d>-50&&d<60&&P.lat>23.5){enter(e.id,e.s+150);return;}}}W.hi=hi;}
- if(game.on&&W.side){const n=W.chunks.length,cur=(P.s/SL)|0,a=Math.max(0,cur-2),b=Math.min(n-1,cur+Math.min(14,Math.ceil((Q().dist+200)/SL)));
-  for(let k=0;k<n;k++)if(W.chunks[k].on&&(k<a-1||k>b+2))drop(W.chunks[k]);for(let k=a;k<=b;k++)if(!W.chunks[k].on){buildChunk(k);break;}
-  if(P.s>W.len-60){back();return;}}
+ if(game.on&&W.journey&&!W.rev){W.signHi=20;let hi=20,near=null;
+  for(const e of exits()){const d=P.s-e.s;if(d>-900&&d<700)near=e;
+   if(d>-200&&d<130){const open=d<-60?20+(d+200)/140*13:d<40?33:33-(d-40)/90*13;hi=Math.max(hi,open);
+     if(d<-120&&msgAt!==e.id){msgAt=e.id;msgs.push({t:3.5,s:'↗ دخلة '+e.t+': شد اليمين'});}}}W.hi=hi;
+  if(S&&(!near||near.id!==S.e.id))unload();
+  if(!S&&near&&P.s<near.s+40){if(window.SIDE_DATA_OK){jW=W;prepare(near);S.all=S.paths.flatMap(q=>q.P);D=S.D;}else if(!busy){busy=true;LD.load('side_data.js').then(()=>{window.SIDE_DATA_OK=true;busy=false;},()=>{busy=false;});}}
+  if(S){const d=P.s-S.e.s;
+   // قبل الدخلة: نبنيو بداية الطريق الجانبي قطعة في كل إطار
+   if(!S.done){for(const c of want(0,0,360))if(!c.on){buildChunk(c);break;}
+    if(d>-58&&d<40&&P.lat>24.9){const u=Math.max(0,d+60),f=Math.min(79,u/4|0),t=u/4-f,l=S.inSL[f][1]+(S.inSL[f+1][1]-S.inSL[f][1])*t;commit(u,P.lat-l);}}}}
+ else if(game.on&&W.side){load(P.idx);
+  W.chunks=S.chunks.concat(W.hwChunks.filter(c=>c.on&&Math.hypot(c.x-P.st.x,c.z-P.st.z)<700));
+  W.hi=8.8;if(P.s>W.len-30)leave();}
  sm(dt);};
-// منحدرات الخروج تُرسم فوق طريق التجوال
-function draw(){const u=main3.u,I=T(0,0,0);
+function draw(E,eye,q){const u=main3.u,I=T(0,0,0);
+ if(!S&&!(W.journey&&!W.rev))return;
  // المقام بضباب خفيف باش يبان من بعيد
- if(W.side&&mon){const fd=gl.getUniform(main3.p,u.fogD);gl.uniform1f(u.fogD,fd*.3);gl.uniform1f(u.backK,0);drawMesh(u,mon.m,I);gl.uniform1f(u.fogD,fd);gl.uniform1f(u.backK,1);}
- if(!W.journey||W.rev){return;}if(!ramps||rampsW!==W){if(ramps)ramps.forEach(r=>freeMesh(r.m));ramps=buildRamps();rampsW=W;}
- for(const r of ramps)if(P.s>r.s-800&&P.s<r.s+200)drawMesh(u,r.m,I);}
-const xd=XTRA.draw;XTRA.draw=function(E,eye,q){draw();return xd.call(XTRA,E,eye,q);};
+ if(S&&S.mon){const fd=gl.getUniform(main3.p,u.fogD);gl.uniform1f(u.fogD,fd*.3);gl.uniform1f(u.backK,0);drawMesh(u,S.mon.m,I);gl.uniform1f(u.fogD,fd);gl.uniform1f(u.backK,1);}
+ if(W.journey&&!W.rev){if(!ramps||rampsW!==W){if(ramps)ramps.forEach(r=>freeMesh(r.m));ramps=buildRamps();rampsW=W;}
+  for(const r of ramps)if(P.s>r.s-800&&P.s<r.s+200)drawMesh(u,r.m,I);
+  if(S)for(const c of S.chunks)if(c.on&&Math.hypot(c.x-eye[0],c.z-eye[2])<q.dist+150){if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh)drawMesh(u,c.mh,c.M);}}
+ if(S){snowInit();drawSnow(E,eye,q);}}
+const xd=XTRA.draw;XTRA.draw=function(E,eye,q){const r=xd.call(XTRA,E,eye,q);draw(E,eye,q);return r;};
 // ندف الثلج في جبال الشريعة
 const flakes=Array.from({length:260},()=>[Math.random(),Math.random(),Math.random()]);
-const xl=XTRA.lights;XTRA.lights=function(add){xl.call(XTRA,add);if(!W.side||!D||D.snow(P.idx)<.2)return;const n=flakes.length*Math.min(1,D.snow(P.idx)*1.3)|0,st=P.st,f=Math.sin(camYaw),g=Math.cos(camYaw);
+const xl=XTRA.lights;XTRA.lights=function(add){xl.call(XTRA,add);if(!W.side||!D)return;const sv=D.snow(S.map[P.idx]&&S.map[P.idx][0]===1?S.map[P.idx][1]:0);if(sv<.2)return;const n=flakes.length*Math.min(1,sv*1.3)|0,st=P.st,f=Math.sin(camYaw),g=Math.cos(camYaw);
  for(let i=0;i<n;i++){const[a,b,c]=flakes[i],y=((b-time*(.12+c*.06))%1+1)%1,x=(a-.5)*30+Math.sin(time*1.3+i)*.5,z=4+c*26;sprite(add,[st.x+f*z-g*x,P.y+y*10,st.z+g*z+f*x],[.85,.88,.95],.7,.07);}};
-return{gap,skip,enter,exits,back};
+return{gap,skip,exits,get state(){return S;}};
 })();
