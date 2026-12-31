@@ -39,7 +39,7 @@ function build(g){
   B.quad(at(o-L*.85,lat-3.5,4.5),at(o-L*.35,lat-3.5,4.5),at(o-L*.35,lat-3.5,10),at(o-L*.85,lat-3.5,10),[.96,.96,.97],0);B.quad(at(o-L*.85,lat+3.5,4.5),at(o-L*.35,lat+3.5,4.5),at(o-L*.35,lat+3.5,10),at(o-L*.85,lat+3.5,10),[.96,.96,.97],0);B.quad(at(o-L*.85,lat-3.5,10),at(o-L*.35,lat-3.5,10),at(o-L*.35,lat+3.5,10),at(o-L*.85,lat+3.5,10),[.85,.86,.9],0);}
  // ---- الحشيش والأشجار على طول الطريق ----
  for(let o=0;o<g.s1-s0;o+=1.6){const p=at(o,(rnd()-.5)*6.6,0);tuft(p[0],.1,p[2]);for(const d of[-1,1]){const q=at(o+rnd(),d*(24.8+rnd()*(d<0?15:6)),0);tuft(q[0],-.05,q[2]);}}
- for(let o=10;o<g.s1-s0;o+=11){const lat=-(29+rnd()*46);if(skip(s0+o,lat)&&lat<-36)continue;const p=at(o+rnd()*6,lat,0);tree(p[0],0,p[2],6+rnd()*4);}
+ for(let o=10;o<g.s1-s0;o+=11){const lat=-(29+rnd()*46);if(skip(s0+o,lat)&&lat<-36||window.SIDE&&SIDE.skip(s0+o,lat))continue;const p=at(o+rnd()*6,lat,0);tree(p[0],0,p[2],6+rnd()*4);}
  const mk=b=>{const m=b.mesh();flatNormals(m,b);return m;};
  return{g,b:mk(B),m:mk(M),n:mk(NB),tr:vao(tr),gr:vao(gr),gs:vao(gs)};}
 function free(){if(!built)return;for(const m of[built.b,built.m,built.n])freeMesh(m);for(const q of[built.tr,built.gr,built.gs]){gl.deleteVertexArray(q.v);gl.deleteBuffer(q.b);}built=null;}

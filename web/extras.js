@@ -32,7 +32,7 @@ function draw(E,eye,q){if(!M_)init();
  if(!game.paused){if(plane){plane.t+=dt;if(plane.t>24){plane=null;nextPlane=70+Math.random()*90;}}else if((nextPlane-=dt)<0)spawn();}
  const u=main3.u,fd=gl.getUniform(main3.p,u.fogD),dist=Math.max(q.dist,200);
  if(plane){gl.uniform1f(u.fogD,fd*.3);gl.uniform1f(u.backK,0);drawMesh(u,M_.plane,mul(planeM(),Sc(50,50,50)));gl.uniform1f(u.fogD,fd);gl.uniform1f(u.backK,1);}
- const hi=W.signHi||W.hi||8.8,signs=[],ads=[],no=s=>(W.noAds&&W.noAds(s))||(window.SIDE&&SIDE.gap(s));
+ const hi=W.signHi||W.hi||8.8,signs=[],ads=[],no=s=>(W.noAds&&W.noAds(s))||(window.SIDE&&SIDE.gap(W.rev?W.len-s:s));
  const each=(off,step,far,f)=>{for(let k=Math.max(0,Math.ceil((P.s-40-off)/step));;k++){const s=off+k*step;if(s>P.s+Math.min(far,dist)||s>W.len-10)break;f(s,k);}};
  each(130,230,240,(s,k)=>{if(no(s))return;const r=roadAt(s,hi+2.4);drawMesh(u,post,chain(T(r.x,r.y,r.z),Ry(r.yaw)));signs.push([chain(T(r.x,r.y+2.9,r.z),Ry(r.yaw+Math.PI),T(0,0,.08),Sc(1.6,1.6,1)),(k*7+3)%16]);});
  each(330,540,430,(s,k)=>{if(no(s))return;const r=roadAt(s,hi+10),m=chain(T(r.x,r.y-1,r.z),Ry(r.yaw+Math.PI/2));drawMesh(u,M_.board,m);ads.push([chain(m,T(1.72,9,0),Ry(Math.PI/2),Sc(9.7,3.9,1)),k%Math.max(1,adT.length)]);});

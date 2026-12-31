@@ -69,10 +69,10 @@
    strip(s,e,-HW,HW,0,ROAD,1);
    for(const d of[-1,1]){strip(s,e,d*4.75,d*4.98,.03,[.96,.75,.15],9);strip(s,e,d*20.55,d*20.8,.03,WHITE,9);if(i%3<2)for(const o of[8.85,12.75,16.65])strip(s,e,d*(o-.11),d*(o+.11),.03,WHITE,9);
     strip(s,e,d*HW,d*24.2,-.01,[.36,.36,.38],10);
-    const open=d>0&&window.SIDE&&SIDE.gap(s);if(!open)b.quad(at(s,d*24,.55),at(e,d*24,.55),at(e,d*24,.95),at(s,d*24,.95),[.74,.77,.81],10);if(!open&&i%2===0)box(b,s,d*24.05,0,.07,.9,.07,[.4,.42,.46],10);
+    const open=(W.rev?d<0:d>0)&&window.SIDE&&SIDE.gap(s);if(!open)b.quad(at(s,d*24,.55),at(e,d*24,.55),at(e,d*24,.95),at(s,d*24,.95),[.74,.77,.81],10);if(!open&&i%2===0)box(b,s,d*24.05,0,.07,.9,.07,[.4,.42,.46],10);
     b.quad(at(s,d*4.2,0),at(e,d*4.2,0),at(e,d*3.9,.5),at(s,d*3.9,.5),[.74,.73,.68],0);}
    strip(s,e,-3.9,3.9,.12,[.3,.45,.2],3);
-   if(s%40===20)for(const d of[-1,1]){if(d>0&&window.SIDE&&SIDE.gap(s))continue;box(b,s,d*23.4,0,.12,9,.12,[.6,.62,.66],10);box(b,s,d*22.3,8.9,1.1,.12,.12,[.6,.62,.66],10);box(b,s,d*21.3,8.75,.3,.14,.18,[1,.85,.55],6);lamps.push({p:at(s,d*21.3,8.7),i:(s/40)|0,g:0});}}
+   if(s%40===20)for(const d of[-1,1]){if((W.rev?d<0:d>0)&&window.SIDE&&SIDE.gap(s))continue;box(b,s,d*23.4,0,.12,9,.12,[.6,.62,.66],10);box(b,s,d*22.3,8.9,1.1,.12,.12,[.6,.62,.66],10);box(b,s,d*21.3,8.75,.3,.14,.18,[1,.85,.55],6);lamps.push({p:at(s,d*21.3,8.7),i:(s/40)|0,g:0});}}
   // ---- الأرض والمحيط ----
   for(let s=s0;s<s1;s+=40){const g=segAt(s),o=s-g.s0,D=g.data,e=Math.min(s1,s+40);
    const gr=D?[[.3,.46,.2],[.62,.58,.5],[.34,.48,.2]]:g.gr,pick=(a)=>gr[Math.abs((s/160|0)*3+a)%gr.length];

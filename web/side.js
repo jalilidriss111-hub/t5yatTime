@@ -6,11 +6,16 @@ const WALL=[[.95,.93,.88],[.91,.86,.75],[.87,.83,.75],[.97,.97,.95],[.77,.62,.46
 const hash=n=>{let s=(n*7919+13)%2147483647;return()=>(s=(s*16807)%2147483647)/2147483647;};
 let S=null,D=null,jW=null,busy=false,msgAt='';
 // ---- أماكن الدخلات على طريق الذهاب فقط ----
-function exits(){const I=window.journeyInfo&&journeyInfo();if(!W||!W.journey||W.rev||!I)return[];
+function exits(){const I=window.journeyInfo&&journeyInfo();if(!W||!W.journey||!I)return[];
  const g=k=>I.segs.find(x=>x.k===k),a=g('algiers'),b=g('blida');
- const o=g('oran');return[{id:'cruz',s:o.s0+300,t:'سانتا كروز'},{id:'maqam',s:Math.round(a.s0+Math.min(600,(a.s1-a.s0)*.5)),t:'مقام الشهيد'},{id:'chrea',s:b.s0+1200,t:'بني تامو - الشريعة'}];}
-const gap=s=>exits().some(e=>s>e.s-204&&s<e.s+480);
-const skip=(s,lat)=>lat>0&&exits().some(e=>(lat<75&&s>e.s-240&&s<e.s+160)||(lat<260&&s>e.s-90&&s<e.s+520));
+ const o=g('oran');
+ // في الرجعة (وهران ← العاصمة) دخلة سانتا كروز بعد الانطلاق بشوية، على اليمين
+ if(W.rev)return[{id:'cruz',s:W.len-(o.s0+1400),t:'سانتا كروز'}];
+ return[{id:'cruz',s:o.s0+300,t:'سانتا كروز'},{id:'maqam',s:Math.round(a.s0+Math.min(600,(a.s1-a.s0)*.5)),t:'مقام الشهيد'},{id:'chrea',s:b.s0+1200,t:'بني تامو - الشريعة'}];}
+// journey/oran يعطيو إحداثيات الذهاب (s,lat)، والمخارج بإحداثيات الاتجاه الحالي
+const cur=s=>W&&W.rev?W.len-s:s;
+const gap=x=>{const s=cur(x);return exits().some(e=>s>e.s-204&&s<e.s+480);};
+const skip=(x,l)=>{const s=cur(x),lat=W&&W.rev?-l:l;return lat>0&&exits().some(e=>(lat<75&&s>e.s-240&&s<e.s+160)||(lat<260&&s>e.s-90&&s<e.s+520));};
 const mk=b=>{if(!b.n)return null;const m=b.mesh();flatNormals(m,b);return m;};
 // ---- فتحة الخروج واللافتات في طريق التجوال ----
 let ramps=null,rampsW=null;
@@ -341,7 +346,7 @@ function commit(u,lat){const w=S.w,i=u/4|0;
 function leave(){const lat=S.endL+P.lat;W=jW;P.s=S.endS-(S.w.len-P.s);P.lat=lat;const r=roadAt(P.s,lat);P.idx=r.i;parts.length=0;traffic_(P.s+240);S.done=true;msgs.push({t:3,s:'رجعت للطريق السيار'});}
 const bw=buildWorld;buildWorld=function(id,q){unload();return bw(id,q);};
 const sm=sim;sim=function(dt){
- if(game.on&&W.journey&&!W.rev){W.signHi=20;let hi=20,near=null;
+ if(game.on&&W.journey){W.signHi=20;let hi=20,near=null;
   for(const e of exits()){const d=P.s-e.s;if(d>-900&&d<700)near=e;
    if(d>-200&&d<130){const open=d<-60?20+(d+200)/140*13:d<60?34:d<90?34-(d-60)/30*14:20;hi=Math.max(hi,open);
      if(d<-120&&msgAt!==e.id){msgAt=e.id;msgs.push({t:3.5,s:'↗ دخلة '+e.t+': شد اليمين'});}}}W.hi=hi;
@@ -357,10 +362,10 @@ const sm=sim;sim=function(dt){
   const nar=smooth((P.s-60)/120);W.hi=16-7.2*nar;W.lo=-6.5+7.85*nar;if(W.lo===0)W.lo=.01;if(P.s>W.len-30)leave();}
  sm(dt);};
 function draw(E,eye,q){const u=main3.u,I=T(0,0,0);
- if(!S&&!(W.journey&&!W.rev))return;
+ if(!S&&!W.journey)return;
  // المقام بضباب خفيف باش يبان من بعيد
  if(S&&S.mon){const fd=gl.getUniform(main3.p,u.fogD);gl.uniform1f(u.fogD,fd*.3);gl.uniform1f(u.backK,0);drawMesh(u,S.mon.m,I);if(S.mon.cl&&W.side==='cruz'&&save.set.haze!==false)drawMesh(u,S.mon.cl,I);if(S.mon.city&&W.side==='cruz'&&P.s>500)drawCity(E,u,S.mon.city);gl.uniform1f(u.fogD,fd);gl.uniform1f(u.backK,1);}
- if(W.journey&&!W.rev){if(!ramps||rampsW!==W){if(ramps)ramps.forEach(r=>{freeMesh(r.m);SGN.free(r.sg);});ramps=buildRamps();rampsW=W;SGN.more=ramps;}
+ if(W.journey){if(!ramps||rampsW!==W.P){if(ramps)ramps.forEach(r=>{freeMesh(r.m);SGN.free(r.sg);});ramps=buildRamps();rampsW=W.P;SGN.more=ramps;}
   for(const r of ramps)if(P.s>r.s-800&&P.s<r.s+200)drawMesh(u,r.m,I);
   }
  if(S){const R=S.e.id!=='chrea'?1e5:q.dist+450;for(const c of S.chunks)if(c.on&&Math.hypot(c.x-eye[0],c.z-eye[2])<R){if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}}
