@@ -180,7 +180,7 @@ function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
  // سقف أمان لعدد البكسلات حتى في الشاشات الكبيرة
  // السقف يتطبق بعد كل المعاملات (Ultra ودقة الإعدادات)، باش w*h ما يفوتوش أبدا
- const maxPx=Math.min(save.set.q===3?8.5e5:1.4e6,screen_px());
+ const maxPx=Math.min(1.4e6,screen_px());
  const k=Math.min(Math.min(1.5,Math.min(dpr,1.5)*q.scale)*save.set.res*(window.autoK||1),Math.sqrt(maxPx/(cw*chh))),w=Math.max(2,Math.floor(cw*k)),h=Math.max(2,Math.floor(chh*k));
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  const direct=save.set.q===0;if(!direct||!RT)ensureTargets(w,h,q);const asp=w/h,garage=screen==='garage'||screen==='shop';
