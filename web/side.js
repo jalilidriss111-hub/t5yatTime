@@ -296,14 +296,16 @@ function monument(){const mw=S.D.monument,m=mw.raw,v=bin(MAQAM,Int16Array),b=new
   for(let k=0;k<10;k++){const u=a+k*.06,w=u+.06;b.quad(P(u,R-13,0),P(w,R-13,0),P(w,R-13,1.6),P(u,R-13,1.6),[.72,.62,.46],0);if(k%2)ring(61,68,.22,[.92,.92,.9],9,u,.006,1);}}
  // الجهة اللي ما يدورش فيها الطريق: الطريق الدائري مكمّل
  let span=m.t0-m.t1;const d=(a,c)=>Math.atan2(Math.sin(a-c),Math.cos(a-c)),dir=d(m.tm,m.t0)>0?1:-1,sweep=6.2832-(((m.t1-m.t0)*dir)%6.2832+6.2832)%6.2832;
- ring(R-9,R+9,-.05,[.3,.31,.34],10,m.t1,sweep*dir,24);ring(R-9,R-8.4,.0,[.92,.92,.9],9,m.t1,sweep*dir,24);ring(R+8.4,R+9,.0,[.92,.92,.9],9,m.t1,sweep*dir,24);
+ // يحبس قبل ما يلحق طريق السياقة (كان يدخل فيها ويغطي نصها)
+ for(let k=0;k<64;k++){const u=m.t1+sweep*dir*k/64,w=m.t1+sweep*dir*(k+1)/64;if(![u,(u+w)/2,w].every(a=>{const p=P(a,R);return clear(p[0],p[2],21);}))continue;
+  for(const[r0,r1,y,col,mat]of[[R-9,R+9,-.05,[.3,.31,.34],10],[R-9,R-8.4,0,[.92,.92,.9],9],[R+8.4,R+9,0,[.92,.92,.9],9]])b.quad(P(u,r0,y),P(w,r0,y),P(w,r1,y),P(u,r1,y),col,mat);}
  // المساحة بين الطريقين: ساحة رياض الفتح ومتحف المجاهد (دائرة غارقة بالماء)
  const af=m.t1+dir*sweep/2,Ac=[m.x+Math.cos(af)*(R+62),m.z+Math.sin(af)*(R+62)];
  const C=(a,r,y)=>W_(Ac[0]+Math.cos(a)*r,Ac[1]+Math.sin(a)*r,y),disc=(r0,r1,y,col,mat)=>{for(let k=0;k<40;k++){const u=k/40*6.2832,w=(k+1)/40*6.2832;b.quad(C(u,r0,y),C(w,r0,y),C(w,r1,y),C(u,r1,y),col,mat);}};
  disc(20,48,.05,[.8,.72,.58],0);disc(16,20,.6,[.9,.87,.8],0);disc(12,16,.15,[.7,.66,.58],0);disc(0,12,.2,[.18,.42,.62],7);disc(0,4,1.2,[.9,.87,.8],0);
  for(let k=0;k<48;k++){const a=k/48*6.2832;if(k%2)palm(C(a,50,0),7.5);if(k%6===0){const p=C(a,34,0);b.box(p[0],p[1],p[2],.4,2.4,.4,[.9,.87,.8],0);}}
  // دوّار صغير بجنب الساحة
- const ar=m.t1+dir*sweep*.9,Q=[m.x+Math.cos(ar)*(R+27),m.z+Math.sin(ar)*(R+27)],D2=(r0,r1,y,col,mat)=>{for(let k=0;k<24;k++){const u=k/24*6.2832,w=(k+1)/24*6.2832,p=(a,r)=>W_(Q[0]+Math.cos(a)*r,Q[1]+Math.sin(a)*r,y);b.quad(p(u,r0),p(w,r0),p(w,r1),p(u,r1),col,mat);}};
+ const ar=m.t1+dir*sweep*.97,Q=[m.x+Math.cos(ar)*(R+27),m.z+Math.sin(ar)*(R+27)],D2=(r0,r1,y,col,mat)=>{for(let k=0;k<24;k++){const u=k/24*6.2832,w=(k+1)/24*6.2832,p=(a,r)=>W_(Q[0]+Math.cos(a)*r,Q[1]+Math.sin(a)*r,y);b.quad(p(u,r0),p(w,r0),p(w,r1),p(u,r1),col,mat);}};
  D2(7,14,.1,[.3,.31,.34],10);D2(0,7,.3,[.25,.45,.18],3);palm(W_(Q[0],Q[1],.3),8);
  // حديقة التجارب الحامة: في الجهة المقابلة لرياض الفتح، أوطى من المقام
  const ga=af+Math.PI,gu=[Math.cos(ga),Math.sin(ga)],G=(u,v)=>[m.x+gu[0]*(R+110+u)-gu[1]*v,m.z+gu[1]*(R+110+u)+gu[0]*v];
