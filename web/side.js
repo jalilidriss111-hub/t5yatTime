@@ -364,12 +364,12 @@ function draw(E,eye,q){const u=main3.u,I=T(0,0,0);
  if(S){const R=S.e.id!=='chrea'?1e5:q.dist+450;for(const c of S.chunks)if(c.on&&Math.hypot(c.x-eye[0],c.z-eye[2])<R){if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}}
  if(S){snowInit();drawSnow(E,eye,q);}}
 // فوق القمة: وقف السيارة تطلع الكاميرا وتشوف وهران تحتك
-const cam0=camera;let told=false;camera=function(eye,at,fov,asp,far){
+const cam0=camera;let told=false;camera=function(eye,at,fov,asp,far,near){
  if(game.on&&S&&W.side==='cruz'){const up=P.s>1200&&P.s<1700;
   if(up&&!told){told=true;msgs.push({t:4,s:'🔭 وقف هنا وشوف وهران تحتك'});}
   if(up&&Math.abs(P.v)<1.5){const m=S.D.monument.raw,a=S.tw(m.x+100,m.z-190),c=S.tw(m.x-120,m.z+180);return cam0([a[0],P.y+85,a[1]],[c[0],P.y-55,c[1]],.95,asp,5000);}}
  else told=false;
- return cam0(eye,at,fov,asp,far);};
+ return cam0(eye,at,fov,asp,far,near);};
 const xd=XTRA.draw;XTRA.draw=function(E,eye,q){const r=xd.call(XTRA,E,eye,q);draw(E,eye,q);return r;};
 // ندف الثلج في جبال الشريعة
 const flakes=Array.from({length:260},()=>[Math.random(),Math.random(),Math.random()]);

@@ -16,12 +16,12 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHAD
  gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,256,256,0,gl.RED,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);}
 const VS=`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=3) in vec3 nrm;
-uniform mat4 VP,M,SVP;out vec3 w,col,nr;out vec4 sp;
+uniform mat4 VP,M,SVP;uniform vec3 eye;out vec3 w,col,nr,rw;out vec4 sp;
 // بلا flat: سفاري (Metal) يحاكيها في كل رسمة وتولي بطيئة بزاف. القيمة نفسها في رؤوس المثلث
 out float mtv;
-void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mtv=c.a*255.;sp=SVP*q;gl_Position=VP*q;}`;
+void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;rw=q.xyz-eye;mtv=c.a*255.;sp=SVP*q;gl_Position=VP*q;}`;
 const main3=prog(VS,`precision mediump float;
-in highp vec3 w;in vec3 col,nr;in highp vec4 sp;in highp float mtv;out vec4 o;uniform highp mat4 SVP;
+in highp vec3 w,rw,nr;in vec3 col;in highp vec4 sp;in highp float mtv;out vec4 o;uniform highp mat4 SVP;
 uniform highp vec3 eye,hlPos,hlDir;uniform vec3 fogc,sunDir,sunCol,amb,skyTop,paint;
 uniform highp vec2 ppos;uniform highp float time,hlRange;uniform vec2 pfwd;uniform float backK,fogD,wet,night,shadowOn,hlPow,tint,emis,detail,brakeGlow,fx;uniform sampler2D atex;
 uniform sampler2DShadow smap;uniform sampler2D tA,tG,gTex;
@@ -30,8 +30,9 @@ float h21(highp vec2 p){highp float k=dot(p,vec2(127.1,311.7));return fract(sin(
 float noise(highp vec2 p){highp vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(tN,(i+f+.5)/256.,0.).r;}
 void main(){
  int mt=int(mtv+.5);
- vec3 n=normalize(cross(dFdx(w),dFdy(w)));highp vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
- if(dot(nr,nr)>.3){vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
+ // الاشتقاق من الموضع النسبي للكاميرا: بعيد عن أصل الخريطة، w يعطي نورمال مشوشة (حبيبات)
+ highp vec3 n=normalize(cross(dFdx(rw),dFdy(rw)));highp vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
+ if(dot(nr,nr)>.3){highp vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
  mediump vec3 base=col;mediump float spec=0.,refl=0.,glow=0.;highp float dist=length(eye-w);
  if(mt==23){ // المقصورة: سماء من النوافذ، ظلام نحو الأرجل، شمس من الزجاج، وأعمدة الإنارة تمر ليلا
    float up=n.y*.5+.5,ao=mix(.55,1.,smoothstep(eye.y-.95,eye.y-.12,w.y));vec3 skyT=mix(vec3(1.),skyTop/max(max(skyTop.r,max(skyTop.g,skyTop.b)),.001),.2);
@@ -54,7 +55,7 @@ void main(){
    base=mix(base,mix(pane,col*.8,cross_*near),mix(.26,m,near)*ok);
    m*=ok*near;spec=.6*m;refl=(.2+.2*glass)*m;glow=night*mix(.2,m,near)*ok*step(.6,h21(floor(g)))*.85; }
  else if(mt==20){ // رواق بأقواس مدببة
-   vec2 t=normalize(vec2(-n.z,n.x));highp vec2 p=vec2(mod(dot(w.xz,t),6.)-3.,mod(w.y,11.));highp float x=abs(p.x);
+   highp vec2 t=normalize(vec2(-n.z,n.x));highp vec2 p=vec2(mod(dot(w.xz,t),6.)-3.,mod(w.y,11.));highp float x=abs(p.x);
    highp float d=p.y<6.?x-2.1:length(vec2(x+1.2,p.y-6.))-3.3;float in_=1.-smoothstep(-.08,.08,d),rim=(1.-smoothstep(.3,.45,abs(d-.35)));
    base=mix(base*(1.-.18*rim),vec3(.34,.28,.2)*(.55+.45*smoothstep(0.,8.,p.y)),in_);glow=night*in_*.45;spec=.1; }
  else if(mt==22){ glow=step(.5,fract(time*1.4)); }
@@ -67,7 +68,7 @@ void main(){
    if(steep>0.){float band=noise(vec2((w.x+w.z)*.12,w.y*.9));base=mix(base,mix(vec3(.55,.47,.36),vec3(.8,.72,.58),band)*(.8+.4*noise(w.xz*.8+w.y)),steep);}
    base*=1.-wet*.2; }
  else if(mt==11){ base*=.8+.3*step(.45,fract(w.y*3.6))+.12*noise(w.xz*2.); spec=.12+wet*.4; }
- else if((mt==2||mt==12||mt==13)&&abs(n.y)<.5){ vec2 t=normalize(vec2(-n.z,n.x));highp float u=dot(w.xz,t);
+ else if((mt==2||mt==12||mt==13)&&abs(n.y)<.5){ highp vec2 t=normalize(vec2(-n.z,n.x));highp float u=dot(w.xz,t);
    vec3 tx=mt==13?texture(tG,vec2(u/11.,-w.y/11.)).rgb:texture(tA,vec2(u/10.5,-w.y/24.8)).rgb;
    base=mt==2?tx*(col*.45+.6):tx; if(mt==13){spec=.6;refl=.22;}
    float dark=1.-smoothstep(.35,.55,dot(tx,vec3(.33)));
@@ -89,7 +90,7 @@ void main(){
    float near=1.-smoothstep(60.,220.,dist),wall=step(abs(n.y),.5);
    if(mt==0||mt==14||mt==18||mt==20)ao=mix(1.,mix(.62,1.,smoothstep(0.,4.5,w.y)),wall);
    if(mt==19){float x=abs(col.r*43.-21.5),trk=exp(-pow((mod(x-6.9,3.9)-1.95)*1.6,2.));base*=1.-.1*trk+(noise(w.xz*7.)-.5)*.22*near;spec=max(spec,.16+.1*trk);}
-   else if(mt==14||mt==20){vec2 t=normalize(vec2(-n.z,n.x));highp vec2 g=wall>0.?vec2(dot(w.xz,t)/1.8,w.y/.9):w.xz/2.4;g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g);
+   else if(mt==14||mt==20){highp vec2 t=normalize(vec2(-n.z,n.x));highp vec2 g=wall>0.?vec2(dot(w.xz,t)/1.8,w.y/.9):w.xz/2.4;g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g);
      base*=1.-.14*near*max(step(f.x,.04),step(f.y,.07));base*=.93+.14*h21(floor(g));}
    else if(mt==0&&n.y>.9&&base.r>.55){highp vec2 g=w.xz/1.4;base*=(1.-.1*near*max(step(fract(g.x),.05),step(fract(g.y),.05)))*(.95+.1*h21(floor(g)));}
    else if(mt==0&&base.r>base.g*1.45&&abs(n.y)>.3&&abs(n.y)<.97)base*=1.-.25*near*step(.6,fract(w.y*2.6));

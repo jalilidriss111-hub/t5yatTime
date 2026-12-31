@@ -57,13 +57,32 @@ function prepCar(id,lo){
   add('head',s*(hx-hw2*.1),hy,true,hw2*.5,hh*.68,led?[.9,.95,1]:[1,.86,.58]);add('tail',s*tx,ty+th*.12,false,tw*.82,th*.55,[1,.07,.04]);
   ind(side,s,s*(hx+hw2*.32),hy-hh*.06,true,hw2*.26,hh*.62,.016);ind(side,s,s*(tx+tw*.08),ty-th*.3,false,tw*.62,th*.26,.016);
   add('rev',s*(tx-tw*.3),ty-th*.04,false,tw*.24,th*.3,led?[.92,.96,1]:[1,.9,.68],.018);}
- const plate=(y,front,col)=>{const r=patch(0,y,.47,.115,front,col,0,.024,14);if(r.mesh)L.lens.push(r.mesh);};
- plate(g.pf,true,[.92,.93,.9]);plate(g.pr,false,[.95,.75,.08]);
+ // لوحة جزائرية: رقم تسلسلي (5) ثم الصنف وسنة السيارة (3) ثم الولاية (2). الأمامية بيضاء والخلفية صفراء
+ const num=plateText(id);
+ for(const[y,front,col]of[[g.pf,true,[.93,.93,.9]],[g.pr,false,[.96,.76,.06]]]){const sg=front?1:-1;let z=-1e9;
+  for(const v of tris){const zz=Math.max(v[0][2]*sg,v[1][2]*sg,v[2][2]*sg);if(zz>.9&&zz>z&&v.some(p=>Math.abs(p[0])<.26&&Math.abs(p[1]-y)<.06))z=zz;}
+  if(z<0)z=front?z1-.05:-z0-.05;
+  L.lens.push(plateMesh(num,y,sg*(z+.012),sg,col));}
  const bm=body.mesh();smoothNormals(bm,body);
  let far=null;if(lo){const a=new Builder();a.f=body.f.slice();a.n=body.n;wheels.forEach((w,k)=>{const h=[k%2?hw-.2:-(hw-.2),R,wz[k>>1]];for(const p of[w.tire,w.rim]){const f=p.f;for(let i=0;i<f.length;i+=7)a.f.push(f[i]+h[0],f[i+1]+h[1],f[i+2]+h[2],f[i+3],f[i+4],f[i+5],f[i+6]);a.n+=p.n;}});far=a.mesh();smoothNormals(far,a);}
  return carCache[key]={far,body:bm,wheels:wheels.map((w,k)=>({tire:w.tire.n?w.tire.mesh():null,rim:w.rim.n?w.rim.mesh():null,
    hub:[k%2?hw-.2:-(hw-.2),R,wz[k>>1]],front:k>>1})),lights:L,pos,R,hw,z0,z1,ymax};
 }
+// سنة كل سيارة (تظهر في لوحة الترقيم)
+const YEARS={polo:12,picanto:16,logan:15,duster:18,doblo:24,p208:19,megane:12,golf6:13,golf7:17,clio:15,a6:16,golfr:25,rs3:22,hilux:14,master:13,octavia:18,tiguan:24,e50:96,elantra:24};
+function plateText(id){let h=7;for(const c of id)h=(h*131+c.charCodeAt(0))%99991;
+ return String(h).padStart(5,'0')+' 1'+String(YEARS[id]||15).padStart(2,'0')+' '+[16,31,9,39,25][h%5].toString().padStart(2,'0');}
+// أرقام 5×7 كمربعات صغيرة
+const DIGITS=['01110100011001110101110011000101110','00100011000010000100001000010001110','01110100010000100010001000100011111','11111000100010000010000011000101110','00010001100101010010111110001000010',
+ '11111100001111000001000011000101110','00110010001000011110100011000101110','11111000010001000100010000100001000','01110100011000101110100011000101110','01110100011000101111000010001001100'];
+function plateMesh(text,y,z,sg,col){const b=new Builder(),W2=.26,H2=.058,k=[.04,.04,.04];
+ // sg: من يقابل اللوحة يشوف +x على يمينه في الأمام، و -x في الخلف
+ const q=(u0,v0,u1,v1,zz,c)=>b.quad([sg*u0,y+v0,zz],[sg*u1,y+v0,zz],[sg*u1,y+v1,zz],[sg*u0,y+v1,zz],c,10);
+ q(-W2-.008,-H2-.008,W2+.008,H2+.008,z-sg*.002,k);q(-W2,-H2,W2,H2,z,col);
+ const px=.0064,py=.0112,adv=c=>c===' '?.026:.039;let u=-[...text].reduce((s,c)=>s+adv(c),0)/2+.0035;
+ for(const c of text){if(c!==' '){const d=DIGITS[+c];for(let r=0;r<7;r++)for(let i=0;i<5;i++){if(d[r*5+i]!=='1')continue;let n=1;while(i+n<5&&d[r*5+i+n]==='1')n++;
+    q(u+i*px,(2.5-r)*py,u+(i+n)*px,(3.5-r)*py,z+sg*.0015,k);i+=n-1;}}u+=adv(c);}
+ return b.mesh();}
 // نورمال ناعمة مع الحفاظ على الحواف الحادة
 function smoothNormals(mesh,b){const f=b.f,n=b.n,fn=[],map=new Map(),key=i=>Math.round(f[i*7]*500)+','+Math.round(f[i*7+1]*500)+','+Math.round(f[i*7+2]*500),keys=[];
  for(let t=0;t<n;t+=3){const p=k=>[f[(t+k)*7],f[(t+k)*7+1],f[(t+k)*7+2]],c=vcross(vsub(p(1),p(0)),vsub(p(2),p(0)));fn.push(c);

@@ -169,7 +169,10 @@ function draw(cam,night,dt){
  if(night||game.lights){gl.uniform1f(u.emis,1);put(u,leds6(),C.frame?chain(M,T(0,w[1]-.92,w[2]-.305)):M);}
  if(C.frame){put(u,frames(),M);}
  const q=quadProg();gl.useProgram(q.p);gl.uniformMatrix4fv(q.u.VP,false,cam.VPn);gl.uniformMatrix4fv(q.u.M,false,M);gl.uniform1i(q.u.s,6);gl.activeTexture(gl.TEXTURE6);
+ // الشاشات والمرايا قدّام اللوحة بشوية في العمق باش ما تتداخلش معاها (بقع سوداء)
+ gl.depthRange(0,.08*.9995); // المقصورة ترسم في المجال 0..0.08 (main.js)
  for(const o of[...C.scr,...C.mir]){gl.bindTexture(gl.TEXTURE_2D,o.t);gl.bindVertexArray(o.vao);gl.drawArrays(gl.TRIANGLES,0,o.n);}
+ gl.depthRange(0,.08);
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.useProgram(main3.p);}
 // إطارات الشاشات والمرايا للسيارات التي أضيفت لها
 function frames(){return C.fm||(C.fm=mk(B=>{for(const q of[...C.scr,...C.mir]){if(q.fit)continue;const w=q.hw+.008,h=q.hh+.008,z=q.z+.001,c=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>[q.x+a,q.y+b,z]);
@@ -198,7 +201,7 @@ let holeP=null;
 function punch(cam,night){gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.colorMask(false,false,false,false);gl.depthRange(0,.08);draw2(cam,night,0);gl.colorMask(true,true,true,true);
  holeP=holeP||prog(`layout(location=0) in vec3 p;uniform mat4 VP,M;void main(){gl_Position=VP*M*vec4(p,1.);}`,`out vec4 o;void main(){o=vec4(0.);}`,['VP','M']);
- gl.disable(gl.BLEND);gl.depthFunc(gl.LEQUAL);gl.useProgram(holeP.p);gl.uniformMatrix4fv(holeP.u.VP,false,cam.VPn);gl.uniformMatrix4fv(holeP.u.M,false,carM());
+ gl.depthRange(0,.08*.9995);gl.disable(gl.BLEND);gl.depthFunc(gl.LEQUAL);gl.useProgram(holeP.p);gl.uniformMatrix4fv(holeP.u.VP,false,cam.VPn);gl.uniformMatrix4fv(holeP.u.M,false,carM());
  gl.bindVertexArray(C.scr[1].vao);gl.drawArrays(gl.TRIANGLES,0,C.scr[1].n);gl.bindVertexArray(null);gl.depthFunc(gl.LESS);gl.depthRange(0,1);}
 return{active,view,draw:draw2,mirrors,tablet,vent,punch};
 })();
