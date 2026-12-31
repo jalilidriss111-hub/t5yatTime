@@ -341,7 +341,9 @@ function commit(u,lat){const w=S.w,i=u/4|0;
  // الطريق السيار القريب يبقى مرسوم حتى نبعدو عليه
  w.hwChunks=jW.chunks.filter(c=>c.on&&Math.hypot(c.x-P.st.x,c.z-P.st.z)<700);
  w.lamps=jW.lamps.slice();for(const c of S.chunks)if(c.lamps)w.lamps=w.lamps.concat(c.lamps);
- w.chunks=w.hwChunks;W=w;P.s=u;P.lat=lat;P.idx=i;parts.length=0;traffic_(u+260);
+ w.chunks=w.hwChunks;
+ // الحدود لازم تكون من أول لحظة، وإلا السيارة تنقز للحدود الافتراضية
+ w.hi=16;w.lo=-18.5;W=w;P.s=u;P.lat=lat;P.idx=i;parts.length=0;traffic_(u+260);
  if(EV){EV.cpOn=false;EV.bus=false;EV.stopS=-1e5;}msgs.push({t:3.5,s:'مرحبا بيك في '+w.info.name});}
 function leave(){const lat=S.endL+P.lat;W=jW;P.s=S.endS-(S.w.len-P.s);P.lat=lat;const r=roadAt(P.s,lat);P.idx=r.i;parts.length=0;traffic_(P.s+240);S.done=true;msgs.push({t:3,s:'رجعت للطريق السيار'});}
 const bw=buildWorld;buildWorld=function(id,q){unload();return bw(id,q);};
@@ -355,11 +357,11 @@ const sm=sim;sim=function(dt){
   if(S){const d=P.s-S.e.s;
    // قبل الدخلة: نبنيو بداية الطريق الجانبي قطعة في كل إطار
    if(!S.done){for(const c of(S.e.id!=='chrea'?S.chunks:want(0,0,480)))if(!c.on){buildChunk(c);break;}
-    if(d>-90&&d<160&&P.lat>21.3){const q=S.paths[0];let bi=0,bd=1e9;for(let i=0;i<79;i++){const v=(q.P[i][0]-P.st.x)**2+(q.P[i][1]-P.st.z)**2;if(v<bd){bd=v;bi=i;}}
-     const x=P.st.x-q.P[bi][0],z=P.st.z-q.P[bi][1],u=Math.max(0,bi*4+x*q.T[bi][0]+z*q.T[bi][1]),lat=x*q.Nr[bi][0]+z*q.Nr[bi][1];if(lat>-6&&lat<15)commit(u,lat);}}}}
+    if(d>-52&&d<160&&P.lat>19.8){const q=S.paths[0];let bi=0,bd=1e9;for(let i=0;i<79;i++){const v=(q.P[i][0]-P.st.x)**2+(q.P[i][1]-P.st.z)**2;if(v<bd){bd=v;bi=i;}}
+     const x=P.st.x-q.P[bi][0],z=P.st.z-q.P[bi][1],u=Math.max(0,bi*4+x*q.T[bi][0]+z*q.T[bi][1]),lat=x*q.Nr[bi][0]+z*q.Nr[bi][1];if(u>7&&lat>-18&&lat<15)commit(u,lat);}}}}
  else if(game.on&&W.side){load(P.idx);
   W.chunks=(W.hwChunks.filter(c=>c.on&&Math.hypot(c.x-P.st.x,c.z-P.st.z)<700));
-  const nar=smooth((P.s-60)/120);W.hi=16-7.2*nar;W.lo=-6.5+7.85*nar;if(W.lo===0)W.lo=.01;if(P.s>W.len-30)leave();}
+  const nar=smooth((P.s-60)/120);W.hi=16-7.2*nar;W.lo=-6.5+7.85*nar-12*(1-smooth((P.s-120)/60));if(W.lo===0)W.lo=.01;if(P.s>W.len-30)leave();}
  sm(dt);};
 function draw(E,eye,q){const u=main3.u,I=T(0,0,0);
  if(!S&&!W.journey)return;
