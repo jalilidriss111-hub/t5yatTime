@@ -16,10 +16,12 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHAD
  gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,256,256,0,gl.RED,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);}
 const VS=`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=3) in vec3 nrm;
-uniform mat4 VP,M,SVP;out vec3 w,col,nr;out vec4 sp;flat out int mt;
-void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mt=int(c.a*255.+.5);sp=SVP*q;gl_Position=VP*q;}`;
+uniform mat4 VP,M,SVP;out vec3 w,col,nr;out vec4 sp;
+// بلا flat: سفاري (Metal) يحاكيها في كل رسمة وتولي بطيئة بزاف. القيمة نفسها في رؤوس المثلث
+out float mtv;
+void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mtv=c.a*255.;sp=SVP*q;gl_Position=VP*q;}`;
 const main3=prog(VS,`precision mediump float;
-in highp vec3 w;in vec3 col,nr;in highp vec4 sp;flat in int mt;out vec4 o;uniform highp mat4 SVP;
+in highp vec3 w;in vec3 col,nr;in highp vec4 sp;in highp float mtv;out vec4 o;uniform highp mat4 SVP;
 uniform highp vec3 eye,hlPos,hlDir;uniform vec3 fogc,sunDir,sunCol,amb,skyTop,paint;
 uniform highp vec2 ppos;uniform highp float time,hlRange;uniform vec2 pfwd;uniform float backK,fogD,wet,night,shadowOn,hlPow,tint,emis,detail,brakeGlow,fx;uniform sampler2D atex;
 uniform sampler2DShadow smap;uniform sampler2D tA,tG,gTex;
@@ -27,6 +29,7 @@ uniform sampler2D tN;
 float h21(highp vec2 p){highp float k=dot(p,vec2(127.1,311.7));return fract(sin(k)*43758.5453);}
 float noise(highp vec2 p){highp vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(tN,(i+f+.5)/256.,0.).r;}
 void main(){
+ int mt=int(mtv+.5);
  vec3 n=normalize(cross(dFdx(w),dFdy(w)));highp vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
  if(dot(nr,nr)>.3){vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
  mediump vec3 base=col;mediump float spec=0.,refl=0.,glow=0.;highp float dist=length(eye-w);
