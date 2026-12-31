@@ -36,7 +36,7 @@ let EV=null;
 function evReset(){const L=W.len,free=isFree();$('#ask').hidden=true;
  EV={cp:L*(.45+Math.random()*.2),cpOn:true,state:'idle',radar:false,esc:0,stop:null,bus:Math.random()<.65,stopS:L*.24,t:0,rearT:14+Math.random()*14,rear:null,chalT:22+Math.random()*15,ch:null,race:null,free};
  if(W.info.park)EV.cp=L*.83;}
-function place(s,lat,yaw){const r=roadAt(s,lat);return chain(T(r.x,r.y,r.z),Ry(r.yaw+(yaw||0)));}
+function place(s,lat,yaw,car){const r=roadAt(s,lat),m=chain(T(r.x,r.y,r.z),Ry(r.yaw+(yaw||0)));return car?chain(m,Rx(-Math.atan(r.slope*Math.cos(yaw||0)))):m;}
 function evObjects(){const o=[],c=EV.cp;
  o.push([NPC.stop,EV.stopS,14.6+EX(),Math.PI,2.1]);if(EV.bus)o.push([NPC.bus,EV.stopS+9,8.7+EX(),0]);
  if(EV.cpOn){o.push([NPC.gend,c-4,12.2+EX(),0],[NPC.rapid,c+9,11.8+EX(),0],[NPC.rapid,c+3,-11.8-EX(),Math.PI]);
@@ -48,9 +48,9 @@ function evObjects(){const o=[],c=EV.cp;
  return o;}
 function evDraw(u,depth,dist){const P_=u===depth3.u?depth3:main3,U=P_.u;if(!depth)gl.uniform3fv(U.paint,[-1,0,0]);
  for(const[m,s,lat,yaw,k]of evObjects()){// الأشخاص والأقماع لا تُرى من بعيد، والمرايا ترسم القريب فقط
-  const far=Math.min(dist||300,depth?50:m.p.length<80000||m===OFFICER.stop?90:170);if(Math.abs(s-P.s)>far||s-P.s<-60)continue;drawMesh(U,npcMesh(m),k?chain(place(s,lat,yaw),Sc(k,k,k)):place(s,lat,yaw));}
- const q=EV.chase;if(q&&Math.abs(q.s-P.s)<260)drawMesh(U,npcMesh(NPC.rapid),place(q.s,q.lat,q.turn||0));
- for(const c of[EV.rear,EV.ch]){if(!c||Math.abs(c.s-P.s)>250)continue;const r=roadAt(c.s,c.lat);drawCar(P_,c.id,[r.x,r.y,r.z],r.yaw,{spin:c.spin,lights:c.flash,indL:c.indL,indR:c.indR,blink:game.blink},{paint:c.paint},farCar(c,depth),depth);}}
+  const far=Math.min(dist||300,depth?50:m.p.length<80000||m===OFFICER.stop?90:170);if(Math.abs(s-P.s)>far||s-P.s<-60)continue;const car=m===NPC.rapid||m===NPC.bus;drawMesh(U,npcMesh(m),k?chain(place(s,lat,yaw,car),Sc(k,k,k)):place(s,lat,yaw,car));}
+ const q=EV.chase;if(q&&Math.abs(q.s-P.s)<260)drawMesh(U,npcMesh(NPC.rapid),place(q.s,q.lat,q.turn||0,true));
+ for(const c of[EV.rear,EV.ch]){if(!c||Math.abs(c.s-P.s)>250)continue;const r=roadAt(c.s,c.lat);drawCar(P_,c.id,[r.x,r.y,r.z],r.yaw,{spin:c.spin,lights:c.flash,indL:c.indL,indR:c.indR,blink:game.blink,key:c,slope:-Math.atan(r.slope)},{paint:c.paint},farCar(c,depth),depth);}}
 // ===== نوافذ الحوار =====
 document.body.insertAdjacentHTML('beforeend','<div id="ask" hidden></div>');
 document.head.insertAdjacentHTML('beforeend','<style>#ask{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);z-index:6;direction:rtl;background:#0d1626f2;border:1px solid #6f8fbf88;border-radius:14px;padding:12px 16px;color:#fff;font:700 15px/1.7 system-ui;text-align:center;min-width:260px;max-width:80vw}#ask button{margin:6px 5px 0;padding:8px 22px;border:0;border-radius:10px;font:800 15px system-ui;background:#f5a12a;color:#111}</style>');
@@ -132,7 +132,7 @@ function chaseSim(dt){const q=EV.chase,gap=P.s-q.s,v=Math.max(0,P.v),top=Math.mi
  const sim0=sim;sim=function(dt){const hard=shake;sim0(dt);if(game.on){evSim(dt);if(shake>hard+.3)carState(save.car).plate=1;}};
  const draw0=drawScene;drawScene=function(u,eye,fwd,q,dist,depth,player){draw0(u,eye,fwd,q,dist,depth,player);if(game.on&&EV&&(player||!depth))evDraw(u,depth,dist);};
  const fx0=effects;effects=function(cam,E,q,h,dt){fx0(cam,E,q,h,dt);if(!game.on||!EV)return;const add=[];
-  const glow=(s,lat,dx,y,dz,col,size)=>{if(Math.abs(s-P.s)>260)return;const r=roadAt(s,lat),f=Math.sin(r.yaw),g=Math.cos(r.yaw);sprite(add,[r.x-g*dx+f*dz,r.y+y,r.z+f*dx+g*dz],col,.95,size);};
+  const glow=(s,lat,dx,y,dz,col,size)=>{if(Math.abs(s-P.s)>260)return;const r=roadAt(s,lat),f=Math.sin(r.yaw),g=Math.cos(r.yaw);sprite(add,[r.x-g*dx+f*dz,r.y+y+r.slope*dz,r.z+f*dx+g*dz],col,.95,size);};
   if(EV.bus&&game.blink)for(const z of[-5.8,5.8])glow(EV.stopS+9,8.7+EX(),1.3,1,z,[1,.55,.05],1.1);
   if(EV.cpOn){const b=(time*5|0)%2,col=b?[.1,.3,1]:[1,.1,.08];glow(EV.cp-4,12.2+EX(),0,2.9,0,col,1.8);glow(EV.cp+9,11.8+EX(),0,1.65,0,b?[1,.1,.08]:[.1,.3,1],1.5);glow(EV.cp+3,-11.8-EX(),0,1.65,0,col,1.5);}
   const pc=EV.chase;if(pc){const b=(time*6|0)%2;glow(pc.s,pc.lat,-.45,1.65,0,b?[.1,.3,1]:[1,.1,.08],1.4);glow(pc.s,pc.lat,.45,1.65,0,b?[1,.1,.08]:[.1,.3,1],1.4);}

@@ -1,6 +1,15 @@
 'use strict';
 // ===== تجهيز موديلات السيارات: فصل العجلات والطلاء والزجاج =====
 const carCache={};
+// السيارات التي أضواؤها LED (مع إشارة ديناميكية متحركة)، والباقي هالوجين
+const LEDS={a6:1,golfr:1,rs3:1,elantra:1,tiguan:1};
+// مصباح الهالوجين يشتعل وينطفئ بالتدريج
+const lampLv=new WeakMap();
+function warmUp(o,k,on){const now=performance.now()/1000;let m=lampLv.get(o);if(!m)lampLv.set(o,m={});let s=m[k];if(!s)s=m[k]={v:on?1:0,t:now};
+ const dt=Math.min(.1,now-s.t);s.t=now;s.v+=((on?1:0)-s.v)*(1-Math.exp(-dt/(on?.05:.085)));return s.v;}
+// حالة الإشارة: LED = عدد الشرائح المضاءة، هالوجين = شدة التوهج
+const ledSegs=()=>game.blink?Math.min(4,1+(game.bp/.065|0)):0;
+const halLevel=()=>game.bp<.38?Math.min(1,game.bp/.11):Math.max(0,1-(game.bp-.38)/.15);
 function prepCar(id,lo){
  const key=id+(lo?'_lo':'');if(carCache[key])return carCache[key];
  const m=(lo?MODELS_LO:MODELS)[id],P=un64(m.p,Int16Array),C=un64(m.c,Uint8Array),Ix=un64(m.i,m.w?Uint32Array:Uint16Array),nv=P.length/3;
@@ -36,16 +45,18 @@ function prepCar(id,lo){
    for(let i=1;i+1<q.length;i++){const o=p=>[p[0],p[1],p[2]+sg*off];b.tri(o(q[0]),o(q[i]),o(q[i+1]),col,mat);}
    if(q.length>2){zm+=t.z;nz++;}}
   return{mesh:b.n?b.mesh():null,z:sg*(nz?zm/nz:(front?z1-.2:-z0-.2))};};
- const g=LAMPS[id],H=g.h,Tl=g.t,L={head:[],tail:[],indL:[],indR:[],rev:[],lens:[]},pos={head:[],tail:[],indL:[],indR:[]};
- const add=(n,x,y,front,w,h,col,off)=>{const r=patch(x,y,w,h,front,col,6,off||.012);if(r.mesh)L[n].push(r.mesh);if(pos[n])pos[n].push([x,y,r.z+(front?.06:-.06)]);};
+ const g=LAMPS[id],H=g.h,Tl=g.t,L={head:[],tail:[],indL:[],indR:[],rev:[],lens:[]},pos={head:[],tail:[],indL:[],indR:[],rev:[]},led=!!LEDS[id];
+ const add=(n,x,y,front,w,h,col,off,seg)=>{const r=patch(x,y,w,h,front,col,6,off||.012,seg===undefined?0:6);if(r.mesh){r.mesh.seg=seg;L[n].push(r.mesh);}if(pos[n])pos[n].push([x,y,r.z+(front?.06:-.06),seg]);};
+ // LED: الإشارة أربع شرائح تشتعل من الداخل نحو الخارج
+ const ind=(n,s,x,y,front,w,h,off)=>{if(!led)return add(n,x,y,front,w,h,[1,.55,.02],off);for(let k=0;k<4;k++)add(n,x+s*w*1.2*((k+.5)/4-.5),y,front,w*1.2/4*.92,h,[1,.62,.02],off,k);};
  const lens=(x,y,front,w,h,col,mat,off)=>{const r=patch(x,y,w,h,front,col,mat,off||.006);if(r.mesh)L.lens.push(r.mesh);};
  for(const s of[-1,1]){const side=s<0?'indR':'indL'; // +x هو يسار السيارة
   const [hx,hy,hw2,hh]=H,[tx,ty,tw,th]=Tl;
   lens(s*hx,hy,true,hw2,hh,[.5,.55,.62],10);lens(s*(hx-hw2*.1),hy,true,hw2*.36,hh*.66,[.82,.86,.92],10,.008);
   lens(s*tx,ty,false,tw,th,[.5,.02,.02],10);
-  add('head',s*(hx-hw2*.1),hy,true,hw2*.5,hh*.68,[1,.97,.86]);add('tail',s*tx,ty+th*.12,false,tw*.82,th*.55,[1,.07,.04]);
-  add(side,s*(hx+hw2*.32),hy-hh*.06,true,hw2*.26,hh*.62,[1,.55,.02],.016);add(side,s*(tx+tw*.08),ty-th*.3,false,tw*.62,th*.26,[1,.55,.02],.016);
-  add('rev',s*(tx-tw*.3),ty-th*.04,false,tw*.24,th*.3,[1,1,1],.018);}
+  add('head',s*(hx-hw2*.1),hy,true,hw2*.5,hh*.68,led?[.9,.95,1]:[1,.86,.58]);add('tail',s*tx,ty+th*.12,false,tw*.82,th*.55,[1,.07,.04]);
+  ind(side,s,s*(hx+hw2*.32),hy-hh*.06,true,hw2*.26,hh*.62,.016);ind(side,s,s*(tx+tw*.08),ty-th*.3,false,tw*.62,th*.26,.016);
+  add('rev',s*(tx-tw*.3),ty-th*.04,false,tw*.24,th*.3,led?[.92,.96,1]:[1,.9,.68],.018);}
  const plate=(y,front,col)=>{const r=patch(0,y,.47,.115,front,col,0,.024,14);if(r.mesh)L.lens.push(r.mesh);};
  plate(g.pf,true,[.92,.93,.9]);plate(g.pr,false,[.95,.75,.08]);
  const bm=body.mesh();smoothNormals(bm,body);
@@ -85,9 +96,13 @@ function drawCar(P,id,pos,yaw,st,look,lo,depth){
  if(depth)return;
  c.lights.lens.forEach(m=>draw(m,bodyM));
  const on=(arr,e)=>{if(e<=0)return;gl.uniform1f(u.emis,e);arr.forEach(m=>draw(m,bodyM));};
- on(c.lights.head,st.lights?1.6:0);on(c.lights.tail,st.brake?1.7:st.lights?.95:0);
- const am=(flash,steady)=>flash?1.7:steady?.8:0;
- on(c.lights.indL,am(st.indL&&st.blink,st.us));on(c.lights.indR,am(st.indR&&st.blink,st.us));on(c.lights.rev,st.rev?1.4:0);
+ const led=!!LEDS[id],key=st.key||c,lamp=(k,v)=>led?(v?1:0):warmUp(key,k,v);
+ on(c.lights.head,st.lights?(st.high?2:1.6):0);
+ const br=lamp('b',st.brake),base_=st.lights?.95:0;on(c.lights.tail,br>.3?Math.max(base_,1.75*br):base_);
+ for(const[arr,act,k]of[[c.lights.indL,st.indL,'l'],[c.lights.indR,st.indR,'r']]){const steady=act&&st.us?.8:0;
+  if(led){const n=act?ledSegs():0;for(const m of arr){const e=m.seg<n?1.8:steady;if(e){gl.uniform1f(u.emis,e);draw(m,bodyM);}}}
+  else{const v=act?halLevel():0;on(arr,v>.3?1.7*v:steady);}}
+ const rv=lamp('v',st.rev);on(c.lights.rev,rv>.3?1.5*rv:0);
 }
 const rimCache={};
 function rimMesh(R){const k=(R*100|0)+'_'+rimColor.join();if(rimCache[k])return rimCache[k];const b=new Builder(),r=R*.66;

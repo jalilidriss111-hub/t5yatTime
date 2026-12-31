@@ -108,10 +108,10 @@ function drawScene(u,eye,fwd,q,dist,depth,player){
   // المعلم الكبير يُرى من بعيد
   if(c.land){if(save.set.bld!==null&&d<1700&&behind(c.x,c.z)<330)drawMesh(u,c.m,c.M);continue;}if(d>dist*(W.cull||1)+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees&&!(W.lod&&d>W.lod))drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
-  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200},{paint:t.paint},t.mood!=='speed'||farCar(t,depth),depth);}
+  drawCar(u===depth3.u?depth3:main3,t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,far:d>20||dist<200,key:t},{paint:t.paint},t.mood!=='speed'||farCar(t,depth),depth);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
-   brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us},look(save.car),false,depth);}
- if(!depth&&game.on&&window.T5YAT_MP_API){for(const r of window.T5YAT_MP_API.remotes||[]){if(!r||!Number.isFinite(r.x)||!Number.isFinite(r.z))continue;const id=CARS.some(c=>c.id===r.car)?r.car:save.car;if(!MODELS[id])LD.car(id).catch(()=>{});const remoteY=Number.isFinite(r.y)?r.y:0,remoteYaw=Number.isFinite(r.psi)?r.psi:0;drawCar(main3,id,[r.x,remoteY,r.z],remoteYaw,{spin:r.spin||0,steer:0,roll:0,pitch:0,slope:0,brake:r.brake,rev:false,lights:r.lights,indL:r.indL,indR:r.indR,blink:game.blink,us:false},look(id),!MODELS[id],false);}}
+   brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,lights:game.lights||inp.high,high:inp.high,indL:game.ind===-1||haz,indR:game.ind===1||haz,blink:game.blink,us:save.set.us,key:P},look(save.car),false,depth);}
+ if(!depth&&game.on&&window.T5YAT_MP_API){for(const r of window.T5YAT_MP_API.remotes||[]){if(!r||!Number.isFinite(r.x)||!Number.isFinite(r.z))continue;const id=CARS.some(c=>c.id===r.car)?r.car:save.car;if(!MODELS[id])LD.car(id).catch(()=>{});const remoteY=Number.isFinite(r.y)?r.y:0,remoteYaw=Number.isFinite(r.psi)?r.psi:0;drawCar(main3,id,[r.x,remoteY,r.z],remoteYaw,{spin:r.spin||0,steer:0,roll:0,pitch:0,slope:-Math.atan(slopeNear(r.x,r.z,remoteYaw)),key:r,brake:r.brake,rev:false,lights:r.lights,indL:r.indL,indR:r.indR,blink:game.blink,us:false},look(id),!MODELS[id],false);}}
  if(!depth&&game.on){XTRA.draw(envNow(),eye,q);ORAN.draw(envNow(),eye);}}
 // ===== واجهة آمنة لنظام اللعب الجماعي =====
 window.T5YAT_MP_API={
@@ -125,16 +125,19 @@ window.T5YAT_MP_API={
  getNickname:()=>localStorage.getItem('t5yt_mp_nickname')||''
 };
 function sprite(a,p,col,al,size){a.push(p[0],p[1],p[2],col[0],col[1],col[2],al,size);}
+// ميل الطريق تحت سيارة لاعب آخر (حسب اتجاهها)
+function slopeNear(x,z,psi){let b=-1,bd=1e9;for(let i=Math.max(0,P.idx-150),n=Math.min(W.N-1,P.idx+150);i<n;i++){const d=(W.P[i][0]-x)**2+(W.P[i][1]-z)**2;if(d<bd){bd=d;b=i;}}
+ if(b<0||bd>900)return 0;return(W.Y[b+1]-W.Y[b])/4*(Math.sin(psi)*W.T[b][0]+Math.cos(psi)*W.T[b][1]);}
 function effects(cam,E,q,h,dt){
  gl.useProgram(fxP.p);gl.uniformMatrix4fv(fxP.u.VP,false,cam.VP);gl.uniform1f(fxP.u.H,h*.9);gl.enable(gl.BLEND);gl.depthMask(false);
  const tri=[],pts=[],add=[];
  for(const[a,b]of skids){const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,x=-dz/l*.13,z=dx/l*.13;for(const p of[[a[0]+x,a[1],a[2]+z],[a[0]-x,a[1],a[2]-z],[b[0]-x,b[1],b[2]-z],[a[0]+x,a[1],a[2]+z],[b[0]-x,b[1],b[2]-z],[b[0]+x,b[1],b[2]+z]])sprite(tri,p,[.03,.03,.03],.6,0);}
  // ظل تلامس ناعم تحت كل سيارة (يثبتها على الأرض حتى بدون ظلال)
- const blob=(x,y,z,yaw)=>{if(Math.hypot(x-cam.eye[0],z-cam.eye[2])>90)return;const s=Math.sin(yaw),c=Math.cos(yaw),al=E.night?.4:.52,
-   ring=(hw,hl,a)=>[[-hw,-hl],[hw,-hl],[hw,hl],[-hw,hl]].map(([u,v])=>[[x+u*c+v*s,y+.035,z-u*s+v*c],a]),I=ring(.7,1.85,al),O=ring(1.3,2.65,0),put=(...q)=>{for(const[p,a]of q)sprite(tri,p,[0,0,0],a,0);};
+ const blob=(x,y,z,yaw,sl=0)=>{if(Math.hypot(x-cam.eye[0],z-cam.eye[2])>90)return;const s=Math.sin(yaw),c=Math.cos(yaw),al=E.night?.4:.52,
+   ring=(hw,hl,a)=>[[-hw,-hl],[hw,-hl],[hw,hl],[-hw,hl]].map(([u,v])=>[[x+u*c+v*s,y+.035+v*sl,z-u*s+v*c],a]),I=ring(.7,1.85,al),O=ring(1.3,2.65,0),put=(...q)=>{for(const[p,a]of q)sprite(tri,p,[0,0,0],a,0);};
   put(I[0],I[1],I[2],I[0],I[2],I[3]);for(let i=0;i<4;i++){const j=(i+1)%4;put(I[i],O[i],O[j],I[i],O[j],I[j]);}};
- for(const t of traffic){const r=roadAt(t.s,t.lat);blob(r.x,r.y,r.z,r.yaw);}
- if(game.on&&game.cam!==4)blob(P.st.x,P.y,P.st.z,P.st.psi);
+ for(const t of traffic){const r=roadAt(t.s,t.lat);blob(r.x,r.y,r.z,r.yaw,r.slope);}
+ if(game.on&&game.cam!==4)blob(P.st.x,P.y,P.st.z,P.st.psi,P.slope||0);
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);fxDraw(tri,gl.TRIANGLES);
  for(const p of parts)sprite(pts,p.p,p.col,p.a*(p.life/p.max),p.size);fxDraw(pts,gl.POINTS,true);
  // مطر
@@ -146,20 +149,29 @@ function effects(cam,E,q,h,dt){
  const pool=[];for(const l of save.set.lamps?W.lamps:[]){const d=Math.hypot(l.p[0]-cam.eye[0],l.p[2]-cam.eye[2]);if(d>q.dist*.7)continue;sprite(add,l.p,[1,.82,.5],.75*dusk,E.night?3:1.4);
   if(E.night&&d<140&&!W.baked){const c=[l.p[0],l.g+.07,l.p[2]],tr=[];for(let i=0;i<12;i++){const u=i/12*6.283,v=(i+1)/12*6.283;sprite(tr,c,[1,.75,.4],E.wet?.2:.28,0);sprite(tr,[c[0]+Math.cos(u)*7,c[1],c[2]+Math.sin(u)*7],[1,.75,.4],0,0);sprite(tr,[c[0]+Math.cos(v)*7,c[1],c[2]+Math.sin(v)*7],[1,.75,.4],0,0);}for(const n of tr)pool.push(n);}}
  if(pool.length)fxDraw(pool,gl.TRIANGLES);
- const carGlow=(id,pos,yaw,st,lo)=>{const c=prepCar(id,lo),f=[Math.sin(yaw),0,Math.cos(yaw)],facing=(cam.eye[0]-pos[0])*f[0]+(cam.eye[2]-pos[2])*f[2];
-  const put=(a,col,al,sz)=>{for(const[x,y,z]of a)sprite(add,[pos[0]+x*f[2]+z*f[0],pos[1]+y,pos[2]-x*f[0]+z*f[2]],col,al,sz);};
-  const fk=facing/(Math.hypot(cam.eye[0]-pos[0],cam.eye[2]-pos[2])||1);if(st.lights&&fk>.15&&!(!lo&&(game.cam===2||game.cam===4))){const k=Math.min(1,(fk-.15)*1.3);put(c.pos.head,[1,.95,.84],(st.high?.75:.35+.25*dusk)*k,st.high?.85:.55);if(st.high)put(c.pos.head,[.85,.9,1],.9*k,.28);}
-  if(facing<0&&(st.brake||st.lights))put(c.pos.tail,[1,.1,.05],st.brake?.85:.4*dusk,st.brake?.9:.55);
-  if(game.blink){if(st.indL)put(c.pos.indL,[1,.55,.05],.9,.8);if(st.indR)put(c.pos.indR,[1,.55,.05],.9,.8);}};
- for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0,brake:t.brake,indL:t.indL,indR:t.indR},true);}
- if(game.on&&window.T5YAT_MP_API)for(const r of window.T5YAT_MP_API.remotes){const id=CARS.some(c=>c.id===r.car)?r.car:save.car;carGlow(id,[r.x,r.y,r.z],r.psi,{lights:r.lights,high:r.high,brake:r.brake,indL:r.indL,indR:r.indR},!MODELS[id]);}
- if(game.on){const haz=game.ind===2;carGlow(save.car,[P.st.x,P.y,P.st.z],P.st.psi,{lights:game.lights||inp.high,high:inp.high,brake:inp.brake,indL:game.ind===-1||haz,indR:game.ind===1||haz});
+ const carGlow=(id,pos,yaw,st,lo,slope=0,key)=>{const c=prepCar(id,lo),led=!!LEDS[id],o=key||c,f=[Math.sin(yaw),0,Math.cos(yaw)],facing=(cam.eye[0]-pos[0])*f[0]+(cam.eye[2]-pos[2])*f[2];
+  // الأضواء تميل مع السيارة في الطلعة والهبطة
+  const k_=1/Math.hypot(1,slope),sn=slope*k_;
+  const one=([x,y,z],col,al,sz)=>{const yy=y*k_+z*sn,zz=z*k_-y*sn;sprite(add,[pos[0]+x*f[2]+zz*f[0],pos[1]+yy,pos[2]-x*f[0]+zz*f[2]],col,al,sz);},put=(a,col,al,sz)=>{for(const p of a)one(p,col,al,sz);};
+  const lamp=(k,v)=>led?(v?1:0):warmUp(o,k,v);
+  const fk=facing/(Math.hypot(cam.eye[0]-pos[0],cam.eye[2]-pos[2])||1);if(st.lights&&fk>.15&&!(!lo&&(game.cam===2||game.cam===4))){const k=Math.min(1,(fk-.15)*1.3);put(c.pos.head,led?[.86,.92,1]:[1,.84,.55],(st.high?.75:.35+.25*dusk)*k,st.high?.85:.55);if(st.high)put(c.pos.head,led?[.72,.84,1]:[1,.9,.68],.9*k,led?.3:.42);}
+  const br=lamp('b',st.brake);
+  if(facing<0&&(br>.05||st.lights))put(c.pos.tail,led?[1,.04,.05]:[1,.2,.06],Math.max((led?.9:.8)*br,st.lights?.4*dusk:0),.55+.35*br);
+  if(facing<0){const rv=lamp('v',st.rev);if(rv>.05)put(c.pos.rev,led?[.9,.95,1]:[1,.86,.6],.6*rv,.45);}
+  for(const[a,act]of[[c.pos.indL,st.indL],[c.pos.indR,st.indR]]){if(!act)continue;
+   if(led){const n=ledSegs();for(const p of a)if(p[3]<n)one(p,[1,.62,.02],.75,.36);}else{const v=halLevel();if(v>.05)put(a,[1,.5,.07],.9*v,.55+.3*v);}}};
+ for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0,brake:t.brake,indL:t.indL,indR:t.indR},true,r.slope*t.dir,t);}
+ if(game.on&&window.T5YAT_MP_API)for(const r of window.T5YAT_MP_API.remotes){const id=CARS.some(c=>c.id===r.car)?r.car:save.car;carGlow(id,[r.x,r.y,r.z],r.psi,{lights:r.lights,high:r.high,brake:r.brake,indL:r.indL,indR:r.indR},!MODELS[id],slopeNear(r.x,r.z,r.psi),r);}
+ if(game.on){const haz=game.ind===2;carGlow(save.car,[P.st.x,P.y,P.st.z],P.st.psi,{lights:game.lights||inp.high,high:inp.high,brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5,indL:game.ind===-1||haz,indR:game.ind===1||haz},false,P.slope||0,P);
   if(P.boost){const f=[Math.sin(P.st.psi),Math.cos(P.st.psi)];for(const k of[2.3,2.55,2.8])sprite(add,[P.st.x-f[0]*k,P.y+.42,P.st.z-f[1]*k],[.3,.7,1],.8,.55);}}
  if(game.on)XTRA.lights(add);
  fxDraw(add,gl.POINTS,true);gl.disable(gl.BLEND);gl.depthMask(true);
 }
 let hudN=0,hudDt=0;
 const screen_px=()=>{const s=window.screen,d=Math.min(window.devicePixelRatio||1,2);return s.width*s.height*d*d||1.4e6;};
+const CINE=['كاميرا على الرصيف','دوران حول السيارة','من الأمام','من سيارة خلفك على اليمين','من سيارة خلفك على اليسار','من سيارة بجانبك','من سيارة أمامك','قرب العجلة'];
+// الضغط مرة أخرى على «سينما» يبدل اللقطة (0 = تلقائي)
+function nextShot(){game.shot=((game.shot||0)+1)%(CINE.length+1);msgs.push({t:1.8,s:'🎥 '+(game.shot?CINE[game.shot-1]:'تبديل تلقائي')});}
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
  // سقف أمان لعدد البكسلات حتى في الشاشات الكبيرة
@@ -169,16 +181,26 @@ function render(dt){
  let E=envNow(),cam,pos,fwd;
  if(garage){E={sun:vnorm([.3,.9,.5]),sc:[.6,.6,.58],amb:[.55,.56,.6],top:[.5,.6,.75],fog:[.2,.22,.26],night:0,wet:0,clouds:0,fogK:.2};
   const a=game.gdrag!==undefined?game.gdrag:(game.gdrag=.7);game.gdrag+=dt*.18;const d=asp<1.3?9.5:7.2;cam=camera([Math.sin(a)*d,2.5,Math.cos(a)*d],[0,-.15,0],.82,asp,120);}
- else if(!game.on){const r=roadAt(W.len*.45,2.9);pos=r;const a=r.yaw+2.5+Math.sin(time*.18)*.7,shift=-1.8;
+ else if(!game.on){// آخر مكان لعبت فيه، وإلا مكان من القطع المبنية دائما
+  const ms=P?P.s:W.journey?(W.rev?W.len-1440:1440):W.len*.45,r=roadAt(Math.max(20,Math.min(W.len-20,ms)),(W.lanes||[2.9])[0]);pos=r;const a=r.yaw+2.5+Math.sin(time*.18)*.7,shift=-1.8;
   cam=camera([r.x+Math.sin(a)*8,r.y+2,r.z+Math.cos(a)*8],[r.x+Math.cos(a)*shift,r.y+1.1,r.z-Math.sin(a)*shift],.9,asp,q.dist+200);}
  else{const s=P.st,v=Math.abs(P.v);let d=s.psi-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(dt*6,1);
   const f=[Math.sin(camYaw),Math.cos(camYaw)],g=[Math.sin(s.psi),Math.cos(s.psi)];shake*=Math.exp(-dt*4);
   const sk=shake*.28+Math.max(0,v-38)*.0009,j=()=>(Math.random()-.5)*sk;let eye,at,fov=1.0+Math.min(v/70,1)*.16+(P.boost?.1:0);
   if(game.cam<2){const D=game.cam?11:6.2,H=game.cam?4.6:2.35;eye=[s.x-f[0]*D,P.y+H-(P.slope||0)*D,s.z-f[1]*D];at=[s.x+f[0]*5,P.y+.9+(P.slope||0)*5,s.z+f[1]*5];}
   else if(game.cam===2){eye=[s.x+g[0]*.55,P.y+1.72,s.z+g[1]*.55];at=[s.x+g[0]*8,P.y+.05+(P.slope||0)*7,s.z+g[1]*8];}
-  else{const k=(time/5|0)%3;if(k===0){const r=roadAt((Math.floor(P.s/90)+1)*90,11.5);eye=[r.x,r.y+2.2,r.z];at=[s.x,P.y+.7,s.z];fov=.6;}
-   else if(k===1){const a=time*.5;eye=[s.x+Math.sin(a)*7,P.y+2.6,s.z+Math.cos(a)*7];at=[s.x,P.y+.7,s.z];}
-   else{eye=[s.x-g[1]*3.2+g[0]*3.5,P.y+.65,s.z+g[0]*3.2+g[1]*3.5];at=[s.x,P.y+.8,s.z];}}
+  else{const k=game.shot?game.shot-1:(time/6|0)%CINE.length,L=[f[1],-f[0]];
+   // نقطة حول السيارة: a للأمام، l لليسار، h للارتفاع
+   const rel=(a,l,h)=>[s.x+f[0]*a+L[0]*l,P.y+h+(P.slope||0)*a,s.z+f[1]*a+L[1]*l],sw=(n,m)=>Math.sin(time*n)*m;
+   at=rel(.4,0,.8);
+   if(k===0){const r=roadAt((Math.floor(P.s/90)+1)*90,11.5);eye=[r.x,r.y+2.2,r.z];fov=.6;}
+   else if(k===1){const a=time*.5;eye=[s.x+Math.sin(a)*7,P.y+2.6,s.z+Math.cos(a)*7];}
+   else if(k===2)eye=rel(3.5,3.2,.65);
+   else if(k===3){eye=rel(-4.6+sw(.7,.5),-3.3+sw(1.1,.25),1.4+sw(2.3,.06));at=rel(1+sw(1.7,.2),0,.8+sw(3.1,.05));fov=.8;}
+   else if(k===4){eye=rel(-4.6+sw(.6,.5),3.3+sw(1.3,.25),1.4+sw(2.1,.06));at=rel(1+sw(1.5,.2),0,.8+sw(2.7,.05));fov=.8;}
+   else if(k===5){eye=rel(sw(.45,1.6),-5.2+sw(1.2,.15),1.4+sw(2.6,.05));at=rel(.2,0,.75);fov=.78;}
+   else if(k===6){eye=rel(8+sw(.5,1),sw(.33,1.5),1.6);at=rel(0,0,.8);fov=.7;}
+   else{eye=rel(.3,1.5,.42);at=rel(6,.8,.6);fov=1.1;}}
   eye=[eye[0]+j(),eye[1]+j(),eye[2]+j()];cam=CAB.active()?CAB.view(asp,Math.max(q.dist+200,W.far||0),sk):camera(eye,at,asp<1?fov*1.25:fov,asp,Math.max(q.dist+200,W.far||0));}
  const player=game.on,cab=!!cam.VPn;
  // ١. خريطة الظل
@@ -205,7 +227,7 @@ function render(dt){
  rimColor=RIMS[carState(garage?gCar:save.car).rim]||RIMS[1];
  const out=direct?null:RT.ms;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  if(cab){ // المرايا أولا (في نسيجها)، ثم المقصورة أمام كل شيء، ثم العالم خلفها
-  if(save.set.mirrors)CAB.mirrors((m,own)=>{scene(m,true);if(own){gl.useProgram(main3.p);drawCar(main3,save.car,[P.st.x,P.y,P.st.z],P.st.psi,{spin:P.spin,steer:P.st.steer},look(save.car),false,false);}});
+  if(save.set.mirrors)CAB.mirrors((m,own)=>{scene(m,true);if(own){gl.useProgram(main3.p);drawCar(main3,save.car,[P.st.x,P.y,P.st.z],P.st.psi,{spin:P.spin,steer:P.st.steer,slope:-Math.atan(P.slope||0)},look(save.car),false,false);}});
   gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);setScene(main3.u,E,q,false);gl.depthRange(0,.08);CAB.draw(cam,E.night>0,dt);gl.depthRange(.08,1);}
  scene(cam);if(!garage)effects(cam,E,q,h,dt);gl.depthRange(0,1);
  // ٣. المرايا: الوسطى في كل الكاميرات، والجانبيتان في الكاميرا الأمامية
@@ -213,7 +235,7 @@ function render(dt){
   const ex=s.x-g[0]*.3-g[1]*o,ez=s.z-g[1]*.3+g[0]*o,py=P.y+(side?1.25:1.75);
   const m=camera([ex,py,ez],[ex-g[0]*20-g[1]*side*4,py-.95-(P.slope||0)*20,ez-g[1]*20+g[0]*side*4],side?.5:.42,mw/mh,500);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
   gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(mx,my,mw,mh);gl.enable(gl.SCISSOR_TEST);gl.scissor(mx,my,mw,mh);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);scene(m,true);
-  if(side){gl.useProgram(main3.p);drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer},look(save.car),false,false);}gl.disable(gl.SCISSOR_TEST);}
+  if(side){gl.useProgram(main3.p);drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,slope:-Math.atan(P.slope||0)},look(save.car),false,false);}gl.disable(gl.SCISSOR_TEST);}
  if(!direct)postProcess(save.set.bloom?q:{...q,bloom:0});
  // اللوحة شفافة (فيديو الطابلو خلفها): نثبتو الشفافية على 1 ثم نفتحو الشاشة وحدها
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);
@@ -291,7 +313,7 @@ tap('#pausebtn',()=>pause());
 tap('#eye',e=>{e.stopPropagation();hideHud(e.clientX,e.clientY);});
 function hideHud(x,y){game.ghost=true;hideAt=[x,y];lastTap=0;$('#extra').hidden=true;$('#hud').classList.add('ghost');msgs=[{t:2.5,s:''}];}
 tap('#dots',()=>$('#extra').hidden=!$('#extra').hidden);
-document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();game.cam=+b.dataset.cam;markCam();}));
+document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(game.cam===3&&+b.dataset.cam===3&&game.on)nextShot();game.cam=+b.dataset.cam;markCam();}));
 function markCam(){document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',+b.dataset.cam===game.cam));}
 let hideAt=null,lastTap=0;
 document.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('#extra').hidden=true;const x=b.dataset.x;
@@ -320,7 +342,7 @@ $('#norot').onclick=()=>$('#rotate').classList.add('off');
 let last=0,acc=0,blinkT=0,tickState=false;
 function frame(now){requestAnimationFrame(frame);
  if(now-last<1000/save.set.fps-3)return;const dt=Math.min((now-last)/1000||.016,.05);last=now;time+=dt;
- blinkT+=dt;game.blink=(blinkT%.72)<.38;
+ blinkT+=dt;game.bp=blinkT%.72;game.blink=game.bp<.38;
  if(game.on&&!game.paused){const n=Math.max(1,Math.ceil(dt*120-.25));for(let i=0;i<n&&game.on;i++)sim(dt/n);}
  if(game.on||screen==='garage'||screen==='shop'||(W&&game.menu3d)){render(dt);const im=$('#poster');if(im)im.remove();}
  if(game.on){if(game.ind&&game.blink!==tickState)AU.tone(game.blink?900:650,.05,.03);tickState=game.blink;
