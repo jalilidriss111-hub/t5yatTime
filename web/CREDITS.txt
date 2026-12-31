@@ -7,3 +7,6 @@ Maqam Echahid model: "Maqam Echahid" by gostarfx (https://sketchfab.com/3d-model
 Beni Tamou and Chrea terrain, roads and buildings: derived from user-supplied map models.
 
 Highway Sign (design reference) by haleem - CC-BY-4.0 - https://sketchfab.com/3d-models/highway-sign-28c2081eb3664308a53d38c674e08eff
+
+الأشجار: "Low Poly Forest Tree Pack" by 99.Miles (https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b), CC-BY-4.0, rendered to sprites.
+النخيل: "Palm Trees" by ElectroNick (https://sketchfab.com/3d-models/palm-trees-20f8a8d5054b4191afb7cf3270dbd586), CC-BY-4.0, rendered to sprites.

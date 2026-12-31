@@ -52,11 +52,7 @@ function buildWorld(id,q){
  const blob=(b,x,y,z,r,col,fy)=>{const V=IV.map(v=>{const k=r*(.78+rnd()*.44);return[x+v[0]*k,y+v[1]*k*(fy||1),z+v[2]*k];});
   for(const f of IF){const sh=.86+rnd()*.28;b.tri(V[f[0]],V[f[1]],V[f[2]],col.map(c=>c*sh),8);}};
  // الأشجار: صنوبر في الجبل، وأشجار مستديرة في المدينة
- const tree=(x,y,z,s)=>{const b=ch(x,z,'t'),pine=rnd()<(id==='jbel'?.75:.3);b.box(x,y,z,.2*s,(pine?1.6:2.4)*s,.2*s,[.36,.26,.17],0);
-  const g=[.18+rnd()*.12,.37+rnd()*.15,.14];
-  if(pine){const seg=q.detail>1?9:6;for(let lv=0;lv<(q.detail>0?4:2);lv++){const r=(2.1-lv*.42)*s,h0=y+(1.1+lv*.95)*s;for(let a=0;a<seg;a++){const u=a/seg*6.283,v=(a+1)/seg*6.283;
-     b.tri([x+Math.cos(u)*r,h0,z+Math.sin(u)*r],[x+Math.cos(v)*r,h0,z+Math.sin(v)*r],[x,h0+1.9*s,z],g,8);}}}
-  else{blob(b,x,y+3.1*s,z,1.7*s,g);if(q.detail>0){blob(b,x+.9*s,y+2.6*s,z+.4*s,1.15*s,g);blob(b,x-.8*s,y+2.8*s,z-.6*s,1.2*s,g);}}};
+ const tree=(x,y,z,s)=>{const pine=rnd()<(id==='jbel'?.75:.3);VEG.put(ch(x,z,'t'),x,y,z,6.8*s,pine?[2,5,6][(rnd()*3)|0]:[3,4,3][(rnd()*3)|0]);};
  // خصلات الحشيش
  const tuft=(x,y,z,s)=>{const b=ch(x,z),g=rnd()<.25?[.66,.62,.3]:[.3+rnd()*.16,.52+rnd()*.14,.17];
   for(let k=0;k<4;k++){const a=rnd()*6.283,cx=x+Math.cos(a)*.28*s,cz=z+Math.sin(a)*.28*s,dx=Math.cos(a+1.57)*.09*s,dz=Math.sin(a+1.57)*.09*s;
@@ -71,7 +67,7 @@ function buildWorld(id,q){
  // الحشيش والشجيرات على حافتي الطريق
  for(let i=2;i<N-2;i++){const n=[0,2,5,8][q.detail];for(let k=0;k<n;k++){if(info.park&&k%2&&i>N*.28&&i<N*.74)continue;const sd=k%2?1:-1,o=HW+1.5+rnd()*rnd()*14,x=P[i][0]+Nr[i][0]*o*sd+Tn[i][0]*rnd()*4,z=P[i][1]+Nr[i][1]*o*sd+Tn[i][1]*rnd()*4;
   if(Y[i]-sample(P[i][0],P[i][1])>3||near(x,z)[0]<HW+1.35)continue;const gy=sample(x,z),y=o<HW+5?Math.max(gy,Y[i]-(o-HW-1.3)/3.7*1.24):gy;if(y<Y[i]-5)continue;
-   if(k===0&&rnd()<.3&&o>HW+3.5)blob(ch(x,z),x,y+.45,z,.55+rnd()*.6,[.22+rnd()*.1,.4+rnd()*.1,.16],.75);else tuft(x,y-.04,z,.8+rnd()*.8);}}
+   if(k===0&&rnd()<.3&&o>HW+3.5)VEG.put(ch(x,z,'t'),x,y,z,1+rnd()*.9,7);else tuft(x,y-.04,z,.8+rnd()*.8);}}
  // البنايات: من الخريطة بألوان العمارات، ثم عمارات إضافية على أطراف المدينة
  const walls=[[.93,.85,.71],[.89,.76,.6],[.95,.93,.86],[.85,.63,.49],[.91,.8,.59],[.8,.83,.83],[.86,.55,.4]],roofs=[[.66,.34,.25],[.6,.55,.5],[.72,.4,.3]];
  const house=(cx,cz,hw,hd,ang,h)=>{const c=Math.cos(ang),s=Math.sin(ang);let y=1e9,lo=-1e9;

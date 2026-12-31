@@ -42,9 +42,7 @@
    if(i%4===0){const m=at(i,0,0);for(let a=0;a<6;a++){const u=a/6*6.283,v=(a+1)/6*6.283,r=(t,d)=>[m[0]+Math.cos(t)*d*1.3,.2,m[2]+Math.sin(t)*d*2.6];b.quad(r(u,1),r(v,1),r(v,.55),r(u,.55),[.93,.91,.86],0);}}}
   // ---- النخيل والأعمدة ----
   const inStad=(l,s)=>l>68&&l<240&&s>164&&s<302;
-  const palm=(lat,s,k)=>{if(inStad(lat,s))return;if(MAX)k*=1.3;const b=ch(s,'t'),x=cx(s)-off(lat),h=6.5*k;b.box(x,-.1,s,.16*k,h,.16*k,[.45,.35,.22],0);
-   for(let a=0,N_=MAX?11:7;a<N_;a++){const u=a/N_*6.283+rnd(),r=2.6*k,m=[x+Math.cos(u)*r*.55,h+.5,s+Math.sin(u)*r*.55],e=[x+Math.cos(u)*r,h-.7,s+Math.sin(u)*r];
-    b.tri([x,h,s],[m[0]-Math.sin(u)*.5,m[1],m[2]+Math.cos(u)*.5],e,[.16,.42,.16],8);b.tri([x,h,s],e,[m[0]+Math.sin(u)*.5,m[1],m[2]-Math.cos(u)*.5],[.2,.48,.18],8);}};
+  const palm=(lat,s,k)=>{if(inStad(lat,s))return;if(MAX)k*=1.3;const b=ch(s,'t'),x=cx(s)-off(lat);VEG.put(b,x,-.1,s,8.6*k,(rnd()*2)|0);};
   const PALMS=[5,8,11,16][q.detail];
   for(let s=10;s<L;s+=[34,28,22,18][q.detail]){if(Math.abs(s-RS)<50)continue;palm(21.5,s,.9+rnd()*.25);if((s/2|0)%2)palm(-21.5,s,.9+rnd()*.2);}
   for(let s=24;s<L;s+=[40,30,24,20][q.detail]){if(Math.abs(s-RS)<50)continue;palm(0,s,.75+rnd()*.2);}
@@ -183,9 +181,7 @@
   const car=(x,y,s,ang)=>{const b=ch(s,'h'),c=CARS[(rnd()*6)|0];b.box(x,y+.35,s,.95,.65,2.15,c,10,ang);b.box(x,y+1,s,.86,.55,1.15,[.2,.26,.32],10,ang);
     if(MAX)for(const u of[-.95,.95])for(const v of[-1.35,1.35]){const C=Math.cos(ang),S=Math.sin(ang);b.box(x+u*C-v*S,y,s+u*S+v*C,.14,.6,.36,[.05,.05,.06],0,ang);}};
   // شجرة مستديرة (أشجار الشوارع)
-  const tree=(l,s,k)=>{if(inStad(l,s))return;const b=ch(s,'t'),x=cx(s)-off(l),c=[.17+rnd()*.07,.36+rnd()*.1,.13],R=2.3*k;b.box(x,0,s,.22*k,2.6*k,.22*k,[.36,.27,.17],0);
-    const P_=(a,y,r)=>[x+Math.cos(a*1.0472)*r,y,s+Math.sin(a*1.0472)*r];for(let a=0;a<6;a++){const y0=2.2*k,y1=3.6*k,y2=5.6*k;
-      b.tri([x,y0,s],P_(a,y1,R),P_(a+1,y1,R),c,8);b.quad(P_(a,y1,R),P_(a,y2-.6*k,R*.72),P_(a+1,y2-.6*k,R*.72),P_(a+1,y1,R),c,8);b.tri(P_(a,y2-.6*k,R*.72),[x,y2,s],P_(a+1,y2-.6*k,R*.72),[c[0]*1.2,c[1]*1.2,c[2]],8);}};
+  const tree=(l,s,k)=>{if(inStad(l,s))return;VEG.put(ch(s,'t'),cx(s)-off(l),0,s,7*k,[3,3,4,2][(rnd()*4)|0]);};
   // كورنيش البحر: ممشى، درابزين، صخور متراكمة، نخيل
   for(let s=0;s<L;s+=10){if(Math.abs(s-RS)<42)continue;const b=ch(s),u=coast(s),v=coast(s+10);
     b.quad(pt(u+10,.04,s),pt(-320,.04,s),pt(-320,.04,s+10),pt(v+10,.04,s+10),[.82,.79,.72],0);

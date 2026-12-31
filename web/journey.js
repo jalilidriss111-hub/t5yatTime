@@ -60,10 +60,8 @@
    for(let e=0;e<4;e++){const m=C[e],n=C[(e+1)%4];h.quad(p(m[0],m[1],0),p(n[0],n[1],0),p(n[0],n[1],H),p(m[0],m[1],H),col,18);}
    if(red){h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx*.6,0,H+2.4),p(-hx*.6,0,H+2.4),RED,0);h.quad(p(hx,hz,H),p(-hx,hz,H),p(-hx*.6,0,H+2.4),p(hx*.6,0,H+2.4),RED,0);h.tri(p(hx,-hz,H),p(hx,hz,H),p(hx*.6,0,H+2.4),RED,0);h.tri(p(-hx,hz,H),p(-hx,-hz,H),p(-hx*.6,0,H+2.4),RED,0);}
    else h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx,hz,H),p(-hx,hz,H),[.8,.77,.7],0);};
-  const tree=(s,lat,sz)=>{const r=F(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5)||(window.ORAN&&ORAN.inOran(s))||(window.SIDE&&SIDE.skip(s,lat)))return;const g=[.17+rnd()*.08,.36+rnd()*.12,.13],R=2.2*sz;t.box(x,0,z,.2*sz,2.4*sz,.2*sz,[.36,.27,.17],0);
-   for(let a=0;a<6;a++){const u=a*1.0472,v=u+1.0472,m=[x+Math.cos(u)*R,3.4*sz,z+Math.sin(u)*R],n=[x+Math.cos(v)*R,3.4*sz,z+Math.sin(v)*R];t.tri(m,n,[x,5.8*sz,z],g,8);t.tri(n,m,[x,1.8*sz,z],g,8);}};
-  const palm=(s,lat,sz)=>{const r=F(s,lat),x=r.x,z=r.z,H=6.5*sz;t.box(x,0,z,.16*sz,H,.16*sz,[.45,.35,.22],0);
-   for(let a=0;a<7;a++){const u=a*.9+s,m=[x+Math.cos(u)*1.6*sz,H+.4,z+Math.sin(u)*1.6*sz],e=[x+Math.cos(u)*3*sz,H-.8,z+Math.sin(u)*3*sz];t.tri([x,H,z],[m[0]-Math.sin(u)*.5,m[1],m[2]+Math.cos(u)*.5],e,[.16,.42,.16],8);t.tri([x,H,z],e,[m[0]+Math.sin(u)*.5,m[1],m[2]-Math.cos(u)*.5],[.2,.48,.18],8);}};
+  const tree=(s,lat,sz)=>{const r=F(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5)||(window.ORAN&&ORAN.inOran(s))||(window.SIDE&&SIDE.skip(s,lat)))return;VEG.put(t,x,0,z,7.6*sz,[2,3,3,4,5][(rnd()*5)|0]);};
+  const palm=(s,lat,sz)=>{if(window.SIDE&&SIDE.skip(s,lat))return;const r=F(s,lat);VEG.put(t,r.x,0,r.z,8.6*sz,(rnd()*2)|0);};
   const car=(s,lat,col)=>{box(h,s,lat,.35,.95,.65,2.15,col,10);box(h,s,lat,1,.86,.55,1.15,[.2,.26,.32],10);for(const u of[-.95,.95])for(const v of[-1.35,1.35])box(h,s+v,lat+u,0,.14,.6,.36,[.05,.05,.06]);};
   const stations=J.stations,nearSt=s=>stations.some(v=>s>v-20&&s<v+90);
   // ---- الطريق ----
@@ -77,7 +75,7 @@
    if(s%40===20)for(const d of[-1,1]){if(d>0&&window.SIDE&&SIDE.gap(s))continue;box(b,s,d*23.4,0,.12,9,.12,[.6,.62,.66],10);box(b,s,d*22.3,8.9,1.1,.12,.12,[.6,.62,.66],10);box(b,s,d*21.3,8.75,.3,.14,.18,[1,.85,.55],6);lamps.push({p:at(s,d*21.3,8.7),i:(s/40)|0,g:0});}}
   // ---- الأرض والمحيط ----
   for(let s=s0;s<s1;s+=40){const g=segAt(s),o=s-g.s0,D=g.data,e=Math.min(s1,s+40);
-   const gr=D?[[.62,.58,.5],[.58,.55,.47],[.5,.52,.34]]:g.gr,pick=(a)=>gr[Math.abs((s/160|0)*3+a)%gr.length];
+   const gr=D?[[.3,.46,.2],[.62,.58,.5],[.34,.48,.2]]:g.gr,pick=(a)=>gr[Math.abs((s/160|0)*3+a)%gr.length];
    const cs=D?D.coast[Math.min(D.coast.length-1,o/100|0)]:0,river=g.river&&Math.abs(o-(g.s1-g.s0)*g.river)<40;
    for(const d of[-1,1]){const lim=D&&d>0?cs:280,cuts=[24,Math.min(90,lim),Math.min(170,lim),lim];
     if(river){strip(s,e,d*24,d*300,-.05,[.1,.34,.44],7);continue;}

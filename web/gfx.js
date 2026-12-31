@@ -18,7 +18,7 @@ void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mt=int(c.a*255.
 const main3=prog(VS,`in vec3 w,col,nr;in vec4 sp;flat in int mt;out vec4 o;uniform mat4 SVP;
 uniform vec3 eye,fogc,sunDir,sunCol,amb,skyTop,paint,hlPos,hlDir;
 uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow,fx;uniform sampler2D atex;
-uniform sampler2DShadow smap;uniform sampler2D tA,tG;
+uniform sampler2DShadow smap;uniform sampler2D tA,tG,gTex;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
 void main(){
@@ -51,7 +51,8 @@ void main(){
    base=mix(base*(1.-.18*rim),vec3(.34,.28,.2)*(.55+.45*smoothstep(0.,8.,p.y)),in_);glow=night*in_*.45;spec=.1; }
  else if(mt==22){ glow=step(.5,fract(time*1.4)); }
  else if(mt==3){ float big=noise(w.xz*.045);base*=.82+.36*noise(w.xz*.09);
-   if(col.g>col.r){base=mix(base,base*vec3(1.3,1.08,.72),smoothstep(.45,.85,big));
+   if(col.g>col.r*.78&&col.b<col.g*.86&&abs(n.y)>.6){ vec3 gx=texture(gTex,w.xz*.16).rgb;gx=mix(gx,texture(gTex,w.yx*.045+.37).rgb,.4);base=gx*(1.15+.45*noise(w.xz*.09))*mix(vec3(1.),vec3(1.5,1.18,.85),max(smoothstep(0.,.14,col.r-col.g),.6*smoothstep(.55,.9,big))); }
+   else if(col.g>col.r){base=mix(base,base*vec3(1.3,1.08,.72),smoothstep(.45,.85,big));
      if(detail>0.&&dist<110.){float fine=noise(w.xz*3.1)*.6+noise(w.xz*9.7)*.4;base*=1.+(fine-.5)*.75*(1.-dist/110.);}}
    else if(detail>1.&&dist<120.)base*=.88+.24*noise(w.xz*1.4);
    float steep=1.-smoothstep(.72,.9,abs(n.y));

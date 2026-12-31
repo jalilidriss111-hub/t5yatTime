@@ -33,8 +33,7 @@
    for(let k=0;k<[0,2,4,6][q.detail];k++){const s=rnd()<.5?-1:1,o=s*(13+rnd()*rnd()*40),p=at(i,o,0),y=gy(p[0],p[2]),g=rnd()<.25?[.64,.6,.3]:[.3+rnd()*.15,.5+rnd()*.14,.18];
     for(let t=0;t<3;t++){const a=rnd()*6.28,x=p[0]+Math.cos(a)*.3,z=p[2]+Math.sin(a)*.3;b.tri([x-.13,y,z],[x+.13,y,z],[x+Math.cos(a)*.25,y+.5+rnd()*.5,z+Math.sin(a)*.25],g,8);}}}
   // أشجار وعمارات بعيدة
-  const tree=(x,z,s)=>{const b=ch(z,'t'),y=gy(x,z)-.3,g=[.17+rnd()*.1,.36+rnd()*.14,.15],seg=q.detail>1?9:6;b.box(x,y,z,.2*s,1.8*s,.2*s,[.34,.25,.16],0);
-   for(let lv=0;lv<3;lv++){const r=(2.2-lv*.55)*s,h=y+(1.2+lv*1.25)*s;for(let a=0;a<seg;a++){const u=a/seg*6.283,v=(a+1)/seg*6.283;b.tri([x+Math.cos(u)*r,h,z+Math.sin(u)*r],[x+Math.cos(v)*r,h,z+Math.sin(v)*r],[x,h+2.1*s,z],g.map(c=>c*(1+lv*.08)),8);}}};
+  const tree=(x,z,s)=>{VEG.put(ch(z,'t'),x,gy(x,z)-.3,z,7*s,[2,3,4,5][(rnd()*4)|0]);};
   for(let n=0;n<[30,55,90,130][q.detail];n++){const z=4+rnd()*(L-8),s=rnd()<.5?-1:1;tree(cx(z)+s*(18+rnd()*rnd()*120),z,.8+rnd()*.9);}
   // مباني المجسم بواجهات من الصور
   const tints=[[.95,.93,.88],[1,.9,.76],[.98,.98,.98],[.93,.8,.68],[.86,.9,.94]];

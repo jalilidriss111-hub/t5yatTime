@@ -141,9 +141,7 @@ function buildChunk(c){if(c.path!==1)return buildLink(c);
   band(-.17,.17,.55,[.8,.79,.75],0);
   if(D.town(s)&&i%12===5){const r=rd(s,0),p=[r.x,r.y,r.z];b.box(p[0],p[1],p[2],.16,9,.16,[.42,.44,.48],10,r.yaw);
    for(const d of[-1,1]){const m=at(s,d*1.6,9),l=at(s,d*3.2,8.86);b.box(m[0],m[1],m[2],.09,.14,1.65,[.42,.44,.48],10,r.yaw);b.box(l[0],l[1],l[2],.3,.18,.42,[1,.9,.65],6,r.yaw);lamps.push({p:l,i,g:r.y});}}}
- const tree=(x,y,z,sz,sn)=>{const g=[.14+rnd()*.08,.31+rnd()*.12,.14],R=2.3*sz;t.box(x,y-.3,z,.2*sz,2*sz,.2*sz,[.34,.25,.16],0);
-  for(let lv=0;lv<3;lv++){const r=(2.3-lv*.55)*sz,hh=y+(1.1+lv*1.25)*sz,col=sn>.3?g.map((v,n)=>v+(.93-v)*Math.min(1,sn*(.25+lv*.33))):g;
-   for(let a=0;a<6;a++){const u=a*1.0472,w=u+1.0472;t.tri([x+Math.cos(u)*r,hh,z+Math.sin(u)*r],[x+Math.cos(w)*r,hh,z+Math.sin(w)*r],[x,hh+2.1*sz,z],col,8);}}};
+ const tree=(x,y,z,sz,sn)=>{VEG.put(t,x,y-.3,z,7.4*sz,sn>.3?5+((rnd()*2)|0):[2,3,4,5][(rnd()*4)|0]);};
  // الأرض والأشجار
  const cell=D.cell;
  for(const[i,j]of D.byChunk[k]||[]){const a=D.v(i,j),e=D.v(i+1,j),f=D.v(i+1,j+1),g=D.v(i,j+1);if(!e||!f||!g)continue;
@@ -211,7 +209,7 @@ const sm=sim;sim=function(dt){
      const x=P.st.x-q.P[bi][0],z=P.st.z-q.P[bi][1],u=Math.max(0,bi*4+x*q.T[bi][0]+z*q.T[bi][1]),lat=x*q.Nr[bi][0]+z*q.Nr[bi][1];if(lat>-6&&lat<15)commit(u,lat);}}}}
  else if(game.on&&W.side){load(P.idx);
   W.chunks=(W.hwChunks.filter(c=>c.on&&Math.hypot(c.x-P.st.x,c.z-P.st.z)<700));
-  W.hi=P.s<120?10.5:8.8;W.lo=P.s<120?-4+5.35*smooth((P.s-30)/90):1.35;if(W.lo===0)W.lo=.01;if(P.s>W.len-30)leave();}
+  const nar=smooth((P.s-60)/120);W.hi=16-7.2*nar;W.lo=-6.5+7.85*nar;if(W.lo===0)W.lo=.01;if(P.s>W.len-30)leave();}
  sm(dt);};
 function draw(E,eye,q){const u=main3.u,I=T(0,0,0);
  if(!S&&!(W.journey&&!W.rev))return;

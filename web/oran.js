@@ -21,7 +21,7 @@ function build(g){
  const card=(d,a,b,c,e,u0,v0,u1,v1,k)=>{push(d,a,u0,v1,k);push(d,b,u1,v1,k);push(d,c,u1,v0,k);push(d,a,u0,v1,k);push(d,c,u1,v0,k);push(d,e,u0,v0,k);};
  const cross=(d,x,y,z,w,h,u0,v0,u1,v1)=>{const a=rnd()*3.14;for(const t of[a,a+1.5708]){const cx=Math.cos(t)*w/2,cz=Math.sin(t)*w/2;card(d,[x-cx,y,z-cz],[x+cx,y,z+cz],[x+cx,y+h,z+cz],[x-cx,y+h,z-cz],u0,v0,u1,v1,.85+rnd()*.25);}};
  const TR=[[.01,.69,.389,.996,1.28],[.397,.652,.701,.996,.89],[.744,.718,.99,.996,.89]];
- const tree=(x,y,z,h)=>{const t=TR[(rnd()*3)|0];cross(tr,x,y-.2,z,h*t[4],h,t[0],t[1],t[2],t[3]);};
+ const tree=(x,y,z,h)=>{VEG.put(M,x,y-.2,z,h,[0,1,2,3,4][(rnd()*5)|0]);};
  const tuft=(x,y,z)=>{const i=(rnd()*4)|0,w=1.3+rnd()*.9;cross(gr,x,y,z,w,w*.5,i*.25+.002,0,i*.25+.248,1);};
  // ---- جبل المرجاجو ----
  const C=at(MO,HL,0),A=at(MO+4,HL,0),Bn=at(MO,HL+4,0),tx=(A[0]-C[0]),tz=(A[2]-C[2]),tl=Math.hypot(tx,tz),ux=tx/tl,uz=tz/tl,nl=Math.hypot(Bn[0]-C[0],Bn[2]-C[2]),nx=(Bn[0]-C[0])/nl,nz=(Bn[2]-C[2])/nl;
