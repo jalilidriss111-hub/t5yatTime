@@ -18,28 +18,29 @@ function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHAD
 const VS=`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=3) in vec3 nrm;
 uniform mat4 VP,M,SVP;out vec3 w,col,nr;out vec4 sp;flat out int mt;
 void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;mt=int(c.a*255.+.5);sp=SVP*q;gl_Position=VP*q;}`;
-const main3=prog(VS,`in vec3 w,col,nr;in vec4 sp;flat in int mt;out vec4 o;uniform mat4 SVP;
-uniform vec3 eye,fogc,sunDir,sunCol,amb,skyTop,paint,hlPos,hlDir;
-uniform vec2 ppos,pfwd;uniform float backK,fogD,wet,night,shadowOn,time,hlPow,hlRange,tint,emis,detail,brakeGlow,fx;uniform sampler2D atex;
+const main3=prog(VS,`precision mediump float;
+in highp vec3 w;in vec3 col,nr;in highp vec4 sp;flat in int mt;out vec4 o;uniform highp mat4 SVP;
+uniform highp vec3 eye,hlPos,hlDir;uniform vec3 fogc,sunDir,sunCol,amb,skyTop,paint;
+uniform highp vec2 ppos;uniform highp float time,hlRange;uniform vec2 pfwd;uniform float backK,fogD,wet,night,shadowOn,hlPow,tint,emis,detail,brakeGlow,fx;uniform sampler2D atex;
 uniform sampler2DShadow smap;uniform sampler2D tA,tG,gTex;
 uniform sampler2D tN;
-float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(tN,(i+f+.5)/256.,0.).r;}
+float h21(highp vec2 p){highp float k=dot(p,vec2(127.1,311.7));return fract(sin(k)*43758.5453);}
+float noise(highp vec2 p){highp vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(tN,(i+f+.5)/256.,0.).r;}
 void main(){
- vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
+ vec3 n=normalize(cross(dFdx(w),dFdy(w)));highp vec3 v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
  if(dot(nr,nr)>.3){vec3 s=normalize(nr);if(dot(s,n)<0.)s=-s;n=s;}
- mediump vec3 base=col;mediump float spec=0.,refl=0.,glow=0.;float dist=length(eye-w);
+ mediump vec3 base=col;mediump float spec=0.,refl=0.,glow=0.;highp float dist=length(eye-w);
  if(mt==23){ // المقصورة: سماء من النوافذ، ظلام نحو الأرجل، شمس من الزجاج، وأعمدة الإنارة تمر ليلا
    float up=n.y*.5+.5,ao=mix(.55,1.,smoothstep(eye.y-.95,eye.y-.12,w.y));vec3 skyT=mix(vec3(1.),skyTop/max(max(skyTop.r,max(skyTop.g,skyTop.b)),.001),.2);
    vec3 b=col*1.05+.04;vec3 c=b*(amb*mix(vec3(.82,.76,.7),skyT*1.18,up)*ao+sunCol*(.08+.42*max(dot(n,sunDir),0.))*smoothstep(eye.y-.55,eye.y-.1,w.y)+.1*ao);
    c+=sunCol*.1*pow(max(dot(reflect(-v,n),sunDir),0.),24.);
-   float pass=pow(.5+.5*cos((eye.x+eye.z)*.157),10.);c+=night*(b+.03)*(vec3(.55,.36,.14)*pass*up+vec3(.03,.07,.13)*(1.-up*.5));
+   highp float pass=pow(.5+.5*cos((eye.x+eye.z)*.157),10.);c+=night*(b+.03)*(vec3(.55,.36,.14)*pass*up+vec3(.03,.07,.13)*(1.-up*.5));
    o=vec4(c,1.);return;}
  if(mt==1||mt==9||mt==19){ if(mt==19)base=vec3(.2,.21,.24);
    if(detail>0.&&dist<90.){float g=noise(w.xz*9.);base*=.92+.16*g;if(detail>1.)base*=.93+.14*noise(w.xz*.7);}
    refl=wet*.55;spec=.08+wet*.7;base*=1.-wet*.38; }
  else if(mt==18&&abs(n.y)<.5){ // واجهة بنوافذ مرسومة في الشيدر بدل مثلثات
-   vec2 t=normalize(vec2(-n.z,n.x)),g=vec2(dot(w.xz,t)/3.,(w.y-.9)/3.2),f=fract(g),a=clamp(fwidth(g),.002,1.);
+   highp vec2 t=normalize(vec2(-n.z,n.x)),g=vec2(dot(w.xz,t)/3.,(w.y-.9)/3.2),f=fract(g),a=clamp(fwidth(g),.002,1.);
    #define BOX(lo,hi) (smoothstep(lo-a,lo+a,f)-smoothstep(hi-a,hi+a,f))
    vec2 k=BOX(vec2(.2,.2),vec2(.8,.78)),fr=BOX(vec2(.14,.13),vec2(.86,.84));
    float near=1.-clamp(max(a.x,a.y)*3.-.4,0.,1.),m=k.x*k.y,fm=max(fr.x*fr.y-m,0.),
@@ -50,8 +51,8 @@ void main(){
    base=mix(base,mix(pane,col*.8,cross_*near),mix(.26,m,near)*ok);
    m*=ok*near;spec=.6*m;refl=(.2+.2*glass)*m;glow=night*mix(.2,m,near)*ok*step(.6,h21(floor(g)))*.85; }
  else if(mt==20){ // رواق بأقواس مدببة
-   vec2 t=normalize(vec2(-n.z,n.x));vec2 p=vec2(mod(dot(w.xz,t),6.)-3.,mod(w.y,11.));float x=abs(p.x);
-   float d=p.y<6.?x-2.1:length(vec2(x+1.2,p.y-6.))-3.3;float in_=1.-smoothstep(-.08,.08,d),rim=(1.-smoothstep(.3,.45,abs(d-.35)));
+   vec2 t=normalize(vec2(-n.z,n.x));highp vec2 p=vec2(mod(dot(w.xz,t),6.)-3.,mod(w.y,11.));highp float x=abs(p.x);
+   highp float d=p.y<6.?x-2.1:length(vec2(x+1.2,p.y-6.))-3.3;float in_=1.-smoothstep(-.08,.08,d),rim=(1.-smoothstep(.3,.45,abs(d-.35)));
    base=mix(base*(1.-.18*rim),vec3(.34,.28,.2)*(.55+.45*smoothstep(0.,8.,p.y)),in_);glow=night*in_*.45;spec=.1; }
  else if(mt==22){ glow=step(.5,fract(time*1.4)); }
  else if(mt==3){ float big=noise(w.xz*.045);base*=.82+.36*noise(w.xz*.09);
@@ -63,7 +64,7 @@ void main(){
    if(steep>0.){float band=noise(vec2((w.x+w.z)*.12,w.y*.9));base=mix(base,mix(vec3(.55,.47,.36),vec3(.8,.72,.58),band)*(.8+.4*noise(w.xz*.8+w.y)),steep);}
    base*=1.-wet*.2; }
  else if(mt==11){ base*=.8+.3*step(.45,fract(w.y*3.6))+.12*noise(w.xz*2.); spec=.12+wet*.4; }
- else if((mt==2||mt==12||mt==13)&&abs(n.y)<.5){ vec2 t=normalize(vec2(-n.z,n.x));float u=dot(w.xz,t);
+ else if((mt==2||mt==12||mt==13)&&abs(n.y)<.5){ vec2 t=normalize(vec2(-n.z,n.x));highp float u=dot(w.xz,t);
    vec3 tx=mt==13?texture(tG,vec2(u/11.,-w.y/11.)).rgb:texture(tA,vec2(u/10.5,-w.y/24.8)).rgb;
    base=mt==2?tx*(col*.45+.6):tx; if(mt==13){spec=.6;refl=.22;}
    float dark=1.-smoothstep(.35,.55,dot(tx,vec3(.33)));
@@ -78,20 +79,20 @@ void main(){
  else if(mt==16){ spec=.6;refl=.25; glow=night*step(.58,h21(floor(vec2((w.x+w.z)/2.6,w.y/3.2))))*.85; }
  if(mt==6){o=vec4(col*emis,1.);return;}
  float sh=1.;
- if(shadowOn>0.){vec4 so=SVP*vec4(w+n*.22,1.);vec3 s=so.xyz/so.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){float a=0.,px=1./float(textureSize(smap,0).x);
-   for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px*2.4,s.z-.0016));sh=a*.25;}}
+ if(shadowOn>0.){highp vec4 so=SVP*vec4(w+n*.22,1.);highp vec3 s=so.xyz/so.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){if(dist>85.)sh=texture(smap,vec3(s.xy,s.z-.0016));else{float a=0.,px=1./float(textureSize(smap,0).x);
+   for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px*2.4,s.z-.0016));sh=a*.25;}}}
  float ao=1.;
- if(fx>0.&&mt!=4&&mt!=5&&mt!=6){ // Ultra: ظل تلامس وخامات إجرائية
+ if(fx>0.&&mt!=4&&mt!=5&&mt!=6&&(dist<85.||mt==7)){ // Ultra: ظل تلامس وخامات إجرائية
    float near=1.-smoothstep(60.,220.,dist),wall=step(abs(n.y),.5);
    if(mt==0||mt==14||mt==18||mt==20)ao=mix(1.,mix(.62,1.,smoothstep(0.,4.5,w.y)),wall);
    if(mt==19){float x=abs(col.r*43.-21.5),trk=exp(-pow((mod(x-6.9,3.9)-1.95)*1.6,2.));base*=1.-.1*trk+(noise(w.xz*7.)-.5)*.22*near;spec=max(spec,.16+.1*trk);}
-   else if(mt==14||mt==20){vec2 t=normalize(vec2(-n.z,n.x));vec2 g=wall>0.?vec2(dot(w.xz,t)/1.8,w.y/.9):w.xz/2.4;g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g);
+   else if(mt==14||mt==20){vec2 t=normalize(vec2(-n.z,n.x));highp vec2 g=wall>0.?vec2(dot(w.xz,t)/1.8,w.y/.9):w.xz/2.4;g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g);
      base*=1.-.14*near*max(step(f.x,.04),step(f.y,.07));base*=.93+.14*h21(floor(g));}
-   else if(mt==0&&n.y>.9&&base.r>.55){vec2 g=w.xz/1.4;base*=(1.-.1*near*max(step(fract(g.x),.05),step(fract(g.y),.05)))*(.95+.1*h21(floor(g)));}
+   else if(mt==0&&n.y>.9&&base.r>.55){highp vec2 g=w.xz/1.4;base*=(1.-.1*near*max(step(fract(g.x),.05),step(fract(g.y),.05)))*(.95+.1*h21(floor(g)));}
    else if(mt==0&&base.r>base.g*1.45&&abs(n.y)>.3&&abs(n.y)<.97)base*=1.-.25*near*step(.6,fract(w.y*2.6));
    else if(mt==8)base*=.72+.56*noise(w.xz*5.+w.y*3.);
    else if(mt==3)base*=.9+.2*noise(w.xz*1.7);
-   else if(mt==7){vec2 p=w.xz*.55+time*vec2(.5,.3);float a=noise(p),bx=noise(p+vec2(.3,0.))-a,bz=noise(p+vec2(0.,.3))-a;n=normalize(vec3(-bx*.9,1.,-bz*.9));
+   else if(mt==7){highp vec2 p=w.xz*.55+time*vec2(.5,.3);float a=noise(p),bx=noise(p+vec2(.3,0.))-a,bz=noise(p+vec2(0.,.3))-a;n=normalize(vec3(-bx*.9,1.,-bz*.9));
      float ca=pow(1.-abs(noise(w.xz*.21+time*.4)-noise(w.xz*.27-time*.3)),9.);base+=ca*vec3(.05,.13,.13);spec=1.4;refl=.62;}
  }
  mediump vec3 atx=texture(atex,w.xz*.22).rgb;
@@ -100,42 +101,42 @@ void main(){
  if(mt==1||mt==19){
    float fade=1.-smoothstep(15.,70.,dist);
    if(fade>0.&&detail>0.)n=normalize(n+vec3(atx.r-.35,0.,atx.g-.35)*.16*fade*(1.-wet));
-   if(wet>0.&&n.y>.9){puddle=smoothstep(.56,.74,noise(w.xz*.17)*.7+noise(w.xz*.61)*.3);
-     base*=1.-.35*puddle;refl=mix(wet*.42,.6,puddle);spec=mix(.6,.85,puddle);}}
+   if(wet>0.&&n.y>.9&&dist<85.){puddle=smoothstep(.56,.74,noise(w.xz*.17)*.7+noise(w.xz*.61)*.3);
+     puddle*=1.-smoothstep(65.,85.,dist);base*=1.-.35*puddle;refl=mix(wet*.42,.6,puddle);spec=mix(.6,.85,puddle);}}
  float d=max(dot(n,sunDir),0.)*sh;
  mediump vec3 skyT=mix(vec3(1.),skyTop/max(max(skyTop.r,max(skyTop.g,skyTop.b)),.001),.24);
  mediump vec3 hemi=amb*mix(vec3(.8,.72,.6),skyT*1.1,n.y*.5+.5);
  mediump vec3 c=base*(hemi*ao+sunCol*d*mix(1.,ao,.5));
  if(fx>0.)c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.12),0.);
  vec3 r=reflect(-v,n);
- if(mt==4||mt==5){mediump float nv=max(dot(n,v),0.),F=(mt==5?.18:.09)+.7*pow(1.-nv,4.),day=1.-night*.85;
+ if(mt==4||mt==5){mediump float nv=max(dot(n,v),0.),F=(mt==5?.18:.12)+.72*pow(1.-nv,4.),day=1.-night*.85;
    mediump vec3 env=mix(fogc*.16,skyTop*1.05,smoothstep(-.05,.3,r.y));
-   env=mix(env,fogc*1.15+(sunCol*.3+.1)*day,exp(-pow((r.y-.07)*11.,2.)));
+   env=mix(env,fogc*1.15+(sunCol*.3+.1)*day,exp(-pow((r.y-.07)*15.,2.)));
    env+=sunCol*.35*pow(max(dot(r,sunDir),0.),16.)*sh;
    if(mt==4)env*=mix(vec3(1.),base*1.5+.3,.35);
    c=mix(c,env,F);}
  else if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
  if(mt==4){float rd=max(dot(r,sunDir),0.),rim=1.-max(dot(n,v),0.);
-   c+=sunCol*(pow(rd,380.)*1.8)*sh+base*sunCol*pow(rd,10.)*sh*.3+skyT*rim*rim*rim*.07;}
+   c+=sunCol*(pow(rd,520.)*2.4)*sh+base*sunCol*pow(rd,10.)*sh*.3+skyT*rim*rim*rim*.07;}
  c+=sunCol*spec*pow(max(dot(r,sunDir),0.),(mt==1||mt==19)?60.:28.)*sh*.6;
  if(mt==1||mt==19){mediump float g1=1.-max(dot(n,v),0.);g1*=g1;c+=(skyT*.05+sunCol*.04)*g1*g1*(1.-night)*(.4+1.6*atx.r);}
  // الأضواء الأمامية
- if(hlPow>0.){vec3 q=w-hlPos;vec2 fw=normalize(hlDir.xz);float x=dot(q.xz,fw),z=dot(q.xz,vec2(-fw.y,fw.x));
+ if(hlPow>0.){highp vec3 q=w-hlPos;vec2 fw=normalize(hlDir.xz);highp float x=dot(q.xz,fw),z=dot(q.xz,vec2(-fw.y,fw.x));
   if(x>0.&&x<hlRange){float hi=step(80.,hlRange);float wd=1.1+x*mix(.2,.12,hi);
    float a=(z-.62)/wd,b=(z+.62)/wd;float lat=min(1.,exp(-a*a*1.6)+exp(-b*b*1.6));
    float far=pow(1.-x/hlRange,1.3)*smoothstep(0.,5.,x);
-   float hgt=q.y+1.-hlDir.y*x;float cut=mix(1.-smoothstep(.75,1.15,hgt),1.-smoothstep(1.5,3.5+x*.08,hgt),hi);
+   highp float hgt=q.y+1.-hlDir.y*x;float cut=mix(1.-smoothstep(.75,1.15,hgt),1.-smoothstep(1.5,3.5+x*.08,hgt),hi);
    float att=lat*far*cut*hlPow;att=att/(1.+att*.45);
    float ndl=.55+.45*max(dot(n,-normalize(q)),0.);
    c+=(base*2.1+.012)*att*ndl*vec3(1.,.95,.84);
    if(wet>0.&&(mt==1||mt==9||mt==19))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),mix(60.,260.,puddle))*att*(1.+2.*puddle);}}
  c+=vec3(1.,.78,.42)*glow*.95;
  // بقع أعمدة الإنارة مدمجة في الأسفلت (col.r = الموضع العرضي)
- if(mt==19&&night>0.){float x=abs(col.r*43.-21.5)-17.6,z=mod(w.z,40.)-20.,p=max(0.,1.-length(vec2(x,z))/8.);c+=vec3(1.,.75,.4)*p*(wet>0.?.2:.3);}
+ if(mt==19&&night>0.){highp float x=abs(col.r*43.-21.5)-17.6,z=mod(w.z,40.)-20.,p=max(0.,1.-length(vec2(x,z))/8.);c+=vec3(1.,.75,.4)*p*(wet>0.?.2:.3);}
  // إنارة الجامع ليلا
  if(mt==14)c+=night*base*vec3(.9,.68,.34)*.7;
  if(mt==15)c+=night*vec3(1.,.7,.24)*(.25+base.r*.55);
- float f=1.-exp(-pow(dist*fogD,2.));
+ highp float f=1.-exp(-pow(dist*fogD,2.));
  if(mt==14||mt==15)f*=.4;
  f=max(f,backK*smoothstep(30.,75.,-dot(w.xz-ppos,pfwd)));
  f*=mix(1.,.82,smoothstep(14.,60.,w.y));
@@ -185,7 +186,7 @@ vec3 fxaa(){vec3 m=texture(t,q).rgb;if(aa<.5)return m;
  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
  vec3 a=.5*(texture(t,q+dir*(-1./6.)).rgb+texture(t,q+dir*(1./6.)).rgb),bb=a*.5+.25*(texture(t,q-dir*.5).rgb+texture(t,q+dir*.5).rgb);
  float lb=lum(bb);return lb<lo||lb>hi?a:bb;}
-void main(){vec3 c=fxaa()+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=max(c,0.);vec3 l=pow(c,vec3(2.1))*1.15;l=clamp((l*(2.51*l+.03))/(l*(2.43*l+.59)+.14),0.,1.);c=pow(l,vec3(1./2.2));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.3);float y=dot(c,vec3(.3,.6,.1));c=mix(vec3(y),c,1.14);c*=mix(vec3(.93,.97,1.07),vec3(1.05,1.015,.95),smoothstep(.12,.75,y));o=vec4(c,1.);}`);
+void main(){vec3 c=fxaa()+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=max(c,0.);vec3 l=pow(c,vec3(2.1))*1.15;l=clamp((l*(2.51*l+.03))/(l*(2.43*l+.59)+.14),0.,1.);c=pow(l,vec3(1./2.2));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.4);float y=dot(c,vec3(.3,.6,.1));c=mix(vec3(y),c,1.14);c*=mix(vec3(.93,.97,1.07),vec3(1.05,1.015,.95),smoothstep(.12,.75,y));o=vec4(c,1.);}`);
 for(const p of[main3,skyP]){gl.useProgram(p.p);gl.uniform1i(p.u.tN,9);}
 // مؤثرات: نقاط/خطوط شفافة (دخان، مطر، أضواء)
 const fxP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=2) in float s;uniform mat4 VP;uniform float H;out vec4 col;
@@ -249,10 +250,10 @@ function postProcess(q){const W=RT.w,H=RT.h;
  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
  if(q.bloom){gl.useProgram(blurP.p);gl.uniform1i(blurP.u.t,0);gl.viewport(0,0,W>>2,H>>2);
   const pass=(src,dst,dx,dy,thr)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst);gl.bindTexture(gl.TEXTURE_2D,src);gl.uniform2f(blurP.u.d,dx,dy);gl.uniform1f(blurP.u.thr,thr);gl.drawArrays(gl.TRIANGLES,0,3);};
-  for(let i=0;i<q.bloom;i++){pass(i?RT.b:RT.t,RT.fa,(4+i*3)/W,0,i?0:.82);pass(RT.a,RT.fb,0,(4+i*3)/H,0);}}
+  for(let i=0;i<q.bloom;i++){pass(i?RT.b:RT.t,RT.fa,(4+i*3)/W,0,i?0:.94);pass(RT.a,RT.fb,0,(4+i*3)/H,0);}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(compP.p);
  gl.bindTexture(gl.TEXTURE_2D,RT.t);gl.uniform1i(compP.u.t,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,RT.b);gl.uniform1i(compP.u.b,1);
- gl.uniform1f(compP.u.k,q.bloom?.75:0);gl.uniform1f(compP.u.aa,RT.aa&&q.msaa?1:0);gl.uniform2f(compP.u.px,1/W,1/H);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.uniform1f(compP.u.k,q.bloom?(save.race.time===2?.45:.32):0);gl.uniform1f(compP.u.aa,RT.aa&&q.msaa?1:0);gl.uniform2f(compP.u.px,1/W,1/H);gl.drawArrays(gl.TRIANGLES,0,3);
  // نفصل النسيج: الإطار الجاي يرسم فيه
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);
 }
