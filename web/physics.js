@@ -9,6 +9,7 @@ const HANDLING={
  duster:{lock:.50,turn:3.3, lat:.92, v0:18,assist:.65,lean:2.2},
  p208:  {lock:.68,turn:11,  lat:1.28,v0:30,assist:.85,lean:.9},
  megane:{lock:.50,turn:5.0, lat:1.20,v0:23,assist:.80,lean:1.1},
+ golf6: {lock:.57,turn:7.6, lat:1.44,v0:30,assist:.90,lean:.68},
  golf7: {lock:.57,turn:7.5, lat:1.42,v0:30,assist:.90,lean:.7},
  clio:  {lock:.72,turn:13,  lat:1.52,v0:36,assist:.75,lean:1.1},
  a6:    {lock:.42,turn:3.4, lat:1.34,v0:21,assist:.95,lean:.55},
