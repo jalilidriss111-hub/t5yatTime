@@ -36,15 +36,17 @@ function dataChrea(){const d=SIDE_DATA,pts=bin(d.p,Float32Array),n=d.n,P=[],Y=[]
  return{P,Y,v,byChunk,bld,cell:d.cell,snow:i=>sn[Math.max(0,Math.min(n-1,i|0))],town:s=>s<L,
   signs:[[120,'بني تامو ترحب بكم','الشريعة 28 كم'],[2600,'بني تامو','البليدة ← الشريعة',BLUE],[L-200,'البليدة','الشريعة 18 كم'],[L+2500,'الحظيرة الوطنية للشريعة','حافظوا على الطبيعة'],
    [L+(sn.findIndex((x,i)=>i>d.legAt&&x>.25)-d.legAt)*4,'طريق الثلج','سوق بحذر',BLUE],[end-2500,'الشريعة','محطة التزلج ↑'],[end-300,'ترجعو للطريق السيار','تهلاو',BLUE]]};}
-function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=125,arc=R*3.49,n=Math.round((600+arc+450)/4);let cx=0,cz=0;
- for(let i=0;i<n;i++){const s=i*4;P.push([x,z]);const k=Math.max(0,Math.min(1,s/600));Y.push(34*k*k*(3-2*k)*Math.min(1,(n*4-s)/600));
-  if(i===150){cx=x-Math.cos(psi)*R;cz=z+Math.sin(psi)*R;}if(s>=600&&s<600+arc)psi-=4/R;else if(s<600)psi=.14*Math.sin(s/600*6.283);x+=Math.sin(psi)*4;z+=Math.cos(psi)*4;}
+function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=88,arc=R*3.49,n=Math.round((600+arc+450)/4);let cx=0,cz=0,a0=0;
+ for(let i=0;i<n;i++){const s=i*4;P.push([x,z]);const k=Math.max(0,Math.min(1,s/600));Y.push(34*k*k*(3-2*k)*Math.min(1,(n*4-s)/450));
+  if(i===150){a0=psi;cx=x-Math.cos(psi)*R;cz=z+Math.sin(psi)*R;}if(s>=600&&s<600+arc)psi-=4/R;else if(s<600)psi=.14*Math.sin(s/600*6.283);x+=Math.sin(psi)*4;z+=Math.cos(psi)*4;}
  const cell=20,byChunk=[],seen=new Map();
  for(let i=0;i<n;i+=4){const gx=Math.round(P[i][0]/cell),gz=Math.round(P[i][1]/cell);for(let a=-16;a<=16;a++)for(let b=-16;b<=16;b++){const key=(gx+a)+','+(gz+b);if(a*a+b*b>256||seen.has(key))continue;
    const X=(gx+a)*cell,Z=(gz+b)*cell;let best=1e9,y=0,low=1e9,j0=0;for(let j=0;j<n;j+=3){const q=(P[j][0]-X)**2+(P[j][1]-Z)**2;if(q<best){best=q;y=Y[j];j0=j;}if(q<34*34)low=Math.min(low,Y[j]);}
-   const d=Math.sqrt(best),dc=Math.hypot(X-cx,Z-cz);let h=Math.min(y,low)-.8-Math.max(0,d-60)*.07;if(dc<R-34)h=Math.max(h,Y[150]-.8+Math.max(0,1-dc/(R-34))*3);
-   const g=dc<70?[.78,.74,.66]:[[.3,.46,.22],[.36,.5,.24],[.62,.58,.5]][Math.abs(a*7+b*3)%3];seen.set(key,{p:[X,h,Z],c:g});(byChunk[(j0/40)|0]||(byChunk[(j0/40)|0]=[])).push([gx+a,gz+b]);}}
- return{P,Y,v:(x,z)=>seen.get(x+','+z),byChunk,bld:[],cell,snow:()=>0,town:()=>true,monument:{x:cx,z:cz,y:Y[150]-6,r:R},
+   const d=Math.sqrt(best),dc=Math.hypot(X-cx,Z-cz);let h=Math.min(y,low)-.8-Math.max(0,d-60)*.07;if(dc<R+150)h=Math.min(low,Y[150])-.8-Math.max(0,dc-R-95)*.08;
+   const g=[[.3,.46,.22],[.36,.5,.24],[.62,.58,.5]][Math.abs(a*7+b*3)%3];seen.set(key,{p:[X,h,Z],c:g});(byChunk[(j0/40)|0]||(byChunk[(j0/40)|0]=[])).push([gx+a,gz+b]);}}
+ return{P,Y,v:(x,z)=>seen.get(x+','+z),byChunk,bld:[],cell,snow:()=>0,town:()=>true,monument:{x:cx,z:cz,y:Y[150]-.55,r:R,
+   // اتجاه القوس: من بدايته (نحو المركز) حتى نهايته
+   t0:Math.atan2(P[150][1]-cz,P[150][0]-cx),t1:Math.atan2(P[150+Math.floor(arc/4)][1]-cz,P[150+Math.floor(arc/4)][0]-cx),tm:Math.atan2(P[150+Math.floor(arc/8)][1]-cz,P[150+Math.floor(arc/8)][0]-cx)},
   signs:[[90,'رياض الفتح','مقام الشهيد ↑',BLUE],[520,'مقام الشهيد','المجد والخلود لشهدائنا'],[n*4-280,'ترجعو للطريق السيار','تهلاو',BLUE]]};}
 // ---- تحويل بيانات الطريق الجانبي إلى مكانها الحقيقي: منحدر الدخول + الطريق + دوران + رجوع + منحدر الخروج ----
 const smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
@@ -78,7 +80,7 @@ function prepare(e){
  const all=[];for(const q of paths)for(const p of q.P)all.push(p);
  all.forEach((p,i)=>{const k=Math.floor(p[0]/48)+','+Math.floor(p[1]/48);if(!hash.hash.has(k))hash.hash.set(k,[]);hash.hash.get(k).push(i);});
  const chunks=[],cmap=paths.map((q,k)=>{const out=[];for(let c=0;c*40<q.P.length-1;c++){const p=q.P[Math.min(q.P.length-1,c*40+20)],o={x:p[0],z:p[1],m:null,mt:null,mh:null,sn:null,M:T(0,0,0),on:false,path:k,k:c};out.push(o);chunks.push(o);}return out;});
- let mo=null;if(d.monument){const w=tw(d.monument.x,d.monument.z);mo={x:w[0],z:w[1],y:d.monument.y+hy,r:d.monument.r};}
+ let mo=null;if(d.monument){const w=tw(d.monument.x,d.monument.z);mo={x:w[0],z:w[1],y:d.monument.y+hy,r:d.monument.r,raw:d.monument};}
  const D_=Object.assign({},d,{monument:mo,v:(i,j)=>{const a=d.v(i,j);if(!a)return null;const w=tw(a.p[0],a.p[2]);return{p:[w[0],a.p[1]+hy,w[1]],c:a.c};}});
  // تغطية الثلج تدريجية على 600 متر
  let first=-1;for(let i=0;i<n;i++)if(d.snow(i)>.25){first=i;break;}
@@ -87,7 +89,7 @@ function prepare(e){
  S={e,D:D_,paths,map,cmap,chunks,hw,hy,hash,tw,ti,ang:Math.atan2(-dx,dz),inSL,endS:os,endL:13,cover,first,mon:null,a,b,c,z,
   w:{id:'side',side:e.id,detail:jW.detail,info:Object.assign({},jW.info,{loop:0,free:1,park:0,name:e.id==='maqam'?'مقام الشهيد':'بني تامو ← الشريعة'}),P:P_,Y,T:N.T,Nr:N.Nr,N:P_.length,chunks:[],lamps:[],bumps:[],len,period:len,nocp:1,hi:8.8,lo:1.35,
    noAds:s=>{const i=s/4;return i<a+20||(i>b-20&&i<c+20)||i>z-20;}}};
- if(mo)S.mon=monument();}
+ S.all=paths.flatMap(q=>q.P);D=S.D;if(mo)S.mon=monument();}
 // ---- بناء قطعة من العالم الجانبي ----
 const clear=(x,z,r)=>{const H=S.hash.hash,cx=Math.floor(x/48),cz=Math.floor(z/48);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of H.get((cx+i)+','+(cz+j))||[]){const p=S.all[n];if((p[0]-x)**2+(p[1]-z)**2<r*r)return false;}return true;};
 function groundY(x,z){const c=D.cell,q=S.ti(x,z),i=Math.floor(q[0]/c),j=Math.floor(q[1]/c),a=D.v(i,j),b=D.v(i+1,j),d=D.v(i,j+1),e=D.v(i+1,j+1);if(!a||!b||!d||!e)return null;const u=q[0]/c-i,v=q[1]/c-j;return(a.p[1]*(1-u)+b.p[1]*u)*(1-v)+(d.p[1]*(1-u)+e.p[1]*u)*v;}
@@ -155,7 +157,7 @@ function buildChunk(c){if(c.path!==1)return buildLink(c);
   const cv=[a,e,f,g].map(o=>o.c[0]>.55&&o.c[2]>.55?Math.min(1,.55+D.snow(k*40+20)):0);if(cv.some(v=>v>0))snowQuad(sg,q,cv,.035);
   const forest=col[1]>col[0]*1.02&&col[1]<.62;
   if(!D.monument&&(forest||white)){const m=[1,2,3,4][det];for(let n=0;n<m;n++){if(rnd()>(white?.3:.75))continue;const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(!clear(x,z,19)||hwDist(x,z)<40)continue;const y=groundY(x,z),r=Math.max(0,k*40);if(y!==null)tree(x,y,z,.8+rnd()*.8,D.snow(k*40+20));}}
-  else if(rnd()<(D.monument?.14:.04)){const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(clear(x,z,19)&&hwDist(x,z)>40&&!(D.monument&&Math.hypot(x-D.monument.x,z-D.monument.z)<85)){const y=groundY(x,z);if(y!==null)tree(x,y,z,.7+rnd()*.6,D.snow(k*40+20));}}}
+  else if(rnd()<(D.monument?.14:.04)){const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(clear(x,z,19)&&hwDist(x,z)>40&&!(D.monument&&Math.hypot(x-D.monument.x,z-D.monument.z)<D.monument.r+100)){const y=groundY(x,z);if(y!==null)tree(x,y,z,.7+rnd()*.6,D.snow(k*40+20));}}}
  // المباني
  const house=(x,z,hx,hz,ang,H,col,red)=>{const ax=Math.cos(ang),az=Math.sin(ang),p=(u,v,y)=>[x+ax*u-az*v,y,z+az*u+ax*v],C=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
   let lo=1e9,hi=-1e9;for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q=p(u,v,0);if(!clear(q[0],q[2],16)||hwDist(q[0],q[2])<60)return;const y=groundY(q[0],q[2]);if(y===null)return;lo=Math.min(lo,y);hi=Math.max(hi,y);}
@@ -167,19 +169,40 @@ function buildChunk(c){if(c.path!==1)return buildLink(c);
  // نعمرو الطريق: ديار بيضاء في المدينة وشاليهات في الشريعة
  const chalet=!D.town(s0)&&(s1>W.len-2600||D.snow(k*40)>.6&&k%5===0);
  if(D.town(s0)||chalet)for(let s=s0+8;s<s1;s+=chalet?36:D.monument?22:26)for(const d of[-1,1]){if(rnd()<(chalet?.45:.15))continue;const r=rd(s,d*(27+rnd()*(chalet?18:42)));
-  if(D.monument&&Math.hypot(r.x-D.monument.x,r.z-D.monument.z)<D.monument.r+95)continue;
+  if(D.monument&&Math.hypot(r.x-D.monument.x,r.z-D.monument.z)<D.monument.r+150)continue;
   house(r.x,r.z,chalet?4:5+rnd()*3,chalet?3.5:4+rnd()*2,r.yaw+rnd()*.3-.15,chalet?3.5:6+rnd()*9,chalet?[.55,.36,.22]:WALL[(rnd()*6)|0],chalet||rnd()<.5);}
  // لوحات فوق المسرب (العمود الأيسر في الوسط والأيمن خارج الحاجز)
  const boards=[];for(const g of D.signs){const s=Math.max(240,g[0]);if(s>=s0&&s<s1)boards.push(...SGN.gantry(h,at,s,0,10.8,[{t:g[1],arrow:'up',w:1.2,col:g[3]===BLUE?'#14509c':undefined},{t:g[2].replace(/ *[↑↗←]/g,''),w:1}],5.6));}
  c.sg=boards;
  c.m=mk(b);c.mt=mk(t);c.mh=mk(h);c.sn=[vao(sg),vao(sr)];c.lamps=lamps;c.on=true;if(W.side)W.lamps=W.lamps.concat(lamps);}
 function drop(c){for(const m of[c.m,c.mt,c.mh,...(c.sn||[])])if(m)freeMesh(m);if(c.lamps&&W.side){const Z=new Set(c.lamps);W.lamps=W.lamps.filter(l=>!Z.has(l));}SGN.free(c.sg);c.sg=null;c.m=c.mt=c.mh=c.sn=c.lamps=null;c.on=false;}
-// مقام الشهيد من المجسم
-function monument(){const m=S.D.monument,v=bin(MAQAM,Int16Array),b=new Builder(),K=1.05;
- for(let i=0;i<v.length;i+=9){const p=j=>[m.x+v[i+j]/100*K,m.y+v[i+j+1]/100*K,m.z+v[i+j+2]/100*K];b.tri(p(0),p(3),p(6),[.62,.5,.36],0);}
- for(let a=0;a<36;a++){const u=a/36*6.2832,w=(a+1)/36*6.2832,p=(t,r,y)=>[m.x+Math.cos(t)*r,m.y+y,m.z+Math.sin(t)*r];
-  b.quad(p(u,0,.2),p(w,0,.2),p(w,50,8),p(u,50,8),a%2?[.66,.6,.5]:[.56,.5,.4],0);b.quad(p(u,50,8),p(w,50,8),p(w,56,-4),p(u,56,-4),[.7,.66,.58],0);}
- return{x:m.x,z:m.z,m:mk(b)};}
+// مقام الشهيد ومحيطه (حسب صور الأقمار): ساحة دائرية، حزام أخضر، طريق دائري، دوّار، ساحة رياض الفتح، غابة
+function monument(){const mw=S.D.monument,m=mw.raw,v=bin(MAQAM,Int16Array),b=new Builder(),K=1.05,R=m.r,rnd=hash(31),y0=mw.y;
+ const P=(a,r,y=0)=>{const q=S.tw(m.x+Math.cos(a)*r,m.z+Math.sin(a)*r);return[q[0],y0+y,q[1]];};
+ const W_=(x,z,y=0)=>{const q=S.tw(x,z);return[q[0],y0+y,q[1]];};
+ const ring=(r0,r1,y,col,mat,a=0,c=6.2832,n=56)=>{for(let k=0;k<n;k++){const u=a+c*k/n,w=a+c*(k+1)/n;b.quad(P(u,r0,y),P(w,r0,y),P(w,r1,y),P(u,r1,y),col,mat);}};
+ const palm=(p,h)=>VEG.put(b,p[0],p[1],p[2],h,(rnd()*2)|0),tree=(p,h)=>VEG.put(b,p[0],p[1],p[2],h,[2,3,3,4,5][(rnd()*5)|0]);
+ // مجسم المقام
+ const O=W_(m.x,m.z,0),c_=Math.cos(S.ang),s_=Math.sin(S.ang);
+ for(let i=0;i<v.length;i+=9){const p=j=>{const x=v[i+j]/100*K,z=v[i+j+2]/100*K;return[O[0]+x*c_-z*s_,O[1]+v[i+j+1]/100*K,O[2]+x*s_+z*c_];};b.tri(p(0),p(3),p(6),[.62,.5,.36],0);}
+ // الساحة البيضاء، ثم الحشيش، ثم الممشى والنخيل
+ ring(0,44,.05,[.86,.83,.76],0);ring(44,47,.2,[.66,.6,.5],0);ring(47,57,.1,[.25,.45,.18],3);ring(57,R-12,.08,[.78,.74,.66],0);
+ for(let k=0;k<34;k++){const a=k/34*6.2832;palm(P(a,R-18,0),7+rnd()*2);if(k%2)tree(P(a+.06,52,0),3.2+rnd());}
+ // الجهة اللي ما يدورش فيها الطريق: الطريق الدائري مكمّل
+ let span=m.t0-m.t1;const d=(a,c)=>Math.atan2(Math.sin(a-c),Math.cos(a-c)),dir=d(m.tm,m.t0)>0?1:-1,sweep=6.2832-(((m.t1-m.t0)*dir)%6.2832+6.2832)%6.2832;
+ ring(R-9,R+9,-.05,[.3,.31,.34],10,m.t1,sweep*dir,24);ring(R-9,R-8.4,.0,[.92,.92,.9],9,m.t1,sweep*dir,24);ring(R+8.4,R+9,.0,[.92,.92,.9],9,m.t1,sweep*dir,24);
+ // المساحة بين الطريقين: ساحة رياض الفتح ومتحف المجاهد (دائرة غارقة بالماء)
+ const af=m.t1+dir*sweep/2,Ac=[m.x+Math.cos(af)*(R+62),m.z+Math.sin(af)*(R+62)];
+ const C=(a,r,y)=>W_(Ac[0]+Math.cos(a)*r,Ac[1]+Math.sin(a)*r,y),disc=(r0,r1,y,col,mat)=>{for(let k=0;k<40;k++){const u=k/40*6.2832,w=(k+1)/40*6.2832;b.quad(C(u,r0,y),C(w,r0,y),C(w,r1,y),C(u,r1,y),col,mat);}};
+ disc(20,48,.05,[.8,.72,.58],0);disc(16,20,.6,[.9,.87,.8],0);disc(12,16,.15,[.7,.66,.58],0);disc(0,12,.2,[.18,.42,.62],7);disc(0,4,1.2,[.9,.87,.8],0);
+ for(let k=0;k<48;k++){const a=k/48*6.2832;if(k%2)palm(C(a,50,0),7.5);if(k%6===0){const p=C(a,34,0);b.box(p[0],p[1],p[2],.4,2.4,.4,[.9,.87,.8],0);}}
+ // دوّار صغير بجنب الساحة
+ const ar=m.t1+dir*sweep*.9,Q=[m.x+Math.cos(ar)*(R+27),m.z+Math.sin(ar)*(R+27)],D2=(r0,r1,y,col,mat)=>{for(let k=0;k<24;k++){const u=k/24*6.2832,w=(k+1)/24*6.2832,p=(a,r)=>W_(Q[0]+Math.cos(a)*r,Q[1]+Math.sin(a)*r,y);b.quad(p(u,r0),p(w,r0),p(w,r1),p(u,r1),col,mat);}};
+ D2(7,14,.1,[.3,.31,.34],10);D2(0,7,.3,[.25,.45,.18],3);palm(W_(Q[0],Q[1],.3),8);
+ // الغابة وراء المقام (شمال القوس) وجنب الطريق الدائري
+ for(let k=0;k<520;k++){const a=rnd()*6.2832,r=R+16+rnd()*75,x=m.x+Math.cos(a)*r,z=m.z+Math.sin(a)*r,p=W_(x,z,0);
+  if(Math.hypot(x-Ac[0],z-Ac[1])<58||Math.hypot(x-Q[0],z-Q[1])<18||!clear(p[0],p[2],15)||hwDist(p[0],p[2])<45)continue;const y=groundY(p[0],p[2]);if(y!==null)tree([p[0],y-.2,p[2]],6+rnd()*4);}
+ const M=b.mesh();flatNormals(M,b);return{x:O[0],z:O[2],m:M};}
 // ---- التحميل التدريجي والالتحام بدون أي انتقال ----
 // القطع المطلوبة حول موضع i من مسار السياقة
 function want(i,back_,ahead){const set=new Set();for(let v=i-back_;v<=i+ahead+19;v+=20){const m=S.map[Math.max(0,Math.min(S.map.length-1,Math.min(v,i+ahead)))],l=S.cmap[m[0]];set.add(l[Math.min(l.length-1,m[1]/40|0)]);}return set;}
