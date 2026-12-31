@@ -75,7 +75,7 @@ void main(){
  if(mt==6){o=vec4(col*emis,1.);return;}
  float sh=1.;
  if(shadowOn>0.){vec4 so=SVP*vec4(w+n*.22,1.);vec3 s=so.xyz/so.w*.5+.5;if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){float a=0.,px=1./float(textureSize(smap,0).x);
-   for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px*2.2,s.z-.0016));sh=(a+texture(smap,vec3(s.xy,s.z-.0016)))/5.;}}
+   for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=texture(smap,vec3(s.xy+(vec2(i,j)-.5)*px*2.4,s.z-.0016));sh=a*.25;}}
  float ao=1.;
  if(fx>0.&&mt!=4&&mt!=5&&mt!=6){ // Ultra: ظل تلامس وخامات إجرائية
    float near=1.-smoothstep(60.,220.,dist),wall=step(abs(n.y),.5);
@@ -92,6 +92,12 @@ void main(){
  }
  vec3 atx=texture(atex,w.xz*.22).rgb;
  if(mt==1||mt==19){float l=dot(atx,vec3(.3,.55,.15))/0.350;base*=mix(1.,l,1.-.6*smoothstep(60.,240.,dist));}
+ float puddle=0.;
+ if(mt==1||mt==19){
+   float fade=1.-smoothstep(15.,70.,dist);
+   if(fade>0.&&detail>0.)n=normalize(n+vec3(atx.r-.35,0.,atx.g-.35)*.16*fade*(1.-wet));
+   if(wet>0.&&n.y>.9){puddle=smoothstep(.56,.74,noise(w.xz*.17)*.7+noise(w.xz*.61)*.3);
+     base*=1.-.35*puddle;refl=mix(wet*.42,.6,puddle);spec=mix(.6,.85,puddle);}}
  float d=max(dot(n,sunDir),0.)*sh;
  vec3 skyT=mix(vec3(1.),skyTop/max(max(skyTop.r,max(skyTop.g,skyTop.b)),.001),.24);
  vec3 hemi=amb*mix(vec3(.8,.72,.6),skyT*1.1,n.y*.5+.5);
@@ -104,7 +110,8 @@ void main(){
    if(mt==4)env*=mix(vec3(1.),base*1.5+.25,.4);
    c=mix(c,env,F);}
  else if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
- if(mt==4)c+=sunCol*pow(max(dot(r,sunDir),0.),220.)*sh*.9;
+ if(mt==4){float rd=max(dot(r,sunDir),0.),rim=1.-max(dot(n,v),0.);
+   c+=sunCol*(pow(rd,220.)*.9)*sh+base*sunCol*pow(rd,10.)*sh*.3+skyT*rim*rim*rim*.07;}
  c+=sunCol*spec*pow(max(dot(r,sunDir),0.),(mt==1||mt==19)?60.:28.)*sh*.6;
  // الأضواء الأمامية
  if(hlPow>0.){vec3 q=w-hlPos;vec2 fw=normalize(hlDir.xz);float x=dot(q.xz,fw),z=dot(q.xz,vec2(-fw.y,fw.x));
@@ -115,7 +122,7 @@ void main(){
    float att=lat*far*cut*hlPow;att=att/(1.+att*.45);
    float ndl=.55+.45*max(dot(n,-normalize(q)),0.);
    c+=(base*2.1+.012)*att*ndl*vec3(1.,.95,.84);
-   if(wet>0.&&(mt==1||mt==9||mt==19))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),60.)*att;}}
+   if(wet>0.&&(mt==1||mt==9||mt==19))c+=vec3(1.,.93,.8)*pow(max(dot(reflect(normalize(q),n),v),0.),mix(60.,260.,puddle))*att*(1.+2.*puddle);}}
  c+=vec3(1.,.78,.42)*glow*.95;
  // بقع أعمدة الإنارة مدمجة في الأسفلت (col.r = الموضع العرضي)
  if(mt==19&&night>0.){float x=abs(col.r*43.-21.5)-17.6,z=mod(w.z,40.)-20.,p=max(0.,1.-length(vec2(x,z))/8.);c+=vec3(1.,.75,.4)*p*(wet>0.?.2:.3);}
@@ -125,7 +132,18 @@ void main(){
  float f=1.-exp(-pow(dist*fogD,2.));
  if(mt==14||mt==15)f*=.4;
  f=max(f,backK*smoothstep(30.,75.,-dot(w.xz-ppos,pfwd)));
- o=vec4(mix(c,fogc,clamp(f,0.,1.)),1.);}`);
+ f*=mix(1.,.82,smoothstep(14.,60.,w.y));
+ float az=max(dot(normalize(-v.xz+1e-4),normalize(sunDir.xz+1e-4)),0.);
+ vec3 haze=fogc+sunCol*vec3(.14,.1,.05)*pow(az,6.)*(1.-night)*(1.-wet);
+ o=vec4(mix(c,haze,clamp(f,0.,1.)),1.);}`);
+// ===== قيم main3 محفوظة في JS: gl.getUniform يوقف المعالج حتى يكمل الـ GPU (سبب التقطيع) =====
+// veg/extras/oran/side/signs تقراها في كل صورة وكل مرآة، فنعطيوهم النسخة المحفوظة
+{const u=main3.u,RB=new Map([[u.VP,new Float32Array(16)],[u.fogD,0],[u.hlPow,0],[u.hlRange,0],[u.hlPos,new Float32Array(3)],[u.hlDir,new Float32Array(3)]]);
+ const f1=gl.uniform1f.bind(gl),f3=gl.uniform3fv.bind(gl),m4=gl.uniformMatrix4fv.bind(gl),get=gl.getUniform.bind(gl);
+ gl.uniform1f=(l,x)=>{if(l===u.fogD||l===u.hlPow||l===u.hlRange)RB.set(l,x);f1(l,x);};
+ gl.uniform3fv=(l,v)=>{if(l===u.hlPos||l===u.hlDir)RB.get(l).set(v);f3(l,v);};
+ gl.uniformMatrix4fv=(l,t,v)=>{if(l===u.VP)RB.get(l).set(v);m4(l,t,v);};
+ gl.getUniform=(p,l)=>p===main3.p&&RB.has(l)?RB.get(l):get(p,l);}
 const depth3=prog(VS,`out vec4 o;void main(){o=vec4(1.);}`);
 // سماء متدرجة + شمس + غيوم + نجوم
 const skyP=prog(`out vec2 q;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);q=p*2.-1.;gl_Position=vec4(q,.9999,1.);}`,
@@ -143,13 +161,22 @@ void main(){vec3 d=normalize(fwd+rgt*q.x+up*q.y);float y=max(d.y,0.);
    float ridge=(k==0?.055:.022)+(nz(p)-.5)*(k==0?.085:.05)+(nz(p*3.7)-.5)*.022;
    if(d.y<ridge){vec3 hill=k==0?vec3(.34,.42,.52):vec3(.22,.34,.22);hill*=night>0.?.16:1.;hill*=.9+.2*nz(vec2(az.x*40.+az.y*23.,d.y*90.));
      c=mix(mix(hill,fogc,k==0?.55:.38),fogc,smoothstep(.0,-.03,d.y)+clouds*.35);}}
+ c+=sunCol*vec3(.14,.1,.05)*pow(max(dot(az,normalize(sunDir.xz+1e-4)),0.),6.)*(1.-smoothstep(0.,.3,abs(d.y)))*(1.-night)*(1.-clouds);
  o=vec4(c,1.);}`);
 const quadVS=`out vec2 q;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);q=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const blurP=prog(quadVS,`in vec2 q;out vec4 o;uniform sampler2D t;uniform vec2 d;uniform float thr;
 void main(){vec3 c=vec3(0.);float w[5]=float[](.227,.195,.122,.054,.016);
  for(int i=-4;i<=4;i++){vec3 s=texture(t,q+d*float(i)).rgb;if(thr>0.)s=max(s-thr,0.)/(1.-thr);c+=s*w[abs(i)];}o=vec4(c,1.);}`);
-const compP=prog(quadVS,`in vec2 q;out vec4 o;uniform sampler2D t,b;uniform float k;
-void main(){vec3 c=texture(t,q).rgb+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=max(c,0.);vec3 l=pow(c,vec3(2.1))*1.15;l=clamp((l*(2.51*l+.03))/(l*(2.43*l+.59)+.14),0.,1.);c=pow(l,vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12)*vec3(1.02,1.01,.99);o=vec4(c,1.);}`);
+const compP=prog(quadVS,`in vec2 q;out vec4 o;uniform sampler2D t,b;uniform float k,aa;uniform vec2 px;
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+vec3 fxaa(){vec3 m=texture(t,q).rgb;if(aa<.5)return m;
+ float nw=lum(texture(t,q+vec2(-.5,-.5)*px).rgb),ne=lum(texture(t,q+vec2(.5,-.5)*px).rgb),sw=lum(texture(t,q+vec2(-.5,.5)*px).rgb),se=lum(texture(t,q+vec2(.5,.5)*px).rgb),lm=lum(m);
+ float lo=min(lm,min(min(nw,ne),min(sw,se))),hi=max(lm,max(max(nw,ne),max(sw,se)));if(hi-lo<max(.04,hi*.125))return m;
+ vec2 dir=vec2((sw+se)-(nw+ne),(nw+sw)-(ne+se));float red=max((nw+ne+sw+se)*.03125,.0078);
+ dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+ vec3 a=.5*(texture(t,q+dir*(-1./6.)).rgb+texture(t,q+dir*(1./6.)).rgb),bb=a*.5+.25*(texture(t,q-dir*.5).rgb+texture(t,q+dir*.5).rgb);
+ float lb=lum(bb);return lb<lo||lb>hi?a:bb;}
+void main(){vec3 c=fxaa()+texture(b,q).rgb*k;vec2 d=q-.5;c*=1.-dot(d,d)*.45;c=max(c,0.);vec3 l=pow(c,vec3(2.1))*1.15;l=clamp((l*(2.51*l+.03))/(l*(2.43*l+.59)+.14),0.,1.);c=pow(l,vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12)*vec3(1.02,1.01,.99);o=vec4(c,1.);}`);
 // مؤثرات: نقاط/خطوط شفافة (دخان، مطر، أضواء)
 const fxP=prog(`layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=2) in float s;uniform mat4 VP;uniform float H;out vec4 col;
 void main(){gl_Position=VP*vec4(p,1.);gl_PointSize=clamp(s*H/gl_Position.w,0.,400.);col=c;}`,
@@ -200,23 +227,24 @@ function fbo(t,att){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBU
 function ensureTargets(w,h,q){
  const aa=save.set.aa!==false;if(RT&&RT.w===w&&RT.h===h&&RT.q===q&&RT.aa===aa)return;
  if(RT){[RT.ms,RT.f,RT.fa,RT.fb].forEach(f=>gl.deleteFramebuffer(f));[RT.t,RT.a,RT.b].forEach(t=>gl.deleteTexture(t));gl.deleteRenderbuffer(RT.cr);gl.deleteRenderbuffer(RT.dr);}
- const s=Math.min(aa?q.msaa:0,gl.getParameter(gl.MAX_SAMPLES)),ms=gl.createFramebuffer(),cr=gl.createRenderbuffer(),dr=gl.createRenderbuffer();
- gl.bindRenderbuffer(gl.RENDERBUFFER,cr);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.RGBA8,w,h);
- gl.bindRenderbuffer(gl.RENDERBUFFER,dr);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.DEPTH_COMPONENT24,w,h);
- gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,cr);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dr);
- const t=tex(w,h),a=tex(w>>2,h>>2),b=tex(w>>2,h>>2);RT={w,h,q,aa,ms,cr,dr,t,a,b,f:fbo(t),fa:fbo(a),fb:fbo(b)};
+ const dr=gl.createRenderbuffer(),t=tex(w,h),a=tex(w>>2,h>>2),b=tex(w>>2,h>>2),f=fbo(t);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,dr);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dr);
+ RT={w,h,q,aa,ms:f,cr:null,dr,t,a,b,f,fa:fbo(a),fb:fbo(b)};
  const n=q.shadow;if(!shadowRT||shadowRT.n!==(n||1)){if(shadowRT){gl.deleteTexture(shadowRT.t);gl.deleteFramebuffer(shadowRT.f);}
   const d=tex(n||1,n||1,true);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);shadowRT={n:n||1,t:d,f:fbo(d,gl.DEPTH_ATTACHMENT)};}
 }
 function postProcess(q){const W=RT.w,H=RT.h;
- gl.bindFramebuffer(gl.READ_FRAMEBUFFER,RT.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,RT.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,RT.f);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]); // العمق ما نحتاجوهش بعد الرسم
  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
  if(q.bloom){gl.useProgram(blurP.p);gl.uniform1i(blurP.u.t,0);gl.viewport(0,0,W>>2,H>>2);
   const pass=(src,dst,dx,dy,thr)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst);gl.bindTexture(gl.TEXTURE_2D,src);gl.uniform2f(blurP.u.d,dx,dy);gl.uniform1f(blurP.u.thr,thr);gl.drawArrays(gl.TRIANGLES,0,3);};
   for(let i=0;i<q.bloom;i++){pass(i?RT.b:RT.t,RT.fa,(4+i*3)/W,0,i?0:.82);pass(RT.a,RT.fb,0,(4+i*3)/H,0);}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(compP.p);
  gl.bindTexture(gl.TEXTURE_2D,RT.t);gl.uniform1i(compP.u.t,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,RT.b);gl.uniform1i(compP.u.b,1);
- gl.uniform1f(compP.u.k,q.bloom?.75:0);gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE0);
+ gl.uniform1f(compP.u.k,q.bloom?.75:0);gl.uniform1f(compP.u.aa,RT.aa&&q.msaa?1:0);gl.uniform2f(compP.u.px,1/W,1/H);gl.drawArrays(gl.TRIANGLES,0,3);
+ // نفصل النسيج: الإطار الجاي يرسم فيه
+ gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);
 }
 
 {const load=(unit,src)=>{const t=gl.createTexture(),im=new Image(),put=data=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);

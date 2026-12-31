@@ -100,6 +100,8 @@ function setScene(u,E,q,sh){const m=main3;gl.useProgram(m.p);
  gl.uniform3fv(m.u.sunDir,E.sun);gl.uniform3fv(m.u.sunCol,E.sc);gl.uniform3fv(m.u.amb,E.amb);gl.uniform3fv(m.u.skyTop,E.top);gl.uniform3fv(m.u.fogc,E.fog);
  gl.uniform1f(m.u.night,E.night);gl.uniform1f(m.u.wet,E.wet);gl.uniform1f(m.u.fogD,1.7/q.dist*E.fogK*(W&&W.fog||1));gl.uniform1f(m.u.detail,q.detail);gl.uniform1f(m.u.time,time);
  gl.uniform1f(m.u.shadowOn,sh&&q.shadow&&save.set.shadows?1:0);gl.uniform1i(m.u.smap,2);gl.uniform1i(m.u.tA,3);gl.uniform1i(m.u.tG,4);gl.uniform1f(m.u.fx,q.name==='Ultra'?1:0);gl.uniform1i(m.u.atex,5);gl.uniform1f(m.u.backK,0);gl.uniform1f(m.u.emis,1);gl.uniform3fv(m.u.paint,[-1,0,0]);gl.uniform1f(m.u.tint,.45);}
+// المرايا صغيرة: نفس المشهد بلا تفاصيل Ultra ولا ضجيج الأرضية
+const MIRQ=QUALITY.map(q=>({...q,name:'mirror',detail:0}));
 function drawMesh(u,m,M){gl.uniformMatrix4fv(u.M,false,M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}
 function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
@@ -173,6 +175,7 @@ const screen_px=()=>{const s=window.screen,d=Math.min(window.devicePixelRatio||1
 const CINE=['كاميرا على الرصيف','دوران حول السيارة','من الأمام','من سيارة خلفك على اليمين','من سيارة خلفك على اليسار','من سيارة بجانبك','من سيارة أمامك','قرب العجلة'];
 // الضغط مرة أخرى على «سينما» يبدل اللقطة (0 = تلقائي)
 function nextShot(){game.shot=((game.shot||0)+1)%(CINE.length+1);msgs.push({t:1.8,s:'🎥 '+(game.shot?CINE[game.shot-1]:'تبديل تلقائي')});}
+const shadowLast={n:0,rt:null,w:null,m:null,x:0,z:0};
 function render(dt){
  const q=Q(),dpr=Math.min(window.devicePixelRatio||1,2),cw=window.innerWidth,chh=window.innerHeight;
  // سقف أمان لعدد البكسلات حتى في الشاشات الكبيرة
@@ -207,9 +210,11 @@ function render(dt){
  // ١. خريطة الظل
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);let SVP=I4();
  if(q.shadow&&save.set.shadows&&!garage){const c=player?[P.st.x+Math.sin(camYaw)*18,P.y,P.st.z+Math.cos(camYaw)*18]:[pos.x,pos.y,pos.z];
-  SVP=ortho(c,E.sun,q.detail>2?38:45);gl.bindFramebuffer(gl.FRAMEBUFFER,shadowRT.f);gl.viewport(0,0,shadowRT.n,shadowRT.n);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
+  // صورة من زوج تكفي؛ نعاودو فورا إذا تبدلت الخريطة أو قفزت الكاميرا
+  const L=shadowLast,fresh=L.rt===shadowRT&&L.w===W&&Math.hypot(c[0]-L.x,c[2]-L.z)<4;L.n^=1;
+  if(fresh&&L.n)SVP=L.m;else{L.rt=shadowRT;L.w=W;L.x=c[0];L.z=c[2];SVP=L.m=ortho(c,E.sun,q.detail>2?38:45);gl.bindFramebuffer(gl.FRAMEBUFFER,shadowRT.f);gl.viewport(0,0,shadowRT.n,shadowRT.n);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(depth3.p);gl.uniformMatrix4fv(depth3.u.VP,false,SVP);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);drawScene(depth3.u,c,[0,0,1],q,110,true,player);
-  if(!player)drawCar(depth3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{},look(save.car),false,true);gl.disable(gl.POLYGON_OFFSET_FILL);}
+  if(!player)drawCar(depth3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{},look(save.car),false,true);gl.disable(gl.POLYGON_OFFSET_FILL);}}
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,shadowRT.t);gl.activeTexture(gl.TEXTURE0);
  // ٢. المشهد
  const sky=cm=>{
@@ -218,12 +223,12 @@ function render(dt){
   gl.uniform1f(u.clouds,E.clouds);gl.uniform1f(u.night,E.night);gl.uniform1f(u.time,time);gl.uniform1f(u.detail,q.detail);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);gl.depthMask(true);
  };
  const scene=(cm,mirror)=>{
-  gl.enable(gl.DEPTH_TEST);setScene(main3.u,E,q,!mirror&&!garage);const m=main3.u;gl.uniformMatrix4fv(m.VP,false,cm.VP);gl.uniformMatrix4fv(m.SVP,false,SVP);gl.uniform3fv(m.eye,cm.eye);
+  const sq=mirror?MIRQ[save.set.q]:q;gl.enable(gl.DEPTH_TEST);setScene(main3.u,E,sq,!mirror&&!garage);const m=main3.u;gl.uniformMatrix4fv(m.VP,false,cm.VP);gl.uniformMatrix4fv(m.SVP,false,SVP);gl.uniform3fv(m.eye,cm.eye);
   let hp=0;if(player&&save.set.beam&&(game.lights||inp.high)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)];hp=(E.night?1:E.wet?.4:.18)*(inp.high?1.9:1);
    gl.uniform3fv(m.hlPos,[s.x+g[0]*1.6,P.y+1,s.z+g[1]*1.6]);gl.uniform3fv(m.hlDir,vnorm([g[0],-.09+(P.slope||0),g[1]]));gl.uniform1f(m.hlRange,inp.high?120:55);}
   gl.uniform1f(m.hlPow,hp);
   if(garage){drawMesh(m,garageMesh());drawCar(main3,gCar,[0,.1,0],0,{},look(gCar),false,false);sky(cm);return;}
-  drawScene(m,cm.eye,cm.fwd,q,mirror?70:q.dist,false,player&&!mirror&&!cab);
+  drawScene(m,cm.eye,cm.fwd,sq,mirror?70:q.dist,false,player&&!mirror&&!cab);
   if(!player)drawCar(main3,save.car,[pos.x,pos.y,pos.z],pos.yaw,{lights:E.night>0},look(save.car),false,false);sky(cm);};
  rimColor=RIMS[carState(garage?gCar:save.car).rim]||RIMS[1];
  const out=direct?null:RT.ms;gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
