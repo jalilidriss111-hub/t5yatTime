@@ -36,13 +36,13 @@ function dataChrea(){const d=SIDE_DATA,pts=bin(d.p,Float32Array),n=d.n,P=[],Y=[]
  return{P,Y,v,byChunk,bld,cell:d.cell,snow:i=>sn[Math.max(0,Math.min(n-1,i|0))],town:s=>s<L,
   signs:[[120,'بني تامو ترحب بكم','الشريعة 28 كم'],[2600,'بني تامو','البليدة ← الشريعة',BLUE],[L-200,'البليدة','الشريعة 18 كم'],[L+2500,'الحظيرة الوطنية للشريعة','حافظوا على الطبيعة'],
    [L+(sn.findIndex((x,i)=>i>d.legAt&&x>.25)-d.legAt)*4,'طريق الثلج','سوق بحذر',BLUE],[end-2500,'الشريعة','محطة التزلج ↑'],[end-300,'ترجعو للطريق السيار','تهلاو',BLUE]]};}
-function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=88,arc=R*3.49,n=Math.round((600+arc+450)/4);let cx=0,cz=0,a0=0;
+function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=88,arc=R*3.1416,n=Math.round((600+arc+450)/4);let cx=0,cz=0,a0=0;
  for(let i=0;i<n;i++){const s=i*4;P.push([x,z]);const k=Math.max(0,Math.min(1,s/600));Y.push(34*k*k*(3-2*k)*Math.min(1,(n*4-s)/450));
   if(i===150){a0=psi;cx=x-Math.cos(psi)*R;cz=z+Math.sin(psi)*R;}if(s>=600&&s<600+arc)psi-=4/R;else if(s<600)psi=.14*Math.sin(s/600*6.283);x+=Math.sin(psi)*4;z+=Math.cos(psi)*4;}
  const cell=20,byChunk=[],seen=new Map();
  for(let i=0;i<n;i+=4){const gx=Math.round(P[i][0]/cell),gz=Math.round(P[i][1]/cell);for(let a=-16;a<=16;a++)for(let b=-16;b<=16;b++){const key=(gx+a)+','+(gz+b);if(a*a+b*b>256||seen.has(key))continue;
    const X=(gx+a)*cell,Z=(gz+b)*cell;let best=1e9,y=0,low=1e9,j0=0;for(let j=0;j<n;j+=3){const q=(P[j][0]-X)**2+(P[j][1]-Z)**2;if(q<best){best=q;y=Y[j];j0=j;}if(q<34*34)low=Math.min(low,Y[j]);}
-   const d=Math.sqrt(best),dc=Math.hypot(X-cx,Z-cz);let h=Math.min(y,low)-.8-Math.max(0,d-60)*.07;if(dc<R+150)h=Math.min(low,Y[150])-.8-Math.max(0,dc-R-95)*.08;
+   const d=Math.sqrt(best),dc=Math.hypot(X-cx,Z-cz);let h=Math.min(y,low)-.8-Math.max(0,d-60)*.07;if(dc<R+150){const base=Math.min(y,low),top=Math.min(low,Y[150]);h=(dc<R+10?top:base+(top-base)*smooth((d-34)/90))-.8-Math.max(0,dc-R-95)*.08;}
    const g=[[.3,.46,.22],[.36,.5,.24],[.62,.58,.5]][Math.abs(a*7+b*3)%3];seen.set(key,{p:[X,h,Z],c:g});(byChunk[(j0/40)|0]||(byChunk[(j0/40)|0]=[])).push([gx+a,gz+b]);}}
  return{P,Y,v:(x,z)=>seen.get(x+','+z),byChunk,bld:[],cell,snow:()=>0,town:()=>true,monument:{x:cx,z:cz,y:Y[150]-.55,r:R,
    // اتجاه القوس: من بدايته (نحو المركز) حتى نهايته
@@ -70,14 +70,14 @@ function prepare(e){
   const put=()=>{const r=roadAt(os,ol);outP.push([r.x,r.z]);outY.push(r.y);};
   for(let i=0;i<m;i++){const th=t0+(i+.5)*st;os+=Math.cos(th)*c;ol+=Math.sin(th)*c;put();}
   const l1=ol,s1=os;for(let i=1;i<=25;i++){os=s1+i*4;ol=l1+(13-l1)*smooth(i/25);put();}}
- const hw=[],hash={hash:new Map()};for(let v=e.s-300;v<e.s+600;v+=8){const r=roadAt(v,0);hw.push([r.x,r.z]);}
+ const hw=[],hash={hash:new Map()};for(let v=e.s-800;v<e.s+900;v+=8){const r=roadAt(v,0);hw.push([r.x,r.z,r.y]);}
  const paths=[path('in',inP,inY),path('road',roadP,roadY),path('loop',loopP,loopY),path('out',outP,outY)];
  // مسار السياقة
  const P_=inP.slice(),Y=inY.slice(),map=[];for(let i=0;i<inP.length;i++)map.push([0,i]);
  const add=(k,i)=>{P_.push(paths[k].P[i]);Y.push(paths[k].Y[i]);map.push([k,i]);};
  for(let i=1;i<n;i++)add(1,i);for(let i=1;i<loopP.length;i++)add(2,i);for(let i=n-2;i>=0;i--)add(1,i);for(let i=1;i<outP.length;i++)add(3,i);
  // شبكة الفراغ: ما نبنيوش فوق الطرق
- const all=[];for(const q of paths)for(const p of q.P)all.push(p);
+ const all=[];for(const q of paths)q.P.forEach((p,i)=>all.push([p[0],p[1],q.Y[i]]));
  all.forEach((p,i)=>{const k=Math.floor(p[0]/48)+','+Math.floor(p[1]/48);if(!hash.hash.has(k))hash.hash.set(k,[]);hash.hash.get(k).push(i);});
  const chunks=[],cmap=paths.map((q,k)=>{const out=[];for(let c=0;c*40<q.P.length-1;c++){const p=q.P[Math.min(q.P.length-1,c*40+20)],o={x:p[0],z:p[1],m:null,mt:null,mh:null,sn:null,M:T(0,0,0),on:false,path:k,k:c};out.push(o);chunks.push(o);}return out;});
  let mo=null;if(d.monument){const w=tw(d.monument.x,d.monument.z);mo={x:w[0],z:w[1],y:d.monument.y+hy,r:d.monument.r,raw:d.monument};}
@@ -89,8 +89,11 @@ function prepare(e){
  S={e,D:D_,paths,map,cmap,chunks,hw,hy,hash,tw,ti,ang:Math.atan2(-dx,dz),inSL,endS:os,endL:13,cover,first,mon:null,a,b,c,z,
   w:{id:'side',side:e.id,detail:jW.detail,info:Object.assign({},jW.info,{loop:0,free:1,park:0,name:e.id==='maqam'?'مقام الشهيد':'بني تامو ← الشريعة'}),P:P_,Y,T:N.T,Nr:N.Nr,N:P_.length,chunks:[],lamps:[],bumps:[],len,period:len,nocp:1,hi:8.8,lo:1.35,
    noAds:s=>{const i=s/4;return i<a+20||(i>b-20&&i<c+20)||i>z-20;}}};
- S.all=paths.flatMap(q=>q.P);D=S.D;if(mo)S.mon=monument();}
+ S.all=all;D=S.D;if(mo)S.mon=monument();}
 // ---- بناء قطعة من العالم الجانبي ----
+function roadLow(x,z){let m=1e9;const H=S.hash.hash,cx=Math.floor(x/48),cz=Math.floor(z/48);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of H.get((cx+i)+','+(cz+j))||[]){const p=S.all[n];if((p[0]-x)**2+(p[1]-z)**2<1600)m=Math.min(m,p[2]-.9);}
+ for(const p of S.hw)if((p[0]-x)**2+(p[1]-z)**2<1600)m=Math.min(m,p[2]-.9);return m;}
+const inG=(x,z)=>!!S.garden&&Math.hypot(x-S.garden[0],z-S.garden[1])<S.garden[2];
 const clear=(x,z,r)=>{const H=S.hash.hash,cx=Math.floor(x/48),cz=Math.floor(z/48);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of H.get((cx+i)+','+(cz+j))||[]){const p=S.all[n];if((p[0]-x)**2+(p[1]-z)**2<r*r)return false;}return true;};
 function groundY(x,z){const c=D.cell,q=S.ti(x,z),i=Math.floor(q[0]/c),j=Math.floor(q[1]/c),a=D.v(i,j),b=D.v(i+1,j),d=D.v(i,j+1),e=D.v(i+1,j+1);if(!a||!b||!d||!e)return null;const u=q[0]/c-i,v=q[1]/c-j;return(a.p[1]*(1-u)+b.p[1]*u)*(1-v)+(d.p[1]*(1-u)+e.p[1]*u)*v;}
 const atP=q=>(s,lat,y)=>{const f=Math.max(0,Math.min(q.P.length-1.001,s/4)),i=f|0,t=f-i,L=(a,b)=>a+(b-a)*t;return[L(q.P[i][0],q.P[i+1][0])+L(q.Nr[i][0],q.Nr[i+1][0])*lat,L(q.Y[i],q.Y[i+1])+y,L(q.P[i][1],q.P[i+1][1])+L(q.Nr[i][1],q.Nr[i+1][1])*lat];};
@@ -152,15 +155,17 @@ function buildChunk(c){if(c.path!==1)return buildLink(c);
   if(!white&&!D.monument){const m=(col[0]+col[1]+col[2])/3;col=[m+(col[0]-m)*1.5,(m+(col[1]-m)*1.5)*1.08,(m+(col[2]-m)*1.5)*.82];}const q=[a.p,e.p,f.p,g.p];
   // الأرض ما تطلعش فوق دوران آخر الطريق
   const lp=S.paths[2],ey=lp.Y[0]-.7;for(let n=0;n<4;n++)if(q[n][1]>ey&&lp.P.some(p=>(p[0]-q[n][0])**2+(p[1]-q[n][2])**2<3600))q[n]=[q[n][0],ey,q[n][2]];let near=1e9;for(const p of q)near=Math.min(near,hwDist(p[0],p[2]));
+  // الأرض ما تطلعش فوق أي طريق (الجانبي ولا السيار)
+  if(D.monument)for(let n=0;n<4;n++){const c=roadLow(q[n][0],q[n][2]);if(q[n][1]>c)q[n]=[q[n][0],c,q[n][2]];}
   if(near<34)continue;if(near<90)for(let n=0;n<4;n++)if(q[n][1]>S.hy-.6)q[n]=[q[n][0],S.hy-.6,q[n][2]];
   b.quad(q[0],q[1],q[2],q[3],col,white?0:3);
   const cv=[a,e,f,g].map(o=>o.c[0]>.55&&o.c[2]>.55?Math.min(1,.55+D.snow(k*40+20)):0);if(cv.some(v=>v>0))snowQuad(sg,q,cv,.035);
   const forest=col[1]>col[0]*1.02&&col[1]<.62;
-  if(!D.monument&&(forest||white)){const m=[1,2,3,4][det];for(let n=0;n<m;n++){if(rnd()>(white?.3:.75))continue;const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(!clear(x,z,19)||hwDist(x,z)<40)continue;const y=groundY(x,z),r=Math.max(0,k*40);if(y!==null)tree(x,y,z,.8+rnd()*.8,D.snow(k*40+20));}}
-  else if(rnd()<(D.monument?.14:.04)){const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(clear(x,z,19)&&hwDist(x,z)>40&&!(D.monument&&Math.hypot(x-D.monument.x,z-D.monument.z)<D.monument.r+100)){const y=groundY(x,z);if(y!==null)tree(x,y,z,.7+rnd()*.6,D.snow(k*40+20));}}}
+  if(!D.monument&&(forest||white)){const m=[1,2,3,4][det];for(let n=0;n<m;n++){if(rnd()>(white?.3:.75))continue;const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(!clear(x,z,19)||hwDist(x,z)<40||inG(x,z))continue;const y=groundY(x,z),r=Math.max(0,k*40);if(y!==null)tree(x,y,z,.8+rnd()*.8,D.snow(k*40+20));}}
+  else if(rnd()<(D.monument?.14:.04)){const x=a.p[0]+rnd()*cell,z=a.p[2]+rnd()*cell;if(clear(x,z,19)&&hwDist(x,z)>40&&!inG(x,z)&&!(D.monument&&Math.hypot(x-D.monument.x,z-D.monument.z)<D.monument.r+100)){const y=groundY(x,z);if(y!==null)tree(x,y,z,.7+rnd()*.6,D.snow(k*40+20));}}}
  // المباني
  const house=(x,z,hx,hz,ang,H,col,red)=>{const ax=Math.cos(ang),az=Math.sin(ang),p=(u,v,y)=>[x+ax*u-az*v,y,z+az*u+ax*v],C=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
-  let lo=1e9,hi=-1e9;for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q=p(u,v,0);if(!clear(q[0],q[2],16)||hwDist(q[0],q[2])<60)return;const y=groundY(q[0],q[2]);if(y===null)return;lo=Math.min(lo,y);hi=Math.max(hi,y);}
+  let lo=1e9,hi=-1e9;for(const[u,v]of[...C,[0,0],[0,-hz],[0,hz],[-hx,0],[hx,0]]){const q=p(u,v,0);if(!clear(q[0],q[2],16)||hwDist(q[0],q[2])<60||inG(q[0],q[2]))return;const y=groundY(q[0],q[2]);if(y===null)return;lo=Math.min(lo,y);hi=Math.max(hi,y);}
   const top=hi+H,snowy=D.snow(k*40+20)>.3,roof=snowy?[.93,.95,.99]:RED;
   for(let e=0;e<4;e++){const m=C[e],n=C[(e+1)%4];h.quad(p(m[0],m[1],lo-.5),p(n[0],n[1],lo-.5),p(n[0],n[1],top),p(m[0],m[1],top),col,18);}
   if(red){const r=top+2.4;h.quad(p(-hx,-hz,top),p(hx,-hz,top),p(hx*.6,0,r),p(-hx*.6,0,r),roof,0);h.quad(p(hx,hz,top),p(-hx,hz,top),p(-hx*.6,0,r),p(hx*.6,0,r),roof,0);h.tri(p(hx,-hz,top),p(hx,hz,top),p(hx*.6,0,r),roof,0);h.tri(p(-hx,hz,top),p(-hx,-hz,top),p(-hx*.6,0,r),roof,0);}
@@ -188,6 +193,10 @@ function monument(){const mw=S.D.monument,m=mw.raw,v=bin(MAQAM,Int16Array),b=new
  // الساحة البيضاء، ثم الحشيش، ثم الممشى والنخيل
  ring(0,44,.05,[.86,.83,.76],0);ring(44,47,.2,[.66,.6,.5],0);ring(47,57,.1,[.25,.45,.18],3);ring(57,R-12,.08,[.78,.74,.66],0);
  for(let k=0;k<34;k++){const a=k/34*6.2832;palm(P(a,R-18,0),7+rnd()*2);if(k%2)tree(P(a+.06,52,0),3.2+rnd());}
+ // أدراج عريضة من الساحة حتى الطريق، وموقفين بسور حجري
+ for(let k=0;k<12;k++)ring(44+k*2.7,46.4+k*2.7,.16+(11-k)*.04,k%2?[.66,.62,.54]:[.9,.87,.8],0,m.tm-.13,.26,3);
+ for(const s of[-1,1]){const a=m.tm+s*1.25-.3;ring(59,R-13,.18,[.33,.34,.37],10,a,.6,10);
+  for(let k=0;k<10;k++){const u=a+k*.06,w=u+.06;b.quad(P(u,R-13,0),P(w,R-13,0),P(w,R-13,1.6),P(u,R-13,1.6),[.72,.62,.46],0);if(k%2)ring(61,68,.22,[.92,.92,.9],9,u,.006,1);}}
  // الجهة اللي ما يدورش فيها الطريق: الطريق الدائري مكمّل
  let span=m.t0-m.t1;const d=(a,c)=>Math.atan2(Math.sin(a-c),Math.cos(a-c)),dir=d(m.tm,m.t0)>0?1:-1,sweep=6.2832-(((m.t1-m.t0)*dir)%6.2832+6.2832)%6.2832;
  ring(R-9,R+9,-.05,[.3,.31,.34],10,m.t1,sweep*dir,24);ring(R-9,R-8.4,.0,[.92,.92,.9],9,m.t1,sweep*dir,24);ring(R+8.4,R+9,.0,[.92,.92,.9],9,m.t1,sweep*dir,24);
@@ -199,9 +208,23 @@ function monument(){const mw=S.D.monument,m=mw.raw,v=bin(MAQAM,Int16Array),b=new
  // دوّار صغير بجنب الساحة
  const ar=m.t1+dir*sweep*.9,Q=[m.x+Math.cos(ar)*(R+27),m.z+Math.sin(ar)*(R+27)],D2=(r0,r1,y,col,mat)=>{for(let k=0;k<24;k++){const u=k/24*6.2832,w=(k+1)/24*6.2832,p=(a,r)=>W_(Q[0]+Math.cos(a)*r,Q[1]+Math.sin(a)*r,y);b.quad(p(u,r0),p(w,r0),p(w,r1),p(u,r1),col,mat);}};
  D2(7,14,.1,[.3,.31,.34],10);D2(0,7,.3,[.25,.45,.18],3);palm(W_(Q[0],Q[1],.3),8);
+ // حديقة التجارب الحامة: في الجهة المقابلة لرياض الفتح، أوطى من المقام
+ const ga=af+Math.PI,gu=[Math.cos(ga),Math.sin(ga)],G=(u,v)=>[m.x+gu[0]*(R+110+u)-gu[1]*v,m.z+gu[1]*(R+110+u)+gu[0]*v];
+ const gp=(u,v,y=0)=>{const q=G(u,v),p=W_(q[0],q[1],0),h=groundY(p[0],p[2]);return h===null||hwDist(p[0],p[2])<40||!clear(p[0],p[2],14)?null:[p[0],h+y,p[2]];};
+ const flat=(u0,u1,v0,v1,y,col,mat=0)=>{for(let u=u0;u<u1;u+=10)for(let v=v0;v<v1;v+=10){const U=Math.min(u1,u+10),V=Math.min(v1,v+10),q=[gp(u,v,y),gp(U,v,y),gp(U,V,y),gp(u,V,y)];if(q.every(Boolean))b.quad(q[0],q[1],q[2],q[3],col,mat);}};
+ flat(0,230,-95,95,.25,[.22,.4,.16],3);
+ const SAND=[.85,.77,.6];flat(0,230,-11,11,.45,SAND);for(const u of[40,115,190])flat(u-4,u+4,-95,95,.5,SAND);for(const v of[-52,52])flat(0,230,v-2.5,v+2.5,.5,SAND);
+ for(const u of[40,115,190]){const c=gp(u,0,.7);if(!c)continue;for(let k=0;k<20;k++){const a=k/20*6.2832,w=(k+1)/20*6.2832,q=(t,r,y)=>[c[0]+Math.cos(t)*r,c[1]+y,c[2]+Math.sin(t)*r];
+   b.quad(q(a,8,0),q(w,8,0),q(w,9,.5),q(a,9,.5),[.9,.87,.8],0);b.quad(q(a,0,.1),q(w,0,.1),q(w,8,.1),q(a,8,.1),[.18,.45,.65],7);}b.box(c[0],c[1],c[2],.6,2.4,.6,[.9,.87,.8],0);}
+ for(let u=6;u<230;u+=11)for(const v of[-14,14]){const p=gp(u,v);if(p)palm(p,10+rnd()*3);}
+ for(let k=0;k<420;k++){const u=rnd()*226+2,v=(rnd()-.5)*184;if(Math.abs(v)<20||Math.abs(Math.abs(v)-52)<7||[40,115,190].some(c=>Math.abs(u-c)<9))continue;const p=gp(u,v,-.2);if(p)tree(p,6+rnd()*5);}
+ // السياج
+ for(const[a,c]of[[[0,-96],[230,-96]],[[0,96],[230,96]],[[230,-96],[230,96]],[[0,-96],[0,-12]],[[0,12],[0,96]]]){const L=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.round(L/8);let pr=null;
+  for(let i=0;i<=n;i++){const p=gp(a[0]+(c[0]-a[0])*i/n,a[1]+(c[1]-a[1])*i/n);if(p){b.box(p[0],p[1],p[2],.5,2.6,.5,[.85,.8,.68],0);if(pr)for(const y of[1,2])b.quad([pr[0],pr[1]+y,pr[2]],[p[0],p[1]+y,p[2]],[p[0],p[1]+y+.2,p[2]],[pr[0],pr[1]+y+.2,pr[2]],[.14,.16,.15],0);}pr=p;}}
+ {const q=G(115,0),p=W_(q[0],q[1],0);S.garden=[p[0],p[2],155];}
  // الغابة وراء المقام (شمال القوس) وجنب الطريق الدائري
  for(let k=0;k<520;k++){const a=rnd()*6.2832,r=R+16+rnd()*75,x=m.x+Math.cos(a)*r,z=m.z+Math.sin(a)*r,p=W_(x,z,0);
-  if(Math.hypot(x-Ac[0],z-Ac[1])<58||Math.hypot(x-Q[0],z-Q[1])<18||!clear(p[0],p[2],15)||hwDist(p[0],p[2])<45)continue;const y=groundY(p[0],p[2]);if(y!==null)tree([p[0],y-.2,p[2]],6+rnd()*4);}
+  if(Math.hypot(p[0]-S.garden[0],p[2]-S.garden[1])<150||Math.hypot(x-Ac[0],z-Ac[1])<58||Math.hypot(x-Q[0],z-Q[1])<18||!clear(p[0],p[2],15)||hwDist(p[0],p[2])<45)continue;const y=groundY(p[0],p[2]);if(y!==null)tree([p[0],y-.2,p[2]],6+rnd()*4);}
  const M=b.mesh();flatNormals(M,b);return{x:O[0],z:O[2],m:M};}
 // ---- التحميل التدريجي والالتحام بدون أي انتقال ----
 // القطع المطلوبة حول موضع i من مسار السياقة
@@ -224,7 +247,7 @@ const sm=sim;sim=function(dt){
    if(d>-200&&d<130){const open=d<-60?20+(d+200)/140*13:d<60?34:d<90?34-(d-60)/30*14:20;hi=Math.max(hi,open);
      if(d<-120&&msgAt!==e.id){msgAt=e.id;msgs.push({t:3.5,s:'↗ دخلة '+e.t+': شد اليمين'});}}}W.hi=hi;
   if(S&&(!near||near.id!==S.e.id))unload();
-  if(!S&&near&&P.s<near.s+40){if(window.SIDE_DATA_OK){jW=W;prepare(near);S.all=S.paths.flatMap(q=>q.P);D=S.D;}else if(!busy){busy=true;LD.load('side_data.js').then(()=>{window.SIDE_DATA_OK=true;busy=false;},()=>{busy=false;});}}
+  if(!S&&near&&P.s<near.s+40){if(window.SIDE_DATA_OK){jW=W;prepare(near);D=S.D;}else if(!busy){busy=true;LD.load('side_data.js').then(()=>{window.SIDE_DATA_OK=true;busy=false;},()=>{busy=false;});}}
   if(S){const d=P.s-S.e.s;
    // قبل الدخلة: نبنيو بداية الطريق الجانبي قطعة في كل إطار
    if(!S.done){for(const c of(S.e.id==='maqam'?S.chunks:want(0,0,480)))if(!c.on){buildChunk(c);break;}
