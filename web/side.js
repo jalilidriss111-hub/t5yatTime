@@ -8,7 +8,7 @@ let S=null,D=null,jW=null,busy=false,msgAt='';
 // ---- أماكن الدخلات على طريق الذهاب فقط ----
 function exits(){const I=window.journeyInfo&&journeyInfo();if(!W||!W.journey||W.rev||!I)return[];
  const g=k=>I.segs.find(x=>x.k===k),a=g('algiers'),b=g('blida');
- return[{id:'maqam',s:Math.round(a.s0+Math.min(600,(a.s1-a.s0)*.5)),t:'مقام الشهيد'},{id:'chrea',s:b.s0+1200,t:'بني تامو - الشريعة'}];}
+ const o=g('oran');return[{id:'cruz',s:o.s0+300,t:'سانتا كروز'},{id:'maqam',s:Math.round(a.s0+Math.min(600,(a.s1-a.s0)*.5)),t:'مقام الشهيد'},{id:'chrea',s:b.s0+1200,t:'بني تامو - الشريعة'}];}
 const gap=s=>exits().some(e=>s>e.s-204&&s<e.s+480);
 const skip=(s,lat)=>lat>0&&exits().some(e=>(lat<75&&s>e.s-240&&s<e.s+160)||(lat<260&&s>e.s-90&&s<e.s+520));
 const mk=b=>{if(!b.n)return null;const m=b.mesh();flatNormals(m,b);return m;};
@@ -48,13 +48,59 @@ function dataMaqam(){const P=[],Y=[];let x=0,z=0,psi=0;const R=88,arc=R*3.1416,n
    // اتجاه القوس: من بدايته (نحو المركز) حتى نهايته
    t0:Math.atan2(P[150][1]-cz,P[150][0]-cx),t1:Math.atan2(P[150+Math.floor(arc/4)][1]-cz,P[150+Math.floor(arc/4)][0]-cx),tm:Math.atan2(P[150+Math.floor(arc/8)][1]-cz,P[150+Math.floor(arc/8)][0]-cx)},
   signs:[[90,'رياض الفتح','مقام الشهيد ↑',BLUE],[520,'مقام الشهيد','المجد والخلود لشهدائنا'],[n*4-280,'ترجعو للطريق السيار','تهلاو',BLUE]]};}
+// ---- سانتا كروز: طريق جبلي طالع 110 م حتى ساحة الكنيسة فوق السحاب ----
+function dataCruz(){const P=[],Y=[],R=70,H=110,La=1200,arc=R*3.1416,n=Math.round((La+arc+160)/4);let x=0,z=0,psi=0,cx=0,cz=0;
+ for(let i=0;i<n;i++){const s=i*4;P.push([x,z]);const k=Math.min(1,s/La);Y.push(H*(k*.6+k*k*(3-2*k)*.4));
+  if(i===300){cx=x-Math.cos(psi)*R;cz=z+Math.sin(psi)*R;}if(s>=La&&s<La+arc)psi-=4/R;else if(s<La)psi=.75*Math.sin(s/300*6.2832);x+=Math.sin(psi)*4;z+=Math.cos(psi)*4;}
+ const cell=20,byChunk=[],seen=new Map();
+ for(let i=0;i<n;i+=4){const gx=Math.round(P[i][0]/cell),gz=Math.round(P[i][1]/cell);for(let a=-12;a<=12;a++)for(let b=-12;b<=12;b++){const key=(gx+a)+','+(gz+b);if(a*a+b*b>144||seen.has(key))continue;
+   const X=(gx+a)*cell,Z=(gz+b)*cell;let best=1e9,y=0,low=1e9,j0=0;for(let j=0;j<n;j+=3){const q=(P[j][0]-X)**2+(P[j][1]-Z)**2;if(q<best){best=q;y=Y[j];j0=j;}if(q<34*34)low=Math.min(low,Y[j]);}
+   const d=Math.sqrt(best),dc=Math.hypot(X-cx,Z-cz);let h=dc<R-8?H-.8:Math.min(y,low)-.8-Math.max(0,d-34)*.6;h=Math.max(-3,h);
+   const g=[[.32,.42,.2],[.56,.48,.34],[.64,.56,.42]][Math.abs(a*7+b*3)%3];seen.set(key,{p:[X,h,Z],c:g});(byChunk[(j0/40)|0]||(byChunk[(j0/40)|0]=[])).push([gx+a,gz+b]);}}
+ return{P,Y,v:(x,z)=>seen.get(x+','+z),byChunk,bld:[],cell,snow:()=>0,town:()=>false,monument:{kind:'cruz',x:cx,z:cz,y:H-.55,r:R},
+  signs:[[90,'جبل المرجاجو','سانتا كروز ↑',BLUE],[700,'سانتا كروز','سوق بحذر في المنعرجات'],[1100,'وهران الباهية','منظر بانورامي ↑']]};}
+// الكنيسة والتمثال والقلعة فوق القمة، ووهران والبحر والسحاب تحتك
+function cruz(){const mw=S.D.monument,m=mw.raw,b=new Builder(),cl=new Builder(),rnd=hash(57),R=m.r,H=110,y0=mw.y;
+ const W_=(x,z,y)=>{const q=S.tw(x,z);return[q[0],S.hy+y,q[1]];},M_=(u,v,y)=>W_(m.x+u,m.z+v,H+y);
+ const box=(u,v,y,du,dv,h,col)=>{const c=[[u-du,v-dv],[u+du,v-dv],[u+du,v+dv],[u-du,v+dv]];for(let i=0;i<4;i++){const a=c[i],d=c[(i+1)%4];b.quad(M_(a[0],a[1],y),M_(d[0],d[1],y),M_(d[0],d[1],y+h),M_(a[0],a[1],y+h),col,0);}b.quad(...c.map(a=>M_(a[0],a[1],y+h)),col,0);};
+ const lathe=(u,v,y,prof,n,col)=>{for(let i=0;i<prof.length-1;i++)for(let k=0;k<n;k++){const q=(j,a)=>{const t=a/n*6.2832;return M_(u+Math.cos(t)*prof[j][0],v+Math.sin(t)*prof[j][0],y+prof[j][1]);};b.quad(q(i,k),q(i,k+1),q(i+1,k+1),q(i+1,k),col,0);}};
+ const STONE=[.86,.72,.48],ST2=[.76,.6,.4],CREAM=[.95,.88,.7],WHITE=[.97,.98,1],DK=[.16,.13,.11];
+ box(0,0,-.6,R-14,R-14,.75,[.78,.72,.6]);
+ // الكنيسة (قدّام، جهة الطريق)
+ box(14,4,0,9,13,8,CREAM);box(14,4,8,9.5,13.5,.6,STONE);for(let k=-3;k<=3;k++)box(23.05,4+k*3.4,1.5,.1,.8,3.4,DK);
+ lathe(14,4,8.6,[[6,0],[6,3],[6.4,3.5],[5.6,5.6],[4.2,7.3],[2.4,8.5],[.8,9]],18,WHITE);
+ // البرج وفوقه تمثال العذراء
+ box(20,-18,0,4,4,22,STONE);box(20,-18,22,4.6,4.6,1,CREAM);box(20,-18,23,3,3,7,STONE);box(20,-18,30,3.6,3.6,.8,CREAM);
+ for(const s of[-1,1]){box(24.05,-18+s*1.4,9,.1,.7,7,DK);box(23.05,-18+s*1.2,24.5,.1,.6,4,DK);}
+ lathe(20,-18,30.8,[[2.4,0],[1.8,1.4],[1.2,2.4]],10,CREAM);lathe(20,-18,33,[[1.8,0],[1.6,1.4],[1.3,4.4],[1.1,6.6],[1.3,8.6],[.9,9.4],[.45,9.8]],14,WHITE);
+ lathe(20,-18,42.6,[[.45,0],[.75,.45],[.8,1.1],[.6,1.7],[.3,2.1],[0,2.2]],12,WHITE);
+ for(const s of[-1,1])b.quad(M_(20,-18+s*1,41.6),M_(21.5,-18+s*4.2,39),M_(21.5,-18+s*4,38.1),M_(20,-18+s*.9,39),WHITE,0);
+ // القلعة وراها
+ const F=[[-44,-30],[-8,-36],[-4,-6],[-10,30],[-42,26],[-48,0]];box(-27,-3,0,15,22,3,ST2);
+ for(let i=0;i<F.length;i++){const a=F[i],c=F[(i+1)%F.length];b.quad(M_(a[0],a[1],0),M_(c[0],c[1],0),M_(c[0],c[1],13),M_(a[0],a[1],13),STONE,0);
+  for(let k=1;k<8;k++){const f=k/8,u=a[0]+(c[0]-a[0])*f,v=a[1]+(c[1]-a[1])*f;box(u,v,13,.9,.9,1.4,STONE);if(k%2)box(u,v,6,.6,.6,1.8,DK);}
+  lathe(a[0],a[1],-2,[[5,0],[4.2,11],[4.4,18],[4.4,19],[0,19]],7,ST2);}
+ // درابزين الساحة
+ for(let k=0;k<64;k++){const a=k/64*6.2832,u=Math.cos(a)*(R-13),v=Math.sin(a)*(R-13);box(u,v,0,.3,.3,1.1,CREAM);}
+ // ---- وهران تحت: المدينة ثم الميناء ثم البحر ----
+ const top=[S.paths[1].P[300]],Z0=m.z+230,flat=(x0,x1,z0,z1,y,col,mat=0)=>b.quad(W_(x0,z0,y),W_(x1,z0,y),W_(x1,z1,y),W_(x0,z1,y),col,mat);
+ flat(-1100,900,120,Z0+1050,-4,[.55,.52,.44]);flat(-1900,1700,Z0+1050,Z0+2600,-4.2,[.12,.36,.55],7);
+ const WALLS=[[.95,.93,.88],[.93,.87,.74],[.97,.97,.95],[.83,.72,.56],[.9,.9,.92]];
+ for(let gx=-840;gx<=660;gx+=44)for(let gz=Z0;gz<Z0+940;gz+=46){if(rnd()<.18)continue;const x=gx+rnd()*14,z=gz+rnd()*14,p=W_(x,z,-4),h=8+rnd()*rnd()*40,w=7+rnd()*8,d=7+rnd()*8,col=WALLS[(rnd()*5)|0];
+  if(hwDist(p[0],p[2])<60||!clear(p[0],p[2],40))continue;b.box(p[0],p[1],p[2],w,h,d,col,2,S.ang,rnd()<.4?[.72,.33,.2]:[.8,.78,.74]);}
+ flat(-800,600,Z0+1045,Z0+1075,-1,[.75,.7,.6]);for(const[x,z,l]of[[-500,1180,40],[-180,1300,60],[180,1150,35],[420,1420,50]]){const p=W_(x,Z0+z,-4);b.box(p[0],p[1],p[2],l,7,9,[.16,.2,.34],0,S.ang+.3);b.box(p[0],p[1]+7,p[2],l*.3,6,7,[.95,.95,.96],0,S.ang+.3);}
+ // ---- السحاب: تحت القمة ----
+ for(let n=0;n<70;n++){const a=rnd()*6.2832,r=170+rnd()*650,cx=m.x+Math.cos(a)*r,cz=m.z+Math.sin(a)*r,c=W_(cx,cz,48+rnd()*22);if(!clear(c[0],c[2],45)||hwDist(c[0],c[2])<70)continue;
+  for(let q=0;q<4;q++){const ox=(rnd()-.5)*50,oz=(rnd()-.5)*40,rx=14+rnd()*22,ry=4+rnd()*4,p=(i,j)=>{const t=i/8*6.2832,f=j/4*3.1416-1.5708;return[c[0]+ox+Math.cos(f)*Math.cos(t)*rx,c[1]+Math.sin(f)*ry,c[2]+oz+Math.cos(f)*Math.sin(t)*rx*.7];};
+   for(let i=0;i<8;i++)for(let j=0;j<4;j++)cl.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),[1,1,1],0);}}
+ const mm=b.mesh();flatNormals(mm,b);const cm=cl.mesh();flatNormals(cm,cl);const O=W_(m.x,m.z,H);return{x:O[0],z:O[2],m:mm,cl:cm};}
 // ---- تحويل بيانات الطريق الجانبي إلى مكانها الحقيقي: منحدر الدخول + الطريق + دوران + رجوع + منحدر الخروج ----
 const smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
 function normals(P_){const n=P_.length,Tn=[],Nr=[];for(let i=0;i<n;i++){const a=P_[Math.max(0,i-1)],b=P_[Math.min(n-1,i+1)],x=b[0]-a[0],z=b[1]-a[1],l=Math.hypot(x,z)||1;Tn.push([x/l,z/l]);Nr.push([-z/l,x/l]);}return{T:Tn,Nr};}
 const path=(kind,P_,Y)=>Object.assign({kind,P:P_,Y},normals(P_));
 const hwDist=(x,z)=>{let m=1e9;const H=S.hw;for(let i=0;i<H.length;i++){const d=(H[i][0]-x)**2+(H[i][1]-z)**2;if(d<m)m=d;}return Math.sqrt(m);};
 function prepare(e){
- const d=e.id==='maqam'?dataMaqam():dataChrea();
+ const d=e.id==='maqam'?dataMaqam():e.id==='cruz'?dataCruz():dataChrea();
  // منحدر الدخول بإحداثيات الطريق السيار (s,l)
  const inP=[],inY=[];let s=e.s-60,l=23.5;const inSL=[];
  for(let i=0;i<=80;i++){const r=roadAt(s,l);inP.push([r.x,r.z]);inY.push(r.y);inSL.push([s,l]);const th=.9*smooth((i*4+2)/280);s+=Math.cos(th)*4;l+=Math.sin(th)*4;}
@@ -87,9 +133,9 @@ function prepare(e){
  const cover=i=>first<0?0:smooth((i-first+60)/170);
  const N=normals(P_),len=(P_.length-1)*4,a=inP.length-1,b=a+n-1,c=b+loopP.length-1,z=c+n-1;
  S={e,D:D_,paths,map,cmap,chunks,hw,hy,hash,tw,ti,ang:Math.atan2(-dx,dz),inSL,endS:os,endL:13,cover,first,mon:null,a,b,c,z,
-  w:{id:'side',side:e.id,detail:jW.detail,info:Object.assign({},jW.info,{loop:0,free:1,park:0,name:e.id==='maqam'?'مقام الشهيد':'بني تامو ← الشريعة'}),P:P_,Y,T:N.T,Nr:N.Nr,N:P_.length,chunks:[],lamps:[],bumps:[],len,period:len,nocp:1,hi:8.8,lo:1.35,
+  w:{id:'side',side:e.id,detail:jW.detail,info:Object.assign({},jW.info,{loop:0,free:1,park:0,name:e.id==='cruz'?'سانتا كروز':e.id==='maqam'?'مقام الشهيد':'بني تامو ← الشريعة'}),P:P_,Y,T:N.T,Nr:N.Nr,N:P_.length,chunks:[],lamps:[],bumps:[],len,period:len,nocp:1,hi:8.8,lo:1.35,
    noAds:s=>{const i=s/4;return i<a+20||(i>b-20&&i<c+20)||i>z-20;}}};
- S.all=all;D=S.D;if(mo)S.mon=monument();}
+ S.all=all;D=S.D;if(mo)S.mon=d.monument.kind?cruz():monument();if(e.id==='cruz'){S.w.far=4200;S.w.fog=.3;}}
 // ---- بناء قطعة من العالم الجانبي ----
 function roadLow(x,z){let m=1e9;const H=S.hash.hash,cx=Math.floor(x/48),cz=Math.floor(z/48);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of H.get((cx+i)+','+(cz+j))||[]){const p=S.all[n];if((p[0]-x)**2+(p[1]-z)**2<1600)m=Math.min(m,p[2]-.9);}
  for(const p of S.hw)if((p[0]-x)**2+(p[1]-z)**2<1600)m=Math.min(m,p[2]-.9);return m;}
@@ -229,10 +275,10 @@ function monument(){const mw=S.D.monument,m=mw.raw,v=bin(MAQAM,Int16Array),b=new
 // ---- التحميل التدريجي والالتحام بدون أي انتقال ----
 // القطع المطلوبة حول موضع i من مسار السياقة
 function want(i,back_,ahead){const set=new Set();for(let v=i-back_;v<=i+ahead+19;v+=20){const m=S.map[Math.max(0,Math.min(S.map.length-1,Math.min(v,i+ahead)))],l=S.cmap[m[0]];set.add(l[Math.min(l.length-1,m[1]/40|0)]);}return set;}
-function load(i){const ahead=Math.min(14,Math.ceil((Q().dist+200)/SL))*40,all=S.e.id==='maqam',keep=all?new Set(S.chunks):want(i,160,ahead+80);
+function load(i){const ahead=Math.min(14,Math.ceil((Q().dist+200)/SL))*40,all=S.e.id!=='chrea',keep=all?new Set(S.chunks):want(i,160,ahead+80);
  for(const c of S.chunks)if(c.on&&!keep.has(c))drop(c);let n=0;for(const c of[...want(i,60,ahead),...(all?S.chunks:[])])if(!c.on){buildChunk(c);if(++n>1)return;}}
 function traffic_(from){traffic=[];const n=Math.round(Q().traffic*save.set.traffic*1.3);for(let i=0;i<n;i++){const t={};spawnCar(t,from+i*(380/n)+Math.random()*14);traffic.push(t);}}
-function unload(){if(!S)return;const cur=W;if(W&&W.side){W=jW;}for(const c of S.chunks)if(c.on)drop(c);if(S.mon)freeMesh(S.mon.m);S=D=null;}
+function unload(){if(!S)return;const cur=W;if(W&&W.side){W=jW;}for(const c of S.chunks)if(c.on)drop(c);if(S.mon){freeMesh(S.mon.m);if(S.mon.cl)freeMesh(S.mon.cl);}S=D=null;}
 function commit(u,lat){const w=S.w,i=u/4|0;
  // الطريق السيار القريب يبقى مرسوم حتى نبعدو عليه
  w.hwChunks=jW.chunks.filter(c=>c.on&&Math.hypot(c.x-P.st.x,c.z-P.st.z)<700);
@@ -250,7 +296,7 @@ const sm=sim;sim=function(dt){
   if(!S&&near&&P.s<near.s+40){if(window.SIDE_DATA_OK){jW=W;prepare(near);D=S.D;}else if(!busy){busy=true;LD.load('side_data.js').then(()=>{window.SIDE_DATA_OK=true;busy=false;},()=>{busy=false;});}}
   if(S){const d=P.s-S.e.s;
    // قبل الدخلة: نبنيو بداية الطريق الجانبي قطعة في كل إطار
-   if(!S.done){for(const c of(S.e.id==='maqam'?S.chunks:want(0,0,480)))if(!c.on){buildChunk(c);break;}
+   if(!S.done){for(const c of(S.e.id!=='chrea'?S.chunks:want(0,0,480)))if(!c.on){buildChunk(c);break;}
     if(d>-90&&d<160&&P.lat>21.3){const q=S.paths[0];let bi=0,bd=1e9;for(let i=0;i<79;i++){const v=(q.P[i][0]-P.st.x)**2+(q.P[i][1]-P.st.z)**2;if(v<bd){bd=v;bi=i;}}
      const x=P.st.x-q.P[bi][0],z=P.st.z-q.P[bi][1],u=Math.max(0,bi*4+x*q.T[bi][0]+z*q.T[bi][1]),lat=x*q.Nr[bi][0]+z*q.Nr[bi][1];if(lat>-6&&lat<15)commit(u,lat);}}}}
  else if(game.on&&W.side){load(P.idx);
@@ -260,11 +306,11 @@ const sm=sim;sim=function(dt){
 function draw(E,eye,q){const u=main3.u,I=T(0,0,0);
  if(!S&&!(W.journey&&!W.rev))return;
  // المقام بضباب خفيف باش يبان من بعيد
- if(S&&S.mon){const fd=gl.getUniform(main3.p,u.fogD);gl.uniform1f(u.fogD,fd*.3);gl.uniform1f(u.backK,0);drawMesh(u,S.mon.m,I);gl.uniform1f(u.fogD,fd);gl.uniform1f(u.backK,1);}
+ if(S&&S.mon){const fd=gl.getUniform(main3.p,u.fogD);gl.uniform1f(u.fogD,fd*.3);gl.uniform1f(u.backK,0);drawMesh(u,S.mon.m,I);if(S.mon.cl&&W.side==='cruz'&&save.set.haze!==false)drawMesh(u,S.mon.cl,I);gl.uniform1f(u.fogD,fd);gl.uniform1f(u.backK,1);}
  if(W.journey&&!W.rev){if(!ramps||rampsW!==W){if(ramps)ramps.forEach(r=>{freeMesh(r.m);SGN.free(r.sg);});ramps=buildRamps();rampsW=W;SGN.more=ramps;}
   for(const r of ramps)if(P.s>r.s-800&&P.s<r.s+200)drawMesh(u,r.m,I);
   }
- if(S){const R=S.e.id==='maqam'?1e5:q.dist+450;for(const c of S.chunks)if(c.on&&Math.hypot(c.x-eye[0],c.z-eye[2])<R){if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}}
+ if(S){const R=S.e.id!=='chrea'?1e5:q.dist+450;for(const c of S.chunks)if(c.on&&Math.hypot(c.x-eye[0],c.z-eye[2])<R){if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees)drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}}
  if(S){snowInit();drawSnow(E,eye,q);}}
 const xd=XTRA.draw;XTRA.draw=function(E,eye,q){const r=xd.call(XTRA,E,eye,q);draw(E,eye,q);return r;};
 // ندف الثلج في جبال الشريعة
