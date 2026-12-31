@@ -65,7 +65,7 @@ function cruz(){const mw=S.D.monument,m=mw.raw,b=new Builder(),cl=new Builder(),
  const box=(u,v,y,du,dv,h,col)=>{const c=[[u-du,v-dv],[u+du,v-dv],[u+du,v+dv],[u-du,v+dv]];for(let i=0;i<4;i++){const a=c[i],d=c[(i+1)%4];b.quad(M_(a[0],a[1],y),M_(d[0],d[1],y),M_(d[0],d[1],y+h),M_(a[0],a[1],y+h),col,14);}b.quad(...c.map(a=>M_(a[0],a[1],y+h)),col,0);};
  const lathe=(u,v,y,prof,n,col)=>{for(let i=0;i<prof.length-1;i++)for(let k=0;k<n;k++){const q=(j,a)=>{const t=a/n*6.2832;return M_(u+Math.cos(t)*prof[j][0],v+Math.sin(t)*prof[j][0],y+prof[j][1]);};b.quad(q(i,k),q(i,k+1),q(i+1,k+1),q(i+1,k),col,14);}};
  const STONE=[.86,.72,.48],ST2=[.76,.6,.4],CREAM=[.95,.88,.7],WHITE=[.97,.98,1],DK=[.16,.13,.11];
- box(0,0,-.6,R-14,R-14,.75,[.78,.72,.6]);
+ for(let k=0;k<40;k++){const a=k/40*6.2832,c=(k+1)/40*6.2832,r=R-18;b.tri(M_(0,0,.15),M_(Math.cos(a)*r,Math.sin(a)*r,.15),M_(Math.cos(c)*r,Math.sin(c)*r,.15),[.78,.72,.6]);}
  // الكنيسة (قدّام، جهة الطريق)
  box(14,4,0,9,13,8,CREAM);box(14,4,8,9.5,13.5,.6,STONE);for(let k=-3;k<=3;k++)box(23.05,4+k*3.4,1.5,.1,.8,3.4,DK);
  lathe(14,4,8.6,[[6,0],[6,3],[6.4,3.5],[5.6,5.6],[4.2,7.3],[2.4,8.5],[.8,9]],18,WHITE);
@@ -76,39 +76,49 @@ function cruz(){const mw=S.D.monument,m=mw.raw,b=new Builder(),cl=new Builder(),
  lathe(20,-18,42.6,[[.45,0],[.75,.45],[.8,1.1],[.6,1.7],[.3,2.1],[0,2.2]],12,WHITE);
  for(const s of[-1,1])b.quad(M_(20,-18+s*1,41.6),M_(21.5,-18+s*4.2,39),M_(21.5,-18+s*4,38.1),M_(20,-18+s*.9,39),WHITE,0);
  // القلعة وراها
- const F=[[-44,-30],[-8,-36],[-4,-6],[-10,30],[-42,26],[-48,0]];box(-27,-3,0,15,22,3,ST2);
+ const F=[[-36,-27],[-8,-33],[-4,-6],[-10,28],[-35,23],[-41,0]];box(-23,-3,0,13,20,3,ST2);
  for(let i=0;i<F.length;i++){const a=F[i],c=F[(i+1)%F.length];b.quad(M_(a[0],a[1],0),M_(c[0],c[1],0),M_(c[0],c[1],13),M_(a[0],a[1],13),STONE,14);
   for(let k=1;k<8;k++){const f=k/8,u=a[0]+(c[0]-a[0])*f,v=a[1]+(c[1]-a[1])*f;box(u,v,13,.9,.9,1.4,STONE);if(k%2)box(u,v,6,.6,.6,1.8,DK);}
   lathe(a[0],a[1],-2,[[5,0],[4.2,11],[4.4,18],[4.4,19],[0,19]],7,ST2);}
  // درابزين الساحة
- for(let k=0;k<64;k++){const a=k/64*6.2832,u=Math.cos(a)*(R-13),v=Math.sin(a)*(R-13);box(u,v,0,.3,.3,1.1,CREAM);}
+ for(let k=0;k<64;k++){const a=k/64*6.2832,u=Math.cos(a)*(R-18.5),v=Math.sin(a)*(R-18.5);box(u,v,0,.3,.3,1.1,CREAM);}
  // ---- وهران تحت: المدينة ثم الميناء ثم البحر ----
   const Z0=m.z+230,xs=m.x-165,zS=Z0+1250,flat=(x0,x1,z0,z1,y,col,mat=0)=>b.quad(W_(x0,z0,y),W_(x1,z0,y),W_(x1,z1,y),W_(x0,z1,y),col,mat);
- // البحر من جهة الجرف وقدّام المدينة، والشاطئ
- flat(m.x-3200,xs,m.z-1900,Z0+3000,-4.2,[.12,.36,.55],7);flat(xs,m.x+2200,zS,Z0+3000,-4.2,[.12,.36,.55],7);
- flat(xs,m.x+1800,m.z-1800,zS,-4,[.55,.52,.44]);flat(xs-9,xs,m.z-1800,zS,-3.6,[.86,.76,.55]);flat(xs,m.x+1800,zS-12,zS,-3.6,[.86,.76,.55]);
+ // خط الساحل: رأس صخري غرب الجبل، حوض الميناء، والساحل يكمل مع المدينة
+ const K=[[-1900,-430],[-700,-330],[-350,-200],[-150,-165],[240,-165],[340,-80],[800,-55],[1080,-60],[1180,-190],[1500,-60],[3100,90]];
+ const xc=z=>{const d=z-m.z;let i=0;while(i<K.length-2&&d>K[i+1][0])i++;const[a,u]=K[i],[c,v]=K[i+1];return m.x+u+(v-u)*Math.max(0,Math.min(1,(d-a)/(c-a)));};
+ flat(m.x-3200,m.x+2200,m.z-1900,Z0+3000,-4.2,[.1,.27,.45],7);
+ for(let z=m.z-1800;z<Z0+2400;z+=50){const q=(x,zz,y)=>W_(x,zz,y),a=xc(z),c=xc(z+50);b.quad(q(a,z,-4),q(m.x+1900,z,-4),q(m.x+1900,z+50,-4),q(c,z+50,-4),[.55,.52,.44],0);
+  b.quad(q(a-9,z,-3.7),q(a+3,z,-3.7),q(c+3,z+50,-3.7),q(c-9,z+50,-3.7),z-m.z<300?[.6,.5,.36]:[.72,.7,.66],0);}
+ // حاجز الأمواج الطويل، الأرصفة، القوارب والحاويات
+ const blk=(x,z,hw,h,hd,col,y=-4.2)=>{const p=W_(x,z,y);b.box(p[0],p[1],p[2],hw,h,hd,col,0,S.ang);};
+ for(let i=0;i<=8;i++)blk(xc(m.z+270)-i*22,m.z+270+i*9,16,2.6,9,[.66,.62,.54]);
+ blk(m.x-345,m.z+780,9,2.6,440,[.7,.66,.58]);blk(m.x-345,m.z+1232,5,11,5,[.93,.93,.9]);
+ for(let k=0;k<5;k++){const z=m.z+430+k*140,x=xc(z);blk(x-65,z,68,2.2,20,[.62,.6,.56]);
+  for(let j=0;j<7;j++)for(const s of[-1,1]){blk(x-22-j*16,z+s*30,3.5,2,8,[.95,.96,.98]);}
+  if(k<3)for(let j=0;j<8;j++)for(let q=0;q<2;q++)blk(x-20-j*13,z-9+q*18,5,3+((rnd()*3)|0)*2,3.2,[[.75,.2,.14],[.12,.35,.6],[.2,.5,.3],[.85,.6,.15]][(rnd()*4)|0],-2);}
  // طرق المدينة (ديكور) وأعمدة الإنارة
- const RX=[],RZ=[],free=(x,z,r)=>{const p=W_(x,z,0);return clear(p[0],p[2],r)&&hwDist(p[0],p[2])>=r+14;};
- for(let x=xs+46;x<m.x+1500;x+=186)RX.push(x);for(let z=m.z-1400;z<zS-40;z+=192)RZ.push(z);
+ const RX=[],RZ=[],free=(x,z,r)=>{const p=W_(x,z,0);return x>xc(z)+16&&clear(p[0],p[2],r)&&hwDist(p[0],p[2])>=r+14;};
+ for(let x=xs+120;x<m.x+1500;x+=186)RX.push(x);for(let z=m.z-1400;z<zS-40;z+=192)RZ.push(z);
  const lamps=new Builder(),street=(x,z,dx,dz,len)=>{for(let s=0;s<len;s+=48){const ax=x+dx*s,az=z+dz*s,ex=ax+dx*48,ez=az+dz*48;if(!free(ax+dx*24,az+dz*24,46))continue;
    const q=(u,v,y)=>W_(ax+dx*u+dz*v,az+dz*u-dx*v,y),y=dx?-3.65:-3.7;b.quad(q(0,-9,y),q(48,-9,y),q(48,9,y),q(0,9,y),[.2,.21,.24],10);
    b.quad(q(6,-.45,y+.05),q(30,-.45,y+.05),q(30,.45,y+.05),q(6,.45,y+.05),[.93,.93,.88],9);
    for(const v of[-10,10]){const p=q(24,v,-4);b.box(p[0],p[1],p[2],.25,8,.25,[.35,.37,.4],10);lamps.box(p[0],p[1]+8,p[2],2.2,1.4,2.2,[1,.82,.45],6);
     const g=(du,dv)=>q(24+du,v+dv,y+.12);lamps.quad(g(-4,-3),g(4,-3),g(4,3),g(-4,3),[.55,.42,.2],6);}}};
- for(const x of RX)street(x,m.z-1500,0,1,zS-m.z+1500);for(const z of RZ)street(xs,z,1,0,m.x+1500-xs);
+ for(const x of RX)street(x,m.z-1500,0,1,zS-m.z+1500);for(const z of RZ)street(m.x-430,z,1,0,m.x+1500-(m.x-430));
  const WALLS=[[.95,.93,.88],[.93,.87,.74],[.97,.97,.95],[.83,.72,.56],[.9,.9,.92]],near=(v,L,r)=>L.some(c=>Math.abs(v-c)<r);
- for(let gx=xs+24;gx<=m.x+1500;gx+=50)for(let gz=m.z-1500;gz<zS-30;gz+=52){if(Math.hypot(gx-m.x,gz-m.z)<200||rnd()<.12)continue;
-  const x=gx+rnd()*8,z=gz+rnd()*8,w=8+rnd()*8,d=8+rnd()*8;if(near(x,RX,w+12)||near(z,RZ,d+12)||x-w<xs+4||!free(x,z,40))continue;
+ for(let gx=m.x-420;gx<=m.x+1500;gx+=50)for(let gz=m.z-1500;gz<zS-30;gz+=52){if(Math.hypot(gx-m.x,gz-m.z)<200||rnd()<.12)continue;
+  const x=gx+rnd()*8,z=gz+rnd()*8,w=8+rnd()*8,d=8+rnd()*8;if(near(x,RX,w+12)||near(z,RZ,d+12)||x-w<xc(z)+10||!free(x,z,40))continue;
   const p=W_(x,z,-4);b.box(p[0],p[1],p[2],w,12+rnd()*rnd()*46,d,WALLS[(rnd()*5)|0],18,S.ang,rnd()<.4?[.72,.33,.2]:[.8,.78,.74]);}
  // بواخر في البحر
- for(const[x,z,l]of[[xs-260,m.z-80,44],[xs-520,m.z+420,62],[-500+m.x,zS+180,40],[m.x+180,zS+150,35],[m.x+420,zS+420,50]]){const p=W_(x,z,-4);b.box(p[0],p[1],p[2],l,7,9,[.16,.2,.34],0,S.ang+.3);b.box(p[0],p[1]+7,p[2],l*.3,6,7,[.95,.95,.96],0,S.ang+.3);}
+ for(const[x,z,l]of[[-520,m.z-80,44],[-780,m.z+420,62],[-470,m.z+900,40],[-620,m.z+1350,50],[-240,m.z+700,34]]){const p=W_(m.x+x,z,-4);b.box(p[0],p[1],p[2],9,7,l,[.16,.2,.34],0,S.ang+.12);b.box(p[0],p[1]+7,p[2],6,6,l*.3,[.95,.95,.96],0,S.ang+.12);}
  // سيارات المدينة
  const carM=[[.85,.1,.1],[.92,.93,.95],[.12,.25,.6],[.95,.7,.1],[.15,.15,.17]].map(c=>{const k=new Builder();k.box(0,.5,0,2.8,2.2,6,c,10);k.box(0,2.7,-.6,2.4,1.9,3,[.2,.28,.35],10);const q=k.mesh();flatNormals(q,k);return q;});
  const kl=new Builder();for(const s of[-1,1]){kl.box(s*1.7,1.4,6.1,.9,.9,.2,[1,.96,.8],6);kl.box(s*1.7,1.4,-6.1,.8,.8,.2,[1,.12,.08],6);}
  kl.quad([-3,.2,4.5],[3,.2,4.5],[4,.2,15],[-4,.2,15],[.5,.45,.3],6);const lightM=kl.mesh();flatNormals(lightM,kl);
  const cars=[];for(let i=0;i<56;i++){const along=i%2,dir=(i>>1)%2?1:-1,L=along?RX:RZ,line=L[(rnd()*Math.min(5,L.length-(along?0:0)))|0];
   const lz=along?null:RZ[Math.max(0,Math.min(RZ.length-1,((m.z-RZ[0])/192|0)+((rnd()*9)|0)-3))];
-  cars.push({along,dir,c:along?line:lz,a:along?m.z-700:xs,len:along?1600:1100,o:rnd()*1600,v:9+rnd()*9,m:(rnd()*5)|0});}
+  cars.push({along,dir,c:along?line:lz,a:along?m.z-700:m.x-200,len:along?1600:1100,o:rnd()*1600,v:9+rnd()*9,m:(rnd()*5)|0});}
  const lm=lamps.mesh();flatNormals(lm,lamps);
  const city={carM,lightM,lm,cars,free};
  // ---- السحاب: تحت القمة ----
