@@ -98,6 +98,9 @@ const clock=t=>`${String(t/60|0).padStart(2,'0')}:${String(t%60|0).padStart(2,'0
 scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AU.init();const d=b.dataset;
  if(d.pick!==undefined){save.car=gCar;persist();show('main');return;}
  if(d.buy!==undefined){const c=CARS.find(x=>x.id===gCar);if(save.money>=c.price){save.money-=c.price;save.owned.push(gCar);save.car=gCar;persist();toast('مبارك لك السيارة الجديدة 🎉');}else toast('المال لا يكفي، اربحه في السباقات');show(screen);return;}
+ if(game.on&&screen==='settings'&&(d.go==='main'||d.scancel!==undefined)){if(d.scancel!==undefined)save.set=JSON.parse(setSnap);persist();backToPause();return;}
+ if(d.ctl!==undefined)setTab=2;
+ if(d.unstick!==undefined){const r=roadAt(P.s,(W.lanes||[2.9])[0]),s=P.st;s.x=r.x;s.z=r.z;s.psi=r.yaw;s.vx=s.vz=s.r=0;game.paused=false;show('race');return;}
  if(d.go){if(d.go==='garage'||d.go==='shop')gCar=save.car;if(d.go==='main'&&game.on)endRace();show(d.go);return;}
  if(d.tab){setTab=+d.tab;show('settings');}
  if(d.set){const[a,k]=d.set.split('.');save[a][k]=JSON.parse(d.v);persist();if(k==='steer'&&save.set.steer==='tilt')askTilt();show('settings');applySettings();}

@@ -45,7 +45,8 @@ function sim(dt){
  // الوضع السهل: السيارة تستقيم مع الطريق وحدها كي ترفع يدك
  if(ez&&!P.rev&&v>3&&Math.abs(steer)<.08){const t=W.T[P.idx];let d=Math.atan2(t[0],t[1])-s.psi;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.7)s.psi+=d*Math.min(1,dt*2);}
  // النيترو
- const boost=(inp.nitro||(save.set.nitro==='auto'&&inp.gas&&P.nitro>.95)||P.auto>0)&&P.nitro>0&&inp.gas;
+ if(P.nitro<=0)P.latch=false;
+ const boost=(inp.nitro||P.latch||(save.set.nitro==='auto'&&inp.gas&&P.nitro>.95)||P.auto>0)&&P.nitro>0&&inp.gas;
  if(boost){if(save.set.nitro==='auto')P.auto=1;P.nitro=Math.max(0,P.nitro-dt*.28);s.vx+=Math.sin(s.psi)*5*dt;s.vz+=Math.cos(s.psi)*5*dt;}else P.auto=0;P.boost=boost;
  // الموضع على الطريق
  let bi=P.idx,bd=1e9;for(let k=-6;k<=6;k++){const i=Math.max(0,Math.min(W.N-1,P.idx+k)),d=(W.P[i][0]-s.x)**2+(W.P[i][1]-s.z)**2;if(d<bd){bd=d;bi=i;}}P.idx=bi;
@@ -244,7 +245,7 @@ function render(dt){
  hudDt+=dt;if(++hudN%2||game.paused||!game.on){overlay(cam,E,q,hudDt,cw,chh,dpr);hudDt=0;}
 }
 // أماكن المرايا بالبكسل على الشاشة: [س، ص، عرض، ارتفاع، الجهة]
-function mirrorRects(w,h){const U=Math.min(h/100,w*.0056),mw=U*52,mh=U*14,r=[[(w-mw)/2,U*2,mw,mh,0]];
+function mirrorRects(w,h){const U=Math.min(h/100,w*.0056),mw=U*52,mh=U*14,r=[[(w-mw)/2,U*11,mw,mh,0]];
  if(game.cam===2){r.push([U*2,U*47,U*23,U*11.5,-1],[w-U*42,U*33,U*23,U*13,1]);}return r;}
 // ===== العدادات والقطرات على الشاشة =====
 function overlay(cam,E,q,dt,w,h,dpr){
@@ -272,20 +273,19 @@ function overlay(cam,E,q,dt,w,h,dpr){
  text(Math.round(Math.abs(P.v)*3.6),cx,cy-U,U*8,'#fff');text('km/h',cx,cy+U*4.5,U*2.3,'#9ab',false);text(P.rev||P.v<-.5?'R':P.gear,cx,cy+U*10,U*5,'#ffb13b');
  }
  const st=carState(save.car),bar=(y,v,col,l)=>{g.fillStyle='rgba(10,18,32,.75)';g.fillRect(U*4,y,U*30,U*2.2);g.fillStyle=col;g.fillRect(U*4,y,U*30*Math.min(1,v),U*2.2);text(l,U*19,y+U*1.15,U*1.9,'#fff');};
- bar(U*37,P.temp,P.temp>.72?'#d8432f':'#3b7','حرارة المحرك');bar(U*40,P.nitro,'#1d8fd1','نيترو');if(st.wear>.25)bar(U*43,st.wear,'#b5651d','تآكل المحرك');
+ if(P.temp>.72)bar(U*47,P.temp,'#d8432f','حرارة المحرك');else if(st.wear>.25)bar(U*47,st.wear,'#b5651d','تآكل المحرك');
  if(P.st.drift>11&&Math.abs(P.v)>7)text(`DRIFT ${P.st.drift|0}°`,w/2,h*.3,U*5,'#ffcf5a');
  // الوقت والنقاط والتقدم
- const tx=w/2,ty=U*18.5;g.fillStyle='rgba(10,18,32,.75)';g.fillRect(tx-U*17,ty,U*34,U*7);text(clock(P.time),tx-U*7,ty+U*3.5,U*4,'#fff');text('★ '+fmt(P.score),tx+U*9,ty+U*3.5,U*3.2,'#ffb13b');
- if(W.info.loop)text((P.dist/1000).toFixed(1)+' كم',tx,ty+U*9,U*2.8,'#fff');else{g.fillStyle='#ffffff30';g.fillRect(tx-U*17,ty+U*7,U*34,U*.8);g.fillStyle='#ffb13b';g.fillRect(tx-U*17,ty+U*7,U*34*P.s/W.len,U*.8);}
- for(const[x,y,mw,mh,side]of save.set.mirrors&&!(game.cam===4&&cam.VPn)?mirrorRects(w,h):[]){g.strokeStyle='#0c0e13';g.lineWidth=U*1.5;g.beginPath();g.roundRect(x,y,mw,mh,U*(side?4:2.5));g.stroke();g.strokeStyle='#8fa6c9';g.lineWidth=U*.25;g.stroke();
-  if(!side){g.fillStyle='#0c0e13';g.fillRect(w/2-U,0,U*2,y);}}
+ const tx=w/2,ty=U*2;g.fillStyle='rgba(10,18,32,.75)';g.fillRect(tx-U*17,ty,U*34,U*7);text(clock(P.time),tx-U*7,ty+U*3.5,U*4,'#fff');text('★ '+fmt(P.score),tx+U*9,ty+U*3.5,U*3.2,'#ffb13b');
+ if(W.info.loop)text((P.dist/1000).toFixed(1)+' كم',tx,ty+U*25.500,U*2.8,'#fff');else{g.fillStyle='#ffffff30';g.fillRect(tx-U*17,ty+U*7,U*34,U*.8);g.fillStyle='#ffb13b';g.fillRect(tx-U*17,ty+U*7,U*34*P.s/W.len,U*.8);}
+ for(const[x,y,mw,mh,side]of save.set.mirrors&&!(game.cam===4&&cam.VPn)?mirrorRects(w,h):[]){g.strokeStyle='#0c0e13';g.lineWidth=U*1.5;g.beginPath();g.roundRect(x,y,mw,mh,U*(side?4:2.5));g.stroke();g.strokeStyle='#8fa6c9';g.lineWidth=U*.25;g.stroke();}
  // الخريطة الصغيرة
- const M=U*28,mx=w-M-U*2,my=U*2,sc=M/420,s=P.st;g.save();g.beginPath();g.roundRect(mx,my,M,M*.96,U*2);g.fillStyle='rgba(14,24,40,.85)';g.fill();g.clip();
+ const M=U*25,mx=w-M-U*2,my=U*2,sc=M/420,s=P.st;g.save();g.beginPath();g.roundRect(mx,my,M,M*.96,U*2);g.fillStyle='rgba(14,24,40,.85)';g.fill();g.clip();
  g.translate(mx+M/2,my+M*.62);g.rotate(-s.psi);g.scale(-sc,sc);g.translate(-s.x,-s.z);g.lineCap=g.lineJoin='round';
  g.strokeStyle='#ffc457';g.lineWidth=22;g.beginPath();for(let i=Math.max(0,P.idx-70);i<Math.min(W.N,P.idx+130);i+=3){const p=W.P[i];g.lineTo(p[0],p[1]);}g.stroke();
  for(const t of traffic){const r=roadAt(t.s,t.lat);g.fillStyle=t.dir>0?'#fff':'#ff6b5a';g.beginPath();g.arc(r.x,r.z,9,0,7);g.fill();}g.restore();
  g.fillStyle='#3fc6ff';g.beginPath();g.moveTo(mx+M/2,my+M*.56);g.lineTo(mx+M/2-U*1.6,my+M*.67);g.lineTo(mx+M/2+U*1.6,my+M*.67);g.fill();
- text(['🌅 صباح','🌇 غروب','🌙 ليل'][save.race.time]+'  '+['☀️','☁️','🌧️'][save.race.weather],mx+M/2,my+U*2.4,U*2.6,'#fff');
+ text('الخريطة',mx+M/2,my+U*2.4,U*2.6,'#fff');
  // رسائل السيارات والتخياط
  for(const t of traffic){if(!t.msg||t.moodT<=0||t.dir<0)continue;const r=roadAt(t.s,t.lat),p=[r.x,r.y+2.4,r.z,1],m=cam.VP,o=[0,1,2,3].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);
   if(o[3]<2)continue;const x=(o[0]/o[3]+1)/2*w,y=(1-o[1]/o[3])/2*h;g.font=`800 ${U*3}px system-ui`;const tw=g.measureText(t.msg).width+U*4;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-tw/2,y-U*3,tw,U*6);text(t.msg,x,y,U*3,'#fff');}
@@ -322,8 +322,10 @@ document.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('pointerdown
  if(x==='reset'){const r=roadAt(P.s,2.9),s=P.st;s.x=r.x;s.z=r.z;s.psi=r.yaw;s.vx=s.vz=s.r=0;}}));
 addEventListener('pointerdown',e=>{if(!game.ghost||!hideAt)return;if(Math.hypot(e.clientX-hideAt[0],e.clientY-hideAt[1])>75){lastTap=0;return;}
  const now=performance.now();if(now-lastTap<500){game.ghost=false;$('#hud').classList.remove('ghost');lastTap=0;}else lastTap=now;},true);
-function pause(){if(!game.on)return;game.paused=true;for(const k in inp)inp[k]=0;show('pause');$('#hud').hidden=true;scr.innerHTML=win('إيقاف مؤقت',`<div style="text-align:center"><button class="go" data-resume>متابعة</button> <button class="go" data-start>أعد السباق</button> <button class="go" data-go="main">القائمة</button></div>`,'main');
- scr.querySelector('.bar button').replaceWith(Object.assign(document.createElement('span'),{textContent:'⏸'}));}
+function pause(){if(!game.on)return;game.paused=true;for(const k in inp)inp[k]=0;show('pause');$('#hud').hidden=true;const b=(at,ic,ar,en)=>`<button ${at}><i>${ic}</i>${ar}<small>${en}</small></button>`;
+ scr.innerHTML=`<div class="pz"><div><h3>⏸ اللعبة متوقفة مؤقتًا</h3><div class="g">${b('data-resume','▶','استئناف اللعب','Resume')+b('data-start','↻','إعادة المحاولة','Restart')+b('data-go="settings"','⚙','الإعدادات','Settings')+b('data-go="settings" data-ctl','🎮','التحكم','Controls')+b('data-go="main"','🏠','العودة للقائمة','Main Menu')+b('data-unstick','🛣','أعدني للطريق','Reset car')}</div></div></div>`;}
+// العودة من الإعدادات أثناء السباق ترجع لشاشة الإيقاف
+function backToPause(){applySettings();pause();}
 // المقود الدائري
 {const el=$('#wheel');let a0=null,rot=0;const ang=e=>{const r=el.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);};
  el.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='touch')return;el.setPointerCapture(e.pointerId);a0=ang(e);});
@@ -335,7 +337,7 @@ addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){if((k==='high'||k==='ho
 addEventListener('keyup',e=>{if(KEYS[e.key])inp[KEYS[e.key]]=0;});
 addEventListener('blur',()=>{for(const k in inp)inp[k]=0;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(game.on&&!game.paused)pause();persist();AU.ctx&&AU.ctx.suspend();}else AU.ctx&&AU.ctx.resume();});
-window.androidBack=()=>{if(game.on&&!game.paused){pause();return true;}if(screen!=='main'){if(game.on)endRace();show('main');return true;}return false;};
+window.androidBack=()=>{if(game.on&&screen==='settings'){backToPause();return true;}if(game.on&&!game.paused){pause();return true;}if(screen!=='main'){if(game.on)endRace();show('main');return true;}return false;};
 // تدوير المشهد في المرآب بالأصبع
 {let lx=null;cv.addEventListener('pointerdown',e=>lx=e.clientX);cv.addEventListener('pointermove',e=>{if(lx!==null&&(screen==='garage'||screen==='shop')){game.gdrag-=(e.clientX-lx)*.01;lx=e.clientX;}});addEventListener('pointerup',()=>lx=null);}
 $('#norot').onclick=()=>$('#rotate').classList.add('off');
