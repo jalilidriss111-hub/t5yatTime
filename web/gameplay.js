@@ -17,14 +17,21 @@ const css=document.createElement('style');css.textContent=`
 #gpo{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#080b10cc;direction:rtl}
 #gpo .pl{background:#141a22;color:#fff;border-top:6px solid #f2b134;border-radius:4px 28px 4px 28px;padding:22px 34px;text-align:center;min-width:280px}
 #gpo h2{margin:0 0 6px;font-size:1.7em;color:#f2b134}
-#gpo button{pointer-events:auto;margin:12px 6px 0;padding:10px 20px;border:0;border-radius:12px;background:#f2b134;color:#141a22;font:inherit;font-weight:700}`;
+#gpo button{pointer-events:auto;margin:12px 6px 0;padding:10px 20px;border:0;border-radius:12px;background:#f2b134;color:#141a22;font:inherit;font-weight:700}
+#gpo .tk{background:#f4efe2;color:#17202b;width:min(560px,92vw);max-height:94vh;overflow:auto;border-radius:18px;display:grid;grid-template-columns:150px 1fr;pointer-events:auto}
+#gpo .st{background:#0f6b4f;color:#f4efe2;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:14px;border-left:4px dashed #f4efe2}
+#gpo .st b{font-size:2.4em;color:#ffd166}
+#gpo .bd{padding:14px 18px;text-align:right}
+#gpo .rw{display:flex;justify-content:space-between;border-bottom:1px dotted #17202b55;padding:3px 0}
+#gpo .bd button{margin:10px 0 0 8px;padding:8px 14px;border-radius:30px;background:#17202b;color:#f4efe2}
+#gpo .bd button:first-of-type{background:#e4572e}`;
 document.head.appendChild(css);
 const ui=document.createElement('div');ui.id='gp';ui.innerHTML='<div class="hp" hidden><i></i></div><div class="lamp" hidden></div>';document.body.appendChild(ui);
 const bar=ui.children[0],lamp=ui.children[1];
 const say_=(s,t=2.4)=>msgs.push({t,s});
 const solo=()=>!window.T5YAT_MP_API?.mp&&!save.race.free;
 
-let last=null,G=null;
+let last=null,G=null,resume=0;
 function overlay(title,text,btns){game.paused=true;for(const k in inp)inp[k]=0;const o=document.createElement('div');o.id='gpo';
  o.innerHTML=`<div class="pl"><h2>${title}</h2><div>${text}</div>${btns.map(([l],i)=>`<button data-i="${i}">${l}</button>`).join('')}</div>`;
  o.onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;o.remove();game.paused=false;btns[+i][1]();};document.body.appendChild(o);}
@@ -35,16 +42,21 @@ function engineDead(){const st=carState(save.car);overlay('المحرك تاكل
 
 const base=hit;
 hit=function(power){base(power);if(G&&solo()&&!G.crashed){G.hp-=Math.min(34,6+power*1.6);G.clean=0;G.drift=0;
- if(G.hp<=0){G.crashed=true;overlay('حبسة! 🚧','الطوموبيل تضررت بزاف بعد الضربات',[['عاود من الأول',()=>startRace({})],['الرئيسية',home]]);}}};
+ if(G.hp<=0){G.crashed=true;board();}}};
+function board(){const cp=Math.floor(P.s/500)*500,rows=[['المسافة',(P.dist/1000).toFixed(1)+' كم'],['أعلى سرعة',Math.round(G.top*3.6)+' كم/س'],['تجاوزات قريبة',P.nears],['أحسن سلسلة',G.streak],['ربحت',fmt(save.money-G.wallet)+' دج'],['رصيدك',fmt(save.money)+' دج']];
+ game.paused=true;for(const k in inp)inp[k]=0;const o=document.createElement('div');o.id='gpo';
+ o.innerHTML=`<div class="tk"><div class="st"><span>وقفت هنا</span><b>${fmt(P.score)}</b><span>نقطة</span></div><div class="bd"><h2>يا خويا... الحديد تعوج!</h2>${rows.map(([k,v])=>`<div class="rw"><span>${k}</span><b>${v}</b></div>`).join('')}${cp?'<button data-a="cp">كمل من الكيلومتر '+cp/1000+'</button>':''}<button data-a="new">من الصفر</button><button data-a="gar">المرآب</button><button data-a="home">الرئيسية</button></div></div>`;
+ o.onclick=e=>{const a=e.target.dataset.a;if(!a)return;o.remove();game.paused=false;persist();if(a==='cp'){resume=cp;startRace({});}else if(a==='new')startRace({});else if(a==='gar'){endRace();gCar=save.car;show('garage');}else home();};document.body.appendChild(o);}
 
 const step=sim;
 sim=function(dt){
  if(!game.on||!P)return step(dt);
  const st=carState(save.car);
- if(P!==last){last=P;G={hp:100,drift:0,clean:1,slow:0,cool:0,hot:0,dead:false,crashed:false,radar:false};if(st.blown)st.wear=1;}
+ if(P!==last){last=P;G={hp:100,drift:0,clean:1,slow:0,cool:0,hot:0,dead:false,crashed:false,radar:false,top:0,streak:0,wallet:save.money};if(st.blown)st.wear=1;
+  if(resume){const r=roadAt(resume,2.9),s=P.st;P.s=resume;P.lat=2.9;s.x=r.x;s.z=r.z;s.psi=camYaw=r.yaw;s.vx=s.vz=0;P.y=r.y;P.idx=r.i;resume=0;}}
  if(st.wear>=1){st.wear=1;st.blown=true;if(!G.dead){G.dead=true;engineDead();}P.st.vx*=.9;P.st.vz*=.9;}
  step(dt);G.cool-=dt;
- const v=Math.max(0,P.v);
+ const v=Math.max(0,P.v);G.top=Math.max(G.top,v);G.streak=Math.max(G.streak,P.combo);
  // التخييط بالدريفت يربح الدينار
  if(P.st.drift>11&&v>7&&P.crash<=0)G.drift+=dt;else{if(G.drift>1.1&&P.crash<=0){const da=Math.round(G.drift*150);save.money+=da;say_(`جبتها فور! +${fmt(da)} دج`);persist();}G.drift=0;}
  // سياقة بالعقل
