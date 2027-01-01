@@ -66,8 +66,8 @@ function prepCar(id,lo){
     dot(g2.halo?'head':'hi',x,y,r*(g2.halo?.72:.6),g2.halo?[1,.86,.58]:[.92,.96,1],.017);}
   line(0,g2.d,true,[.8,.85,.92],.022,.011);line('head',g2.d,true,[.9,.95,1],.02,.016);
   // الخلفي: الغلاف أحمر داكن بشكل الضوء، والخطوط تشتعل، والفرامل تضيء الغلاف
-  cut(0,g2.t,false,[.3,.02,.025],.008);line(0,g2.l,false,[.6,.04,.04],.024,.012);line('tail',g2.l,false,[1,.07,.04],.022,.018);
-  cut('stop',g2.t,false,[.85,.03,.02],.014);
+  for(const q of(Array.isArray(g2.t[0][0])?g2.t:[g2.t]))cut(0,q,false,[.3,.02,.025],.008);line(0,g2.l,false,[.6,.04,.04],.024,.012);line('tail',g2.l,false,[1,.07,.04],.022,.018);
+  for(const q of(Array.isArray(g2.t[0][0])?g2.t:[g2.t]))cut('stop',q,false,[.85,.03,.02],.014);
   pos.head.push([s*g2.p[0][0],g2.p[0][1],z1+.04]);
   // أضواء الضباب (أونتيبريار) حسب شكل كل سيارة
   {const[fx,fy,fw,fh,kind]=g2.f,fn=s<0?'fogR':'fogL',cells=kind==='q'?[[-.28,.26],[.28,.26],[-.28,-.26],[.02,-.26]].map(([u,v])=>[u*fw,v*fh,fw*.38,fh*.38]):kind==='v'?[[0,.3],[0,-.3]].map(([u,v])=>[u*fw,v*fh,fw,fh*.34]):[[0,0,fw,fh]];
