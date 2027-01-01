@@ -8,7 +8,7 @@ let S=null,D=null,jW=null,busy=false,msgAt='';
 // ---- أماكن الدخلات على طريق الذهاب فقط ----
 function exits(){const I=window.journeyInfo&&journeyInfo();if(!W||!W.journey||!I)return[];
  const g=k=>I.segs.find(x=>x.k===k),a=g('algiers'),b=g('blida');
- const o=g('oran');
+ const o=g('oran');if(!o||!a||!b)return[];
  // في الرجعة (وهران ← العاصمة) دخلة سانتا كروز بعد الانطلاق بشوية، على اليمين
  if(W.rev)return[{id:'cruz',s:W.len-(o.s0+1400),t:'سانتا كروز'}];
  return[{id:'cruz',s:o.s0+300,t:'سانتا كروز'},{id:'maqam',s:Math.round(a.s0+Math.min(600,(a.s1-a.s0)*.5)),t:'مقام الشهيد'},{id:'chrea',s:b.s0+1200,t:'بني تامو - الشريعة'}];}

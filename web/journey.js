@@ -88,6 +88,7 @@
    if(river){for(const d of[-24.4,24.4])box(b,s+20,d,0,.3,1.3,20,[.8,.78,.72]);}
    if(!D&&!river){const n=Math.round(g.tree*[3,6,9,14][D_]);for(let m=0;m<n;m++){const d=rnd()<.5?-1:1,lat=d*(28+rnd()*rnd()*115);if(d>0&&nearSt(s))continue;tree(s+rnd()*40,lat,.7+rnd()*.7);}
     if(rnd()<.16){const d=rnd()<.5?-1:1,lat=d*(55+rnd()*70);if(!(d>0&&nearSt(s)))for(let m=0;m<3;m++)house(s+m*13,lat+rnd()*8,5,4,rnd()*.6,4+rnd()*3,WALL[(rnd()*4)|0],true);}}
+   if(g.city&&!river)for(const d of[-1,1])for(let m=0;m<[1,2,3,4][D_];m++)house(s+rnd()*40,d*(34+rnd()*90),4+rnd()*4,4+rnd()*3,rnd()*.6-.3,6+rnd()*10,WALL[(rnd()*6)|0],rnd()<.5);
    if(D)for(const d of[-1,1])if(o%80<40){palm(s+10,d*26.5,.75+rnd()*.2);if(D_>1)tree(s+30,d*27,.6);}}
   // ---- مباني وأشجار وطرق الخرائط الحقيقية ----
   for(const g of J.segs)if(g.data&&g.s1>s0&&g.s0<s0+SL){const D=g.data,inR=o=>o+g.s0>=s0&&o+g.s0<s0+SL;
@@ -97,6 +98,7 @@
    for(let o=Math.max(0,((s0-g.s0)/40|0)*40);o<g.s1-g.s0&&o+g.s0<s0+SL;o+=40){if(!inR(o))continue;const cs=D.coast[Math.min(D.coast.length-1,o/100|0)];
     for(const d of[-1,1]){const have=D.b.filter(a=>a[0]>=o&&a[0]<o+40&&a[1]*d>0).length;for(let m=have;m<[2,3,5,7][D_];m++){const lat=34+rnd()*140;if(d>0&&lat>cs-18)continue;
       house(g.s0+o+rnd()*40,d*lat,4+rnd()*4,4+rnd()*3,rnd()*.8-.4,6+rnd()*9,WALL[(rnd()*6)|0],rnd()<.55);}}}}
+  if(J.extra)J.extra({s0:d0,s1:d1,b,t,h,box,at,house,tree,F});
   // ---- محطات الوقود ----
   R=roadAt;
   for(const v of stations)if(v>=d0&&v<d1&&!(window.SIDE&&SIDE.gap(v))){for(let s=v-12;s<v+72;s+=12)strip(s,s+12,24.2,58,.02,[.5,.5,.52],10);
@@ -128,20 +130,20 @@
   const a=Math.max(J.first,lo),b=Math.min(n-1,hi);
   for(let i=0;i<=b-a;i++){const k=rev?b-i:a+i;if(!J.chunks[k].on){buildChunk(k);if(!all)return;}}}
  function extend(q){
-  const path=makePath(),len=(path.P.length-1)*4,seen=W.chunks.filter(c=>c.z<3200);
+  const E=save.race.east&&window.EAST,path=E?EAST.path(W):makePath(),len=(path.P.length-1)*4,seen=W.chunks.filter(c=>c.z<3200);
   J=Object.assign(path,{chunks:[],first:3200/SL,signs:null,stations:[],broken:[]});
-  Object.assign(W,{journey:1,P:J.P,Y:J.Y,T:J.T,Nr:J.Nr,N:J.P.length,len,period:len,baked:0,lamps:W.lamps.filter(l=>l.p[2]<3200),info:Object.assign({},W.info,{loop:0,free:1,name:'الجزائر ← وهران'})});
+  Object.assign(W,{east:!!E,journey:1,P:J.P,Y:J.Y,T:J.T,Nr:J.Nr,N:J.P.length,len,period:len,baked:0,lamps:W.lamps.filter(l=>l.p[2]<3200),info:Object.assign({},W.info,{loop:0,free:1,name:E?'الجزائر ← عنابة':'الجزائر ← وهران'})});
   J.hash=new Map();J.P.forEach((p,n)=>{const k=Math.floor(p[0]/48)+','+Math.floor(p[1]/48);if(!J.hash.has(k))J.hash.set(k,[]);J.hash.get(k).push(n);});
   W.rev=!!save.race.rev;
-  if(W.rev){const neg=v=>[-v[0],-v[1]];W.P=J.P.slice().reverse();W.Y=J.Y.slice().reverse();W.T=J.T.slice().reverse().map(neg);W.Nr=J.Nr.slice().reverse().map(neg);W.info=Object.assign({},W.info,{name:'وهران ← الجزائر'});}
-  J.signs=W.rev?backSigns():signs();for(let s=5200;s<len-800;s+=4800)J.stations.push(s);for(let s=4100;s<len-600;s+=2300)if(!J.stations.some(v=>Math.abs(v-s)<250))J.broken.push(s);
+  if(W.rev){const neg=v=>[-v[0],-v[1]];W.P=J.P.slice().reverse();W.Y=J.Y.slice().reverse();W.T=J.T.slice().reverse().map(neg);W.Nr=J.Nr.slice().reverse().map(neg);W.info=Object.assign({},W.info,{name:E?'عنابة ← الجزائر':'وهران ← الجزائر'});}
+  J.signs=E?EAST.signs(J,W.rev,len):W.rev?backSigns():signs();if(E)J.extra=c=>EAST.extra(J,c);for(let s=5200;s<len-800;s+=4800)J.stations.push(s);for(let s=4100;s<len-600;s+=2300)if(!J.stations.some(v=>Math.abs(v-s)<250))J.broken.push(s);
   const land=W.chunks.filter(c=>c.land&&!seen.includes(c));W.chunks=seen;
   for(let k=0;k<Math.ceil(len/SL);k++){const r=F(Math.min(len-4,k*SL+SL/2),0),c={x:r.x,z:r.z,m:null,mt:null,mh:null,M:T(0,0,0),on:false};J.chunks.push(c);if(k>=J.first)W.chunks.push(c);}
   stream(W.rev?startS():14,true);}
- const startS=()=>W.len-J.segs.find(g=>g.k==='oran').s1+100;
+ const startS=()=>W.east?100:W.len-J.segs.find(g=>g.k==='oran').s1+100;
  const bw=buildWorld;buildWorld=function(id,q){const want=id==='mosque'&&!!save.race.free;
   if(!want){if(W&&W.journey)W.id='journey';return bw(id,q);}
-  if(W&&W.journey&&W.id==='mosque'&&W.detail===q.detail&&W.max===(q.name==='Ultra')&&W.rev===!!save.race.rev)return;
+  if(W&&W.journey&&W.id==='mosque'&&W.detail===q.detail&&W.max===(q.name==='Ultra')&&W.rev===!!save.race.rev&&W.east===!!save.race.east)return;
   if(W&&W.id==='mosque')W.id='journey';bw(id,q);extend(q);};
  const sm=sim;sim=function(dt){sm(dt);if(game.on&&W.journey)stream(P.s);};
  // البداية من وهران
