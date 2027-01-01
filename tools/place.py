@@ -1,7 +1,7 @@
 # يولّد web/places_data.js من عناصر OSM (JSON) حول معلم: python3 tools/place.py <elements.json> web/places_data.js
 # الإحداثيات بالمتر 1:1: u على طول الطريق، lat على اليمين
 import json,math,sys
-els=json.load(open(sys.argv[1]));la0,lo0=36.34686,6.60328;TH=math.radians(221.8);LAT0=170
+els=json.load(open(sys.argv[1]));la0,lo0=36.34686,6.60328;TH=math.radians(221.8);LAT0=250
 def uv(x,y):return[round(x*math.cos(TH)+y*math.sin(TH),1),round(x*math.sin(TH)-y*math.cos(TH)+LAT0,1)]
 def xy(p):return((p['lon']-lo0)*111320*math.cos(math.radians(la0)),(p['lat']-la0)*111320)
 def ring(g):
@@ -20,7 +20,7 @@ def ears(r):
             T.append([i,j,l]);del I[k];break
         else:break
     return T+[I[:3]]
-inside=lambda r:all(62<v<430 for _,v in r) and abs(sum(u for u,_ in r)/len(r))<215
+inside=lambda r:all(62<v<560 for _,v in r) and abs(sum(u for u,_ in r)/len(r))<330
 B=[];R=[];M=None
 for e in els:
     t=e.get('tags',{})
@@ -34,6 +34,6 @@ for e in els:
         w={'primary':9,'secondary':8,'tertiary':7,'residential':6,'service':4,'unclassified':5}.get(t['highway'].replace('_link',''),2.5)
         pts=[uv(*xy(p)) for p in e['geometry']]
         for a,b in zip(pts,pts[1:]):
-            if all(60<p[1]<430 and abs(p[0])<225 for p in(a,b)):R.append(a+b+[w])
+            if all(60<p[1]<560 and abs(p[0])<335 for p in(a,b)):R.append(a+b+[w])
 open(sys.argv[2],'w').write("'use strict';\n// حي مسجد الأمير عبد القادر (قسنطينة) 1:1 — © OpenStreetMap contributors (ODbL)\nwindow.PLD="+json.dumps({'b':B,'r':R,'m':M},separators=(',',':'))+';\n')
 print('buildings',len(B),'road pieces',len(R),'mosque',M is not None)
