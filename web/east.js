@@ -9,10 +9,10 @@ const Z=[ // اسم، من، إلى (مدن المسار)، الأرض
  ['e_const','constantine','skikda',{gr:ROCKY,tree:.7,hill:55,city:1}],['e_skikda','skikda','annaba',{gr:GREEN,tree:1.6,hill:48,river:.5}],['e_annaba','annaba','end',{gr:GREEN,tree:1,hill:30,city:1}]];
 const at_=k=>k===.5?S0+EDATA.at.bouira*.5:k==='end'?S0+EDATA.psi.length*4+900:S0+EDATA.at[k];
 
-function path(W){const P=W.P.slice(0,801),Y=W.Y.slice(0,801),T_=W.T.slice(0,801),Nr=W.Nr.slice(0,801),segs=[{k:'mosque',s0:0,s1:S0}];let x=P[800][0],z=P[800][1];
+function path(W,Q){const P=W.P.slice(0,801),Y=W.Y.slice(0,801),T_=W.T.slice(0,801),Nr=W.Nr.slice(0,801),segs=[{k:'mosque',s0:0,s1:S0}];let x=P[800][0],z=P[800][1];
  const step=p=>{const tx=Math.sin(p),tz=Math.cos(p);x+=tx*4;z+=tz*4;P.push([x,z]);Y.push(0);T_.push([tx,tz]);Nr.push([-tz,tx]);};
- for(const d of EDATA.psi)step(d);const a=EDATA.psi[EDATA.psi.length-1];for(let i=0;i<225;i++)step(a); // عنابة
- for(const[k,f,t,o]of Z)segs.push(Object.assign({k,s0:at_(f),s1:at_(t)},o));
+ for(const d of Q.data.psi)step(d);const a=Q.data.psi[Q.data.psi.length-1];for(let i=0;i<Q.tail;i++)step(a);
+ for(const[k,f,t,o]of Q.zones)segs.push(Object.assign({k,s0:Q.pos(f),s1:Q.pos(t)},o));
  return{P,Y,T:T_,Nr,segs};}
 
 function signs(J,rev,len){const L=[],B=[.08,.3,.68],G=[.04,.36,.18];
@@ -23,8 +23,7 @@ function signs(J,rev,len){const L=[],B=[.08,.3,.68],G=[.04,.36,.18];
  for(const[s,t,sub]of rev?back:go)add(s,t,sub,s===S0+80?B:G);
  return L;}
 
-// ---- المعالم: تتبنى مع القطعة لي فيها، بإحداثيات الذهاب ----
-function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,m=k=>S0+EDATA.at[k],here=s=>s>=s0&&s<s1;
+function kit(c){const{b}=c;
  const cone=(s,lat,r,y0,y1,col,mat,n=7,top=0)=>{const p=c.F(s,lat),q=(i,rad,y)=>{const a=i/n*6.2832;return[p.x+Math.cos(a)*rad,y,p.z+Math.sin(a)*rad];};
   for(let i=0;i<n;i++)b.quad(q(i,r,y0),q(i+1,r,y0),q(i+1,top,y1),q(i,top,y1),col.map(v=>v*(.82+.18*Math.cos(i/n*6.2832))),mat||0);};
  // جبل غير منتظم: حلقات بنقاط مشوشة باش ما يبانش هرم
@@ -32,6 +31,11 @@ function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,m=k=>S0+EDATA.at[k],her
   const R=[[1.05,-1],[.8,.3],[.55,.6],[.3,.82],[.08,.97]],q=(i,k)=>{const a=i/n*6.2832,[rr,yy]=R[k],m=.7+hs(i,k)*.6;return[p.x+Math.cos(a)*r*rr*m,k?H*yy*(.75+hs(i,k+7)*.4):-1,p.z+Math.sin(a)*r*rr*m];};
   for(let k=0;k<4;k++)for(let i=0;i<n;i++){const w=snow&&k>=2,base=w?[.9,.92,.96]:col,f=.78+hs(i,k+3)*.3;b.quad(q(i,k),q(i+1,k),q(i+1,k+1),q(i,k+1),base.map(v=>Math.min(1,v*f)),w?0:3);}
   const top=[p.x,H,p.z];for(let i=0;i<n;i++)b.tri(q(i,4),q(i+1,4),top,snow?[.95,.97,1]:col,0);};
+ return{cone,peak};}
+
+// ---- المعالم: تتبنى مع القطعة لي فيها، بإحداثيات الذهاب ----
+function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,m=k=>S0+EDATA.at[k],here=s=>s>=s0&&s<s1;
+ const{cone,peak}=kit(c);
  // جبال جرجرة بالثلج على يسارك
  for(let s=m('bouira')-1400,i=0;s<m('bouira')+900;s+=120,i++)if(here(s))peak(s,-(150+(i%3)*30),75+(i%2)*25,58+(i%4)*16,[.34,.36,.3],true);
  // البيبان: جدران صخرية على الجنبين
@@ -59,12 +63,14 @@ function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,m=k=>S0+EDATA.at[k],her
   cone(an,95,9,36,46,[.72,.33,.2],0,10);cone(an-16,95,4.4,48,60,[.72,.33,.2],0,8);for(let i=0;i<14;i++)tree(an-60+i*9,58+(i%3)*5,.8);}
  for(let s=Math.max(s0,m('annaba')-300);s<s1;s+=20){b.quad(at(s,-150,.02),at(s+20,-150,.02),at(s+20,-170,.02),at(s,-170,.02),[.85,.77,.58],0);b.quad(at(s,-170,.01),at(s+20,-170,.01),at(s+20,-700,.01),at(s,-700,.01),[.07,.3,.48],7);}}
 
-window.EAST={path,signs,extra};
+// save.race.east: 0 الغرب، 1 الشرق، 2 الوسط
+const R=()=>+save.race.east===2?window.CENTER:{data:EDATA,zones:Z,pos:at_,tail:225,signs,extra,name:['الجزائر ← عنابة','عنابة ← الجزائر']};
+window.EAST={S0,kit,path:W=>path(W,R()),signs:(J,rev,len)=>R().signs(J,rev,len),extra:(J,c)=>R().extra(J,c),name:rev=>R().name[rev?1:0]};
 // ---- اختيار الوجهة في شاشة الإعداد ----
-addEventListener('DOMContentLoaded',()=>{const ui0=setupUI;setupUI=function(){ui0.apply(this,arguments);const dir=scr.querySelector('[data-dir]');if(!dir)return;const e=!!save.race.east;
- const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin:8px 0';
- row.innerHTML=`<button class="${e?'':'on'}">الغرب: العاصمة ← وهران</button><button class="${e?'on':''}">الشرق: العاصمة ← عنابة</button>`;
- [...row.children].forEach((btn,i)=>btn.onclick=ev=>{ev.stopPropagation();save.race.east=!!i;save.race.track='mosque';save.race.free=true;persist();show('setup');});
+addEventListener('DOMContentLoaded',()=>{const ui0=setupUI;setupUI=function(){ui0.apply(this,arguments);const dir=scr.querySelector('[data-dir]');if(!dir)return;const e=+save.race.east||0;
+ const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin:8px 0;flex-wrap:wrap';const cur=+e||0;
+ row.innerHTML=['الغرب: وهران','الشرق: عنابة','الوسط: الجلفة'].map((t,i)=>`<button class="${cur===i?'on':''}">${t}</button>`).join('');
+ [...row.children].forEach((btn,i)=>btn.onclick=ev=>{ev.stopPropagation();save.race.east=i;save.race.track='mosque';save.race.free=true;persist();show('setup');});
  dir.parentNode.parentNode.insertBefore(row,dir.parentNode);
- if(e)for(const d of scr.querySelectorAll('[data-dir]'))d.innerHTML=d.innerHTML.replace(/وهران/g,'عنابة');};});
+ if(e)for(const d of scr.querySelectorAll('[data-dir]'))d.innerHTML=d.innerHTML.replace(/وهران/g,cur===2?'الجلفة':'عنابة');};});
 })();

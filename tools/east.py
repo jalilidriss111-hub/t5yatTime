@@ -1,5 +1,5 @@
 # مسار الشرق من خرائط OSM (motorway/trunk): العاصمة ← عنابة. الاستعمال: python3 -I tools/east.py wst.json chr9.json
-import json,sys,math,heapq,numpy as np
+import os,json,sys,math,heapq,numpy as np
 G={};XY={}
 for f in sys.argv[1:]:
     for e in json.load(open(f))['elements']:
@@ -49,8 +49,10 @@ def path(a,b):
     r=[b]
     while r[-1]!=a:r.append(P[r[-1]])
     return r[::-1]
-# المدن على الطريق
+# المدن على الطريق (ROUTE=center للوسط)
 C=[('algiers',36.715,3.21),('bouira',36.40,3.90),('bibans',36.22,4.42),('bordj',36.07,4.75),('setif',36.17,5.40),('eulma',36.14,5.69),('constantine',36.33,6.62),('skikda',36.74,6.95),('annaba',36.83,7.72)]
+CENTER=os.environ.get('ROUTE')=='center'
+if CENTER:C=[('algiers',36.715,3.10),('blida',36.50,2.83),('chiffa',36.40,2.74),('medea',36.26,2.76),('berrouaghia',36.13,2.91),('bahbah',35.08,3.03),('djelfa',34.70,3.25)]
 N=[near(a,b) for _,a,b in C]
 for (k,_,_),(n,d) in zip(C,N):print(k,'snap km',round(d,2),file=sys.stderr)
 full=[];marks=[0]
@@ -62,10 +64,11 @@ s=np.arange(0,l[-1],.25);x=np.interp(s,l,X[:,0]);y=np.interp(s,l,X[:,1])
 k=17;sm=lambda a:np.convolve(np.pad(a,k,mode='reflect',reflect_type='odd'),np.ones(2*k+1)/(2*k+1),'valid')
 x,y=sm(sm(x)),sm(sm(y))
 head=np.unwrap(np.arctan2(np.diff(x),np.diff(y)))  # اتجاه البوصلة
-SC=24000/l[-1]  # متر لعبة لكل كم حقيقي
+GL=18000 if CENTER else 24000
+SC=GL/l[-1]  # متر لعبة لكل كم حقيقي
 G4=np.arange(0,l[-1]*SC,4)
 psi=-np.interp(G4/SC,s[:-1],head);psi=(psi-psi[0])*.6
 w=25;psi=np.convolve(np.pad(psi,w,mode='edge'),np.ones(2*w+1)/(2*w+1),'valid')
 out={'psi':[round(float(v),3) for v in psi-psi[0]],'at':{c[0]:int(l[m]*SC) for c,m in zip(C,marks)}}
 print('km',round(l[-1]),'game m',len(psi)*4,out['at'],'max turn/4m',round(float(np.abs(np.diff(psi)).max()),4),'range',psi.min().round(2),psi.max().round(2),file=sys.stderr)
-open('web/east_data.js','w').write('const EDATA='+json.dumps(out,separators=(',',':'))+';\n')
+open('web/center_data.js' if CENTER else 'web/east_data.js','w').write(('const CDATA=' if CENTER else 'const EDATA=')+json.dumps(out,separators=(',',':'))+';\n')
