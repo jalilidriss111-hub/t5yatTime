@@ -15,11 +15,11 @@ async function warm(){const box=$('#load'),was=game.paused,ids=[...new Set(traff
 addEventListener("DOMContentLoaded",()=>{const step=sim;sim=function(dt){if(game.on&&P&&P!==lastP){lastP=P;warm();}return step(dt);};});
 window.npcCar=function(P_,t,pos,yaw,st,look,depth,d){
  const draw=l=>drawCar(P_,t.id,pos,yaw,st,look,l===0?true:l===1?'mid':false,depth);
- if(depth||P_!==main3)return draw(d<22&&ready(t.id,2)?2:0);
+ if(depth||P_!==main3)return draw(d<22&&ready(t.id,1)?1:0);
  if(frame!==time){frame=time;nFull=0;}
  const cur=t.lv||0;
- // هامش بين الصعود والنزول باش ما ترمشش، و6 موديلات كاملة على الأكثر
- let l=d<(cur===2?34:28)&&nFull<6?2:d<(cur>=1?80:70)?1:0;
+ // هامش بين الصعود والنزول باش ما ترمشش، و3 موديلات كاملة على الأكثر
+ let l=d<(cur===2?24:20)&&nFull<3?2:d<(cur>=1?65:55)?1:0;
  while(l>0&&!ready(t.id,l))l--;
  if(l===2)nFull++;
  if(t.lv===undefined){t.lv=l;t.fade=1;}

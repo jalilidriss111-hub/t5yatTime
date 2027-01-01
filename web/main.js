@@ -351,7 +351,8 @@ window.androidBack=()=>{if(game.on&&screen==='settings'){backToPause();return tr
 $('#norot').onclick=()=>$('#rotate').classList.add('off');
 let last=0,acc=0,blinkT=0,tickState=false;
 function frame(now){requestAnimationFrame(frame);
- if(now-last<1000/save.set.fps-3)return;const dt=Math.min((now-last)/1000||.016,.05);last=now;time+=dt;
+ // في التوقف والقوائم نرسمو أقل باش ما يسخنش الهاتف
+ if(now-last<1000/(!game.on?Math.min(30,save.set.fps):game.paused?10:save.set.fps)-3)return;const dt=Math.min((now-last)/1000||.016,.05);last=now;time+=dt;
  blinkT+=dt;game.bp=blinkT%.72;game.blink=game.bp<.38;
  if(game.on&&!game.paused){const n=Math.max(1,Math.ceil(dt*120-.25));for(let i=0;i<n&&game.on;i++)sim(dt/n);}
  if(game.on||screen==='garage'||screen==='shop'||(W&&game.menu3d)){render(dt);const im=$('#poster');if(im)im.remove();}
