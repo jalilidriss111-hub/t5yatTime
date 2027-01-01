@@ -24,7 +24,7 @@ const GLASS={
 };
 // مروحة مثلثات من حواف الزجاج
 const fan=P=>{const c=[0,1,2].map(k=>P.reduce((s,p)=>s+p[k],0)/P.length);return P.flatMap((p,i)=>[...c,...p,...P[(i+1)%P.length]]);};
-let C=null,busy=false,yaw=0,pitch=0,drag=null,cyl,ball,hand,knob,frame=0,lastGear=1,shiftT=-1,sc1,sc2,prevCam=0;
+const spin={t:0,k:0,hold:0};let C=null,busy=false,yaw=0,pitch=0,drag=null,cyl,ball,hand,knob,frame=0,lastGear=1,shiftT=-1,sc1,sc2,prevCam=0;
 const SKIN=[.72,.52,.4],SLEEVE=[.11,.13,.19],CUFF=[.07,.08,.12],JEAN=[.12,.17,.27],BLK=[.05,.05,.06],CHR=[.55,.57,.6];
 const P3=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
 const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
@@ -45,7 +45,7 @@ function glbHand(h,skin){const P=un64(h.p,Int16Array),C=un64(h.c,Uint8Array),I=u
 function initShared(){if(cyl)return;
  cyl=[[.053,.043,SLEEVE],[.042,.028,SKIN],[.078,.06,JEAN],[.04,.034,CUFF]].map(([a,b,c])=>mk(B=>tube(B,[0,0,0],[0,0,1],a,b,c,10)));
  ball=[[.053,SLEEVE],[.043,SLEEVE],[.03,SKIN],[.065,JEAN]].map(([r,c])=>mk(B=>sphere(B,[0,0,0],r,c)));
- hand={};for(const k of['Rgrip','Ropen','Lgrip'])hand[k]=glbHand(HANDS[k],HANDS.skin);
+ hand={};for(const k of['Rgrip','Ropen','Lopen','Rfore','Lfore'])hand[k]=glbHand(HANDS[k],HANDS.skin);
  cyl[1]=mk(B=>tube(B,[0,0,0],[0,0,1],.04,.029,HANDS.skin,10));ball[2]=mk(B=>sphere(B,[0,0,0],.029,HANDS.skin));
  knob=mk(B=>{tube(B,[0,0,0],[0,.055,0],.022,.013,CHR);tube(B,[0,.05,-.01],[0,.095,.008],.024,.03,BLK,10);sphere(B,[0,.095,.008],.03,BLK);});}
 function texQuad(tris,w,h,flipV){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<tris.length;i+=3){x0=Math.min(x0,tris[i]);x1=Math.max(x1,tris[i]);y0=Math.min(y0,tris[i+1]);y1=Math.max(y1,tris[i+1]);}
@@ -131,9 +131,12 @@ const put=(u,m,M)=>{gl.uniformMatrix4fv(u.M,false,M);gl.bindVertexArray(m.vao);g
 function limb(u,k,a,b,M){const d=vsub(b,a),Z=vnorm(d),X=vnorm(vcross(Math.abs(Z[1])<.9?[0,1,0]:[1,0,0],Z)),Y=vcross(Z,X);put(u,cyl[k],mul(M,basis(X,Y,[d[0],d[1],d[2]],a)));}
 function joint(u,k,p,M){put(u,ball[k],mul(M,T(...p)));}
 // ذراع من عظمتين: المرفق يُحسب من موضع الكتف واليد
-function arm(u,sh,wr,pole,M){const d=vsub(wr,sh),L=Math.max(.05,Math.hypot(...d)),n=vnorm(d),a=.31,b=.29,l=Math.min(L,a+b-.005),x=(a*a-b*b+l*l)/(2*l),h=Math.sqrt(Math.max(0,a*a-x*x));
+function arm(u,sh,wr,pole,M,side,back){const d=vsub(wr,sh),L=Math.max(.05,Math.hypot(...d)),n=vnorm(d),a=.31,b=.29,l=Math.min(L,a+b-.005),x=(a*a-b*b+l*l)/(2*l),h=Math.sqrt(Math.max(0,a*a-x*x));
  let q=add(pole,n,-vdot(pole,n));q=vnorm(q);const el=add(add(sh,n,x),q,h);
- joint(u,0,sh,M);limb(u,0,sh,el,M);joint(u,1,el,M);limb(u,1,el,wr,M);limb(u,3,add(el,vsub(wr,el),-.02),add(el,vsub(wr,el),.16),M);}
+ joint(u,0,sh,M);limb(u,0,sh,el,M);joint(u,1,el,M);
+ // الساعد من الموديل نفسو، ملفوف مع ظهر اليد
+ const f=vsub(el,wr),len=Math.hypot(...f),Z=vnorm(f),Y=vnorm(add(back,Z,-vdot(back,Z))),k=len/HANDS[side+'fore'].len;
+ put(u,hand[side+'fore'],mul(M,basis(vcross(Y,Z),Y,[Z[0]*k,Z[1]*k,Z[2]*k],wr)));limb(u,3,add(el,vsub(wr,el),-.02),add(el,vsub(wr,el),.16),M);}
 const lerp=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
 const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
 function draw(cam,night,dt){
@@ -149,25 +152,25 @@ function draw(cam,night,dt){
  const tn=sg*turn,n=ax[2]>0?[-ax[0],-ax[1],-ax[2]]:ax,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const onRim=th=>{const c=Math.cos(th),q=Math.sin(th);return[e1[0]*c+up[0]*q,e1[1]*c+up[1]*q,e1[2]*c+up[2]*q];};
  const frame3=(Y,Z,p)=>{const Zo=vnorm(Z),Yo=vnorm(add(Y,Zo,-vdot(Y,Zo)));return basis(vcross(Yo,Zo),Yo,Zo,p);};
- // اليد اليمنى (أو على ذراع السرعة عند التبديل)
- let rd=onRim(clamp(.75+tn,-.3,1.7)),pos=add(w,rd,C.wr-.014),Y=rd,Z=n;
- const flat=ease((Math.abs(turn)-1.6)/.9);
- if(flat>0){// عند القفل: الكف فوق قلب المقود (كيما الصورة) ويتحرك شوية مع اللفة
-  const pd=onRim(.75+tn+(-.35+.3*Math.sin(tn)-.75-tn)*flat),fd=vnorm(add(up,e1,-.7)),Pz=vnorm(add([-fd[0],-fd[1],-fd[2]],n,vdot(fd,n))),
-   c=add(add(w,pd,C.wr*(.55-.25*flat)),n,.022+.045*flat),H=frame3(n,Pz,[0,0,0]),o=vsub(c,P3(H,[0,-.018,.05]));
-  pos=lerp(pos,o,flat);Y=vnorm(lerp(Y,n,flat));Z=vnorm(lerp(Z,Pz,flat));}
+ // السواقة بيد وحدة: قابضة على الإطار، وكي يدور المقود تطلق وتلصق الكف وتدوّرو دورة كاملة، ومبعد ترجع تقبض
+ if(dt>0){const rate=Math.abs(turn-spin.t)/dt;spin.t=turn;spin.hold=(rate>.8&&Math.abs(turn)>.6)||Math.abs(turn)>5?.3:spin.hold-dt;
+  spin.k=Math.max(0,Math.min(1,spin.k+(spin.hold>0?dt:-dt)*6));}
+ const flat=ease(spin.k);
+ let rd=onRim(.75+clamp(tn,-.4,.8)),pos=add(w,rd,C.wr-.014),Y=rd,Z=n;
+ if(flat>0){const fd=vnorm(add(up,e1,-.7)),Pz=vnorm(add([-fd[0],-fd[1],-fd[2]],n,vdot(fd,n))),
+   c=add(add(w,onRim(.75+tn),C.wr*.68),n,.045),H=frame3(n,Pz,[0,0,0]),o=vsub(c,P3(H,[0,-.018,.05]));
+  pos=lerp(pos,o,flat);pos=add(pos,n,.05*Math.sin(flat*3.1416));Y=vnorm(lerp(Y,n,flat));Z=vnorm(lerp(Z,Pz,flat));}
  const g=C.gear,push=shiftT<0?0:ease((shiftT-.2)/.14)-ease((shiftT-.36)/.12),kp=[g[0],g[1],g[2]];
  let k=0;
  if(shiftT>=0){k=ease(shiftT/.2)-ease((shiftT-.48)/.26);const onKnob=[g[0],g[1]+.118,g[2]-.012+push*.035];
   pos=lerp(pos,onKnob,k);pos[1]+=Math.sin(k*3.1416)*.05;Y=vnorm(lerp(Y,[0,0,1],k));Z=vnorm(lerp(Z,[0,1,0],k));}
  const Hm=frame3(Y,Z,pos);
  put(u,flat>.5&&k<.5?hand.Ropen:hand.Rgrip,mul(M,Hm));
- arm(u,[w[0]-.21,w[1]+.06,w[2]-.5],P3(Hm,[0,-.018,.09]),[-.35,-1,-.1],M);
+ arm(u,[w[0]-.21,w[1]+.06,w[2]-.5],P3(Hm,[0,-.018,.088]),[-.35,-1,-.1],M,'R',[Hm[4],Hm[5],Hm[6]]);
  put(u,knob,chain(M,T(...kp),Rx(push*.35)));
- // اليد اليسرى فوق المقود
- let la=clamp(2.39+tn,1.7,3.3);la+=(2.35-la)*flat;
- const ld=onRim(la),Hl=frame3(ld,n,add(w,ld,C.wr-.014));
- put(u,hand.Lgrip,mul(M,Hl));arm(u,[w[0]+.21,w[1]+.06,w[2]-.5],P3(Hl,[0,-.018,.09]),[.35,-1,-.1],M);
+ // اليد اليسرى متكية على حافة الباب
+ const lf=basis([1,0,0],[0,1,0],[0,0,1],[(C.door||w[0]+.34)-.02,w[1]+.1,w[2]+.03]),Hl=mul(lf,basis([.97,0,.25],[0,1,0],[-.25,-.05,-.96],[0,0,0]));
+ put(u,hand.Lopen,mul(M,Hl));arm(u,[w[0]+.21,w[1]+.06,w[2]-.5],P3(Hl,[0,-.018,.088]),[.6,-1,-.1],M,'L',[Hl[4],Hl[5],Hl[6]]);
  // الفخذان
  for(const s of[-1,1]){const hip=[w[0]+s*.11,w[1]-.32,w[2]-.55],kn=[w[0]+s*.16,w[1]-.28,w[2]-.1];limb(u,2,hip,kn,M);joint(u,3,kn,M);}
  if(night||game.lights){gl.uniform1f(u.emis,1);put(u,leds6(),C.frame?chain(M,T(0,w[1]-.92,w[2]-.305)):M);}

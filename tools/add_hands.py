@@ -45,7 +45,7 @@ for side in 'RL':
     wr=pos('Hand'+sfx);F=nz(pos('Middle.01'+sfx)-wr);T=pos('Thumb.02'+sfx)-pos('Middle.Meta'+sfx);T=nz(T-F*(T@F))
     Z=-F;X=-T if side=='R' else T;Y=np.cross(Z,X);Y=nz(Y);X=np.cross(Y,Z)
     scale=.082/np.linalg.norm(pos('Middle.01'+sfx)-wr)
-    for kind,pitch,ang,th in(('grip',30,(50,75,45),(12,22,28)),('open',4,(6,8,6),(0,5,5))):
+    for kind,pitch,ang,th in(('grip',30,(28,57,35),(6,14,20)),('open',4,(-20,-18,-12),(-4,0,0))):
         D={}
         def delta(i):
             if i in D: return D[i]
@@ -59,6 +59,10 @@ for side in 'RL':
                 for k,s in enumerate(('Thumb.01','Thumb.02','Thumb.03')):
                     if base==s:a=th[k]
                 if a is not None: d=d@rot(glob(i)[:3,3],-X,math.radians(a))
+                # الكف المفتوح: الإبهام يرجع لمستوى الكف، باش ما يدخلش فالمقود
+                if kind=='open' and base=='Thumb.01':
+                    u=nz(pos('Thumb.03'+sfx)-pos('Thumb.01'+sfx));t=nz(u-Y*(u@Y));ax=np.cross(u,t)
+                    if np.linalg.norm(ax)>1e-5: d=d@rot(glob(i)[:3,3],ax,math.acos(min(1,u@t)))
             D[i]=d;return d
         M=np.array([delta(J[k]) for k in range(len(J))])
         v=np.einsum('vk,vkab,vb->va',W,M[JI],bind)[:,:3]/W.sum(1)[:,None]
@@ -74,6 +78,14 @@ for side in 'RL':
           'c':base64.b64encode(C[used].astype(np.uint8).tobytes()).decode(),
           'i':base64.b64encode(rm[tri].astype('<u2').tobytes()).decode()}
         print(side+kind,len(used),'v',len(tri),'t','bbox',l[used].min(0).round(3),l[used].max(0).round(3))
+    # الساعد: من المعصم (z=0) حتى المرفق، ص=على طول الساعد، ع=ظهر اليد
+    ev=pos('Forearm'+sfx)-wr;L=np.linalg.norm(ev);A=ev/L;Yf=nz(Y-A*(Y@A));Xf=np.cross(Yf,A)
+    v=bind[:,:3]-wr;t=v@A;keep=(t*scale>-.02)&(t<L*1.04)
+    tri=I[keep[I].all(1)];used=np.unique(tri);rm=np.zeros(len(P),int);rm[used]=np.arange(len(used))
+    l=np.stack([v@Xf,v@Yf,t],1)*scale
+    out[side+'fore']={'p':base64.b64encode(np.round(l[used]*1e4).astype('<i2').tobytes()).decode(),
+      'c':base64.b64encode(C[used].astype(np.uint8).tobytes()).decode(),'i':base64.b64encode(rm[tri].astype('<u2').tobytes()).decode(),'len':round(float(L*scale),4)}
+    print(side+'fore',len(used),'v',len(tri),'t','L',round(float(L*scale),3),'bbox',l[used].min(0).round(3),l[used].max(0).round(3))
 out['skin']=[round(float(x)/255,3) for x in np.median(prims['R'][4],0)]
 open(sys.argv[2],'w').write("// يدين من موديل Rigged FPS Arms (Quopsie, CC-BY-4.0) — مولد بـ tools/add_hands.py\nwindow.HANDS="+json.dumps(out,separators=(',',':'))+";\n")
 print('skin',out['skin'])
