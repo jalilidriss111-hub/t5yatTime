@@ -5,8 +5,8 @@ const ENGINE=60000;
 // البداية بأضعف سيارة، والأسعار غالية
 const PRICE={logan:0,polo:90000,picanto:120000,master:250000,duster:300000,doblo:350000,p208:450000,megane:650000,hilux:700000,golf6:900000,golf7:1000000,octavia:1100000,clio:1300000,a6:1700000,tiguan:1900000,e50:2300000,elantra:2700000,golfr:3200000,rs3:3800000};
 for(const c of CARS)if(c.id in PRICE)c.price=PRICE[c.id];
-if(!save.eco){save.eco=1;save.set.unlock=false;save.money=0;save.owned=['logan'];save.car='logan';persist();}
-save.set.unlock=false;if(screen==='main')show('main');
+if(!save.eco){save.eco=1;save.money=0;save.owned=['logan'];save.car='logan';persist();}
+/* مؤقتا: خيار فتح كل السيارات راجع للتجربة */if(!save.eco2){save.eco2=1;save.set.unlock=true;persist();}if(screen==='main')show('main');
 
 const css=document.createElement('style');css.textContent=`
 #gp{position:fixed;inset:0;pointer-events:none;z-index:5;direction:rtl}
