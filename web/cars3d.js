@@ -81,7 +81,7 @@ function prepCar(id,lo){
   for(const v of tris){const zz=Math.max(v[0][2]*sg,v[1][2]*sg,v[2][2]*sg);if(zz>.9&&zz>z&&v.some(p=>Math.abs(p[0])<.26&&Math.abs(p[1]-y)<.06))z=zz;}
   if(z<0)z=front?z1-.05:-z0-.05;
   L.lens.push(plateMesh(num,y,sg*(z+.012),sg,col));}
- const bm=body.mesh();smoothNormals(bm,body);
+ const bm=body.mesh();smoothNormals(bm,body,id==='p208'||id==='doblo'?3:1);
  let far=null;if(lo){const a=new Builder();a.f=body.f.slice();a.n=body.n;wheels.forEach((w,k)=>{const h=[k%2?hw-.2:-(hw-.2),R,wz[k>>1]];for(const p of[w.tire,w.rim]){const f=p.f;for(let i=0;i<f.length;i+=7)a.f.push(f[i]+h[0],f[i+1]+h[1],f[i+2]+h[2],f[i+3],f[i+4],f[i+5],f[i+6]);a.n+=p.n;}});far=a.mesh();smoothNormals(far,a);}
  return carCache[key]={far,body:bm,wheels:wheels.map((w,k)=>({tire:w.tire.n?w.tire.mesh():null,rim:w.rim.n?w.rim.mesh():null,
    hub:[k%2?hw-.2:-(hw-.2),R,wz[k>>1]],front:k>>1})),lights:L,pos,R,hw,z0,z1,ymax};
@@ -102,12 +102,14 @@ function plateMesh(text,y,z,sg,col){const b=new Builder(),W2=.26,H2=.058,k=[.04,
     q(u+i*px,(2.5-r)*py,u+(i+n)*px,(3.5-r)*py,z+sg*.0015,k);i+=n-1;}}u+=adv(c);}
  return b.mesh();}
 // نورمال ناعمة مع الحفاظ على الحواف الحادة
-function smoothNormals(mesh,b){const f=b.f,n=b.n,fn=[],map=new Map(),key=i=>Math.round(f[i*7]*500)+','+Math.round(f[i*7+1]*500)+','+Math.round(f[i*7+2]*500),keys=[];
+function smoothNormals(mesh,b,passes){const f=b.f,n=b.n,fn=[],map=new Map(),key=i=>Math.round(f[i*7]*500)+','+Math.round(f[i*7+1]*500)+','+Math.round(f[i*7+2]*500),keys=[];
  for(let t=0;t<n;t+=3){const p=k=>[f[(t+k)*7],f[(t+k)*7+1],f[(t+k)*7+2]],c=vcross(vsub(p(1),p(0)),vsub(p(2),p(0)));fn.push(c);
   for(let k=0;k<3;k++){const s=key(t+k);keys.push(s);let a=map.get(s);if(!a)map.set(s,a=[]);a.push(t/3);}}
  const unit=fn.map(vnorm),out=new Int8Array(n*4);
- for(let i=0;i<n;i++){const me=unit[i/3|0];let x=0,y=0,z=0;for(const j of map.get(keys[i])){const d=vdot(me,unit[j]);if(Math.abs(d)<.62)continue;const s=d<0?-1:1;x+=fn[j][0]*s;y+=fn[j][1]*s;z+=fn[j][2]*s;}
-  const l=Math.hypot(x,y,z)||1;out[i*4]=x/l*127;out[i*4+1]=y/l*127;out[i*4+2]=z/l*127;}
+ // تمريرات إضافية توسّع التنعيم وتخفي انعواجات الموديلات الخشنة
+ let cur=fn,vn=[];for(let pass=0;pass<(passes||1);pass++){for(let i=0;i<n;i++){const me=unit[i/3|0];let x=0,y=0,z=0;for(const j of map.get(keys[i])){const d=vdot(me,unit[j]);if(Math.abs(d)<.62)continue;const s=d<0?-1:1;x+=cur[j][0]*s;y+=cur[j][1]*s;z+=cur[j][2]*s;}vn[i]=[x,y,z];}
+  if(pass+1<(passes||1))cur=fn.map((c,t)=>{const u=unit[t],s=[0,0,0];for(let k=0;k<3;k++){const v=vnorm(vn[t*3+k]),g=vdot(v,u)<0?-1:1;for(let q=0;q<3;q++)s[q]+=v[q]*g;}const l=Math.hypot(...c);return vnorm(s).map(v=>v*l);});}
+ for(let i=0;i<n;i++){const[x,y,z]=vn[i],l=Math.hypot(x,y,z)||1;out[i*4]=x/l*127;out[i*4+1]=y/l*127;out[i*4+2]=z/l*127;}
  gl.bindVertexArray(mesh.vao);mesh.nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);
  gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.BYTE,true,4,0);gl.bindVertexArray(null);}
 // look: {paint,rim,rimSize,spoiler}
