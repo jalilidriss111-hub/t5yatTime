@@ -42,9 +42,9 @@ function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,m=k=>S0+EDATA.at[k],her
  for(let s=m('bibans')-500,i=0;s<m('bibans')+600;s+=55,i++)if(here(s))for(const d of[-1,1]){const w=(i*7+(d>0?3:0))%5;peak(s,d*(58+w*6),24+w*3,30+w*9,[.6,.44,.28]);}
  // سطيف: عين الفوارة
  const f=m('setif');if(here(f)){for(let s=f-16;s<f+16;s+=8)b.quad(at(s,28,.03),at(s+8,28,.03),at(s+8,56,.03),at(s,56,.03),[.78,.74,.66],0);
-  cone(f,36,8,0,1.1,[.75,.72,.68],0,10,7);cone(f,36,8,1.1,1.15,[.2,.55,.75],7,10,0);cone(f,36,2.8,1,9,[.86,.84,.8],0,8,1.2);cone(f,36,3.4,8.6,9.4,[.86,.84,.8],0,8,2.6);
-  box(h,f,36,9.4,.6,3.6,.6,[.9,.88,.84]);box(h,f,36,13,.45,1,.45,[.9,.88,.84]);
-  for(const[u,v]of[[-12,32],[12,32],[-12,53],[12,53]])tree(f+u,v,.8);}
+  cone(f,46,8,0,1.1,[.75,.72,.68],0,10,7);cone(f,46,8,1.1,1.15,[.2,.55,.75],7,10,0);cone(f,46,2.8,1,9,[.86,.84,.8],0,8,1.2);cone(f,46,3.4,8.6,9.4,[.86,.84,.8],0,8,2.6);
+  box(h,f,46,9.4,.6,3.6,.6,[.9,.88,.84]);box(h,f,46,13,.45,1,.45,[.9,.88,.84]);
+  for(const[u,v]of[[-12,42],[12,42],[-12,60],[12,60]])tree(f+u,v,.8);}
  // قسنطينة: جسر سيدي مسيد المعلق فوق الوادي
  const q=m('constantine'),rock=[.58,.46,.32];
  for(let s=q-200,i=0;s<q+200;s+=34,i++)if(here(s)){for(const l of[72,178])peak(s,l+(i%3)*5,22,20+(i%4)*4,rock);b.quad(at(s,88,.05),at(s+34,88,.05),at(s+34,162,.05),at(s,162,.05),[.1,.32,.4],7);}
@@ -54,13 +54,13 @@ function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,m=k=>S0+EDATA.at[k],her
   const a=A+14,z=Bm-14,y=l=>deck+3+19*Math.pow((l-(a+z)/2)/((z-a)/2),2);
   for(const v of[-3,3]){for(let l=a;l<z-1;l+=(z-a)/14){const e=l+(z-a)/14;b.quad(at(q+v,l,y(l)),at(q+v,e,y(e)),at(q+v,e,y(e)+.5),at(q+v,l,y(l)+.5),[.2,.22,.26],0);b.quad(at(q+v,l,deck+1),at(q+v,l+.25,deck+1),at(q+v,l+.25,y(l)),at(q+v,l,y(l)),[.2,.22,.26],0);}}}
  // مسجد الأمير عبد القادر
- const mq=q+420;if(here(mq)){const W_=[.92,.89,.82];box(h,mq,-75,0,19,11,24,W_,18);box(h,mq,-75,11,11,5,11,W_,18);
-  cone(mq,-75,10,16,21,[.3,.55,.45],0,12,7);cone(mq,-75,7,21,26,[.3,.55,.45],0,12);
-  for(const v of[-27,27]){box(h,mq+v,-56,0,2.6,46,2.6,W_,18);box(h,mq+v,-56,46,3.2,1.4,3.2,W_);box(h,mq+v,-56,47.4,1.6,10,1.6,W_);cone(mq+v,-56,1.9,57.4,66,[.3,.55,.45],0,8);}}
+ const mq=q+420;if(here(mq)){const W_=[.92,.89,.82];box(h,mq,75,0,19,11,24,W_,18);box(h,mq,75,11,11,5,11,W_,18);
+  cone(mq,75,10,16,21,[.3,.55,.45],0,12,7);cone(mq,75,7,21,26,[.3,.55,.45],0,12);
+  for(const v of[-27,27]){box(h,mq+v,56,0,2.6,46,2.6,W_,18);box(h,mq+v,56,46,3.2,1.4,3.2,W_);box(h,mq+v,56,47.4,1.6,10,1.6,W_);cone(mq+v,56,1.9,57.4,66,[.3,.55,.45],0,8);}}
  // عنابة: كنيسة القديس أوغستين فوق التلة، والبحر على اليسار
  const an=m('annaba')+250;
- if(here(an)){const W_=[.93,.9,.84];cone(an,95,70,-.5,22,[.3,.45,.22],3,12,30);box(h,an,95,22,11,14,22,W_,18);box(h,an-16,95,22,6,26,6,W_,18);box(h,an+16,95,22,6,20,6,W_,18);
-  cone(an,95,9,36,46,[.72,.33,.2],0,10);cone(an-16,95,4.4,48,60,[.72,.33,.2],0,8);for(let i=0;i<14;i++)tree(an-60+i*9,58+(i%3)*5,.8);}
+ if(here(an)){const W_=[.93,.9,.84];cone(an,105,55,-.5,22,[.3,.45,.22],3,12,30);box(h,an,105,22,11,14,22,W_,18);box(h,an-16,105,22,6,26,6,W_,18);box(h,an+16,105,22,6,20,6,W_,18);
+  cone(an,105,9,36,46,[.72,.33,.2],0,10);cone(an-16,105,4.4,48,60,[.72,.33,.2],0,8);for(let i=0;i<14;i++)tree(an-60+i*9,52+(i%3)*4,.8);}
  for(let s=Math.max(s0,m('annaba')-300);s<s1;s+=20){b.quad(at(s,-150,.02),at(s+20,-150,.02),at(s+20,-170,.02),at(s,-170,.02),[.85,.77,.58],0);b.quad(at(s,-170,.01),at(s+20,-170,.01),at(s+20,-700,.01),at(s,-700,.01),[.07,.3,.48],7);}}
 
 // save.race.east: 0 الغرب، 1 الشرق، 2 الوسط
@@ -69,7 +69,7 @@ window.EAST={S0,kit,path:W=>path(W,R()),signs:(J,rev,len)=>R().signs(J,rev,len),
 // ---- اختيار الوجهة في شاشة الإعداد ----
 addEventListener('DOMContentLoaded',()=>{const ui0=setupUI;setupUI=function(){ui0.apply(this,arguments);const dir=scr.querySelector('[data-dir]');if(!dir)return;const e=+save.race.east||0;
  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin:8px 0;flex-wrap:wrap';const cur=+e||0;
- row.innerHTML=['الغرب: وهران','الشرق: عنابة','الوسط: الجلفة'].map((t,i)=>`<button class="${cur===i?'on':''}">${t}</button>`).join('');
+ row.innerHTML=['الغرب: وهران','الشرق: عنابة','الوسط: الجلفة'].map((t,i)=>`<button data-route class="${cur===i?'on':''}">${t}</button>`).join('');
  [...row.children].forEach((btn,i)=>btn.onclick=ev=>{ev.stopPropagation();save.race.east=i;save.race.track='mosque';save.race.free=true;persist();show('setup');});
  dir.parentNode.parentNode.insertBefore(row,dir.parentNode);
  if(e)for(const d of scr.querySelectorAll('[data-dir]'))d.innerHTML=d.innerHTML.replace(/وهران/g,cur===2?'الجلفة':'عنابة');};});
