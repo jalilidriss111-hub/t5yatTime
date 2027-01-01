@@ -122,8 +122,8 @@ window.T5YAT_MP_API={
  snapshot:()=>game.on&&P?{x:P.st.x,y:P.y,z:P.st.z,psi:P.st.psi,speed:P.v,car:save.car,route:save.race.track,time:save.race.time,weather:save.race.weather}:null,
  getTrafficSnapshot:()=>traffic.map(t=>({id:t.id,dir:t.dir,lane:t.lane,lat:t.lat,s:t.s,v:t.v,base:t.base,mood:t.mood,moodT:t.moodT,turn:t.turn||0,spin:t.spin||0,indL:t.indL,indR:t.indR,passed:t.passed,brake:t.brake,paint:t.paint})),
  applyTrafficSnapshot:list=>{if(Array.isArray(list))traffic=list.map(t=>({...t}));},
- getRaceConfig:()=>({track:save.race.track,time:save.race.time,weather:save.race.weather,free:save.race.free,rev:save.race.rev}),
- setRaceConfig:c=>{if(!c||!TRACKS.some(t=>t.id===c.track))return false;save.race.track=c.track;save.race.time=Math.max(0,Math.min(2,Number(c.time)||0));save.race.weather=Math.max(0,Math.min(2,Number(c.weather)||0));for(const k of['free','rev'])if(c[k]!==undefined)save.race[k]=c[k];persist();return true;},
+ getRaceConfig:()=>({track:save.race.track,time:save.race.time,weather:save.race.weather,free:save.race.free,rev:save.race.rev,real:!!save.race.real,east:+save.race.east||0}),
+ setRaceConfig:c=>{if(!c||!TRACKS.some(t=>t.id===c.track))return false;save.race.track=c.track;save.race.time=Math.max(0,Math.min(2,Number(c.time)||0));save.race.weather=Math.max(0,Math.min(2,Number(c.weather)||0));for(const k of['free','rev','real','east'])if(c[k]!==undefined)save.race[k]=c[k];persist();return true;},
  getTracks:()=>TRACKS.map(t=>({id:t.id,name:t.name})),
  getNickname:()=>localStorage.getItem('t5yt_mp_nickname')||''
 };

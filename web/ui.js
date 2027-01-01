@@ -37,7 +37,7 @@ function setupUI(){const r=save.race,t=TRACKS.find(x=>x.id===r.track),mode=(k,i,
    <small>${t.desc}${save.best[t.id]?` · أفضل وقت ${clock(save.best[t.id])}`:''}</small></div>
   <div class="opt"><div class="panel"><h3>الوقت والطقس</h3><div class="cards">${mode('time',0,'☀️ صباح')}${mode('time',1,'🌇 غروب')}${mode('time',2,'🌙 ليل')}</div><div class="cards">${mode('weather',0,'مشمس')}${mode('weather',1,'غائم')}${mode('weather',2,'ممطر')}</div></div>
    <div class="panel"><h3>اتجاه المسار</h3><div class="cards"><button data-dir="0" class="${rev?'':'on'}">ذهاب →</button><button data-dir="1" class="${rev?'on':''}">↩ وهران ← العاصمة</button></div>
-    <div class="cards"><button data-free class="${r.free?'on':''}">${r.free?'✔ ':''}وضع التجوال الحر</button></div><small>السيارة: ${CARS.find(c=>c.id===save.car).name}</small></div>
+    <div class="cards"><button data-free class="${r.free?'on':''}">${r.free?'✔ ':''}وضع التجوال الحر</button><button data-real class="${r.real&&!+r.east?'on':''}">${r.real&&!+r.east?'✔ ':''}الخريطة الحقيقية (تجريبية)</button></div><small>السيارة: ${CARS.find(c=>c.id===save.car).name}</small></div>
    <div class="cards act"><button class="go" data-start>🏁 ابدأ السباق</button><button data-go="garage">تخصيص المركبة</button></div></div></div></div>`;
  for(const c of scr.querySelectorAll('[data-mini]'))drawMini(c,c.dataset.mini);}
 function drawMini(c,id){let P_;try{P_=makePath(id);}catch(e){return;}const g=c.getContext('2d');let a=1e9,b=1e9,e=-1e9,f=-1e9;for(const[x,z]of P_){a=Math.min(a,x);b=Math.min(b,z);e=Math.max(e,x);f=Math.max(f,z);}
@@ -108,6 +108,7 @@ scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  if(d.race){save.race[d.race]=+d.v;persist();show('setup');}
  if(d.track){save.race.track=d.track;persist();show('setup');}
  if(d.dir!==undefined){save.race.rev=d.dir==='1';if(save.race.rev){save.race.track='mosque';save.race.free=true;}persist();show('setup');}
+ if(d.real!==undefined){save.race.real=!(save.race.real&&!+save.race.east);if(save.race.real){save.race.east=0;save.race.trip=false;save.race.track='mosque';save.race.free=true;}persist();show('setup');}
  if(d.free!==undefined){save.race.free=!save.race.free;persist();show('setup');}
  if(d.sreset!==undefined){save.set={...DEF.set};persist();applySettings();settingsUI();}
  if(d.scancel!==undefined){save.set=JSON.parse(setSnap);persist();applySettings();show('main');}

@@ -16,3 +16,5 @@ This work is based on "Volkswagen Golf 6. (A6)" (https://sketchfab.com/3d-models
 
 This work is based on "Rigged FPS Arms | First Person Male Hands" (https://sketchfab.com/3d-models/rigged-fps-arms-first-person-male-hands-59698516a8914898aa33221c1ff76a37) by Quopsie (https://sketchfab.com/Quopsie) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 (Hands only, re-posed and recoloured per vertex for the game.)
+
+Real Oran-Algiers motorway shape and town positions: (c) OpenStreetMap contributors, ODbL.

@@ -4,7 +4,7 @@
 // [المدينة، إزاحة، عمق الباركينغ، الاسم] — على اليمين في اتجاه الذهاب
 const SPOTS={1:[['setif',0,38,'عين الفوارة'],['constantine',0,40,'جسر سيدي مسيد'],['constantine',420,50,'مسجد الأمير عبد القادر'],['annaba',250,44,'كنيسة القديس أوغستين']],
  2:[['chiffa',250,46,'استراحة قردة الشفة'],['medea',250,44,'مدينة المدية'],['bahbah',500,46,'جبل الملح']]};
-const list=()=>{const e=W&&W.journey&&!W.rev&&W.east;if(!e)return[];const D=e===2?CDATA:EDATA;return SPOTS[e].map(([k,o,w,t])=>({s:EAST.S0+D.at[k]+o,w,t}));};
+const list=()=>{if(!W||!W.journey||W.rev)return[];const e=W.east;if(!e)return W.real&&window.WEST?WEST.spots():[];const D=e===2?CDATA:EDATA;return SPOTS[e].map(([k,o,w,t])=>({s:EAST.S0+D.at[k]+o,w,t}));};
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const width=(v,s)=>{const d=s-v.s;return d<-130||d>130?20:20+(v.w-20)*smooth((d+130)/70)*smooth((130-d)/70);};
 const gap=s=>list().some(v=>Math.abs(s-v.s)<120);
