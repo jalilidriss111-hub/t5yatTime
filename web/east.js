@@ -54,7 +54,7 @@ function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,m=k=>S0+EDATA.at[k],her
   const a=A+14,z=Bm-14,y=l=>deck+3+19*Math.pow((l-(a+z)/2)/((z-a)/2),2);
   for(const v of[-3,3]){for(let l=a;l<z-1;l+=(z-a)/14){const e=l+(z-a)/14;b.quad(at(q+v,l,y(l)),at(q+v,e,y(e)),at(q+v,e,y(e)+.5),at(q+v,l,y(l)+.5),[.2,.22,.26],0);b.quad(at(q+v,l,deck+1),at(q+v,l+.25,deck+1),at(q+v,l+.25,y(l)),at(q+v,l,y(l)),[.2,.22,.26],0);}}}
  // مسجد الأمير عبد القادر
- const mq=q+420;if(here(mq)){const W_=[.92,.89,.82];box(h,mq,75,0,19,11,24,W_,18);box(h,mq,75,11,11,5,11,W_,18);
+ const mq=q+420;if(here(mq)&&!window.PLACES){const W_=[.92,.89,.82];box(h,mq,75,0,19,11,24,W_,18);box(h,mq,75,11,11,5,11,W_,18);
   cone(mq,75,10,16,21,[.3,.55,.45],0,12,7);cone(mq,75,7,21,26,[.3,.55,.45],0,12);
   for(const v of[-27,27]){box(h,mq+v,56,0,2.6,46,2.6,W_,18);box(h,mq+v,56,46,3.2,1.4,3.2,W_);box(h,mq+v,56,47.4,1.6,10,1.6,W_);cone(mq+v,56,1.9,57.4,66,[.3,.55,.45],0,8);}}
  // عنابة: كنيسة القديس أوغستين فوق التلة، والبحر على اليسار
