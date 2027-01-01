@@ -25,7 +25,7 @@ function settingsUI(){const tabs=['العرض والقرافيك','الصوت و
  const pages=[sec('إعدادات الرسوميات والجرافيكس',card('جودة الرسوميات',seg('set.q',[[0,'منخفضة'],[1,'متوسطة'],[2,'عالية'],[3,'فائقة']]))+card('معدل الإطارات',seg('set.fps',[[30,'30'],[60,'60'],[90,'90']]))+slider('دقة العرض','set.res',.6,1)+tgl('الظلال','set.shadows')+tgl('التوهج','set.bloom')+tgl('تنعيم الحواف','set.aa')+tgl('المباني','set.bld')+tgl('الأشجار','set.trees')+tgl('الضباب والسحاب','set.haze')+tgl('أضواء الشوارع','set.lamps')+tgl('فنارات تنير الطريق','set.beam')+tgl('المرايا','set.mirrors')+tgl('عدّاد الأداء FPS','set.meter')+tgl('خفض الدقة عند اللاق','set.auto')),
   sec('الصوت والموسيقى',slider('المحرك والمؤثرات','set.sfx',0,1)+slider('الموسيقى','set.music',0,1)+tgl('صوت التوربو','set.turbo')),
   sec('التحكم والقيادة',card('نمط القيادة',seg('set.drive',[['easy','سهل'],['real','واقعي']]))+card('نوع المقود',seg('set.steer',[['arrows','أسهم'],['wheel','مقود'],['tilt','إمالة']]))+slider('حساسية المقود','set.sens',.5,1.6)+card('علبة السرعة',seg('set.gearbox',[['auto','آلية'],['manual','يدوية']]))+tgl('مساعد المنعطفات','set.assist')+card('النيترو',seg('set.nitro',[['auto','آلي'],['manual','يدوي']]))),
-  sec('إعدادات اللعب',card('كثافة الزحمة',seg('set.traffic',[[0,'بدون'],[.5,'خفيفة'],[1,'عادية'],[1.5,'خانقة']]))+slider('سرعة سيارات الزحمة','set.npc',.6,1.5)+tgl('كل السيارات مفتوحة','set.unlock'))];
+  sec('إعدادات اللعب',card('كثافة الزحمة',seg('set.traffic',[[0,'بدون'],[.5,'خفيفة'],[1,'عادية'],[1.5,'خانقة']]))+slider('سرعة سيارات الزحمة','set.npc',.6,1.5))];
  const old=scr.querySelector('.panel'),top=old&&old.dataset.tab==setTab?old.scrollTop:0;
  scr.innerHTML=`<div class="page">${head('إعدادات اللعبة — الخيارات العامة')}<div class="setw"><div class="panel" data-tab="${setTab}">${pages[setTab]}</div>
   <div class="side">${tabs.map((t,i)=>`<button data-tab="${i}" class="${i===setTab?'on':''}">${icons[i]} ${t}</button>`).join('')}</div></div>
@@ -71,10 +71,10 @@ function garageUI(){
   price=(key,p)=>st.parts.includes(key)||save.set.unlock?'':` · ${fmt(p)} دج`,grp=(n,h)=>`<div class="grp"><b>${n}</b><div>${h}</div></div>`;
  const sw=(a,list,on)=>list.map((p,i)=>`<button data-g="${a}" data-v="${i}" class="sw${on(i)?' on':''}" style="background:${rgb(p)}"></button>`).join('');
  const opts={paint:grp('الطلاء الرئيسي',sw('paint',PAINTS,i=>st.paint===i||(!st.paint&&!i)))+grp('تظليل النوافذ',['شفاف','خفيف','متوسط','داكن'].map((l,i)=>opt('tint',i,l,st.tint===i)).join('')),
-  engine:grp('المحرك',opt('intake',1,'تنفس NA'+price('intake',8000),st.intake)+opt('turbo',1,'Turbo Kit'+price('turbo',30000),st.turbo)+opt('stage',0,'أصلي',st.stage===0)+opt('stage',1,'Stage 1'+price('stage1',12000),st.stage===1)+opt('stage',2,'Stage 2'+price('stage2',24000),st.stage===2)+`<button data-g="repair">🔧 صيانة (تآكل ${(st.wear*100)|0}%)</button>`)+`<canvas id="dyno" width="360" height="190"></canvas>`,
+  engine:grp('المحرك',opt('intake',1,'تنفس NA'+price('intake',40000),st.intake)+opt('turbo',1,'Turbo Kit'+price('turbo',150000),st.turbo)+opt('stage',0,'أصلي',st.stage===0)+opt('stage',1,'Stage 1'+price('stage1',60000),st.stage===1)+opt('stage',2,'Stage 2'+price('stage2',120000),st.stage===2)+`<button data-g="repair">🔧 صيانة (تآكل ${(st.wear*100)|0}%)</button>`)+`<canvas id="dyno" width="360" height="190"></canvas>`,
   hidden:grp('الأضواء',opt('o_fog',1,'أونتيبريار: '+(save.opt.fog?'شاعل':'طافي'),save.opt.fog)+opt('o_alt',1,'كلينيوتو وأونتيبريار بالتناوب',save.opt.alt)+opt('o_hbrev',1,'أضواء الرجوع مع الفار العالي',save.opt.hbrev))+grp('مود US / ES',save.opt.es?opt('o_us',1,save.set.us?'ES شاعل':'ES طافي',save.set.us):opt('o_es',1,`شراء مود ES · ${fmt(5000)} دج`,false)),
   rims:grp('لون الجنوط',sw('rim',RIMS,i=>st.rim===i))+grp('المقاس',[[.88,'16"'],[1,'17"'],[1.12,'18"'],[1.24,'19"']].map(([v,l])=>opt('rimSize',v,l,st.rimSize===v)).join('')),
-  kit:grp('الجناح الخلفي',opt('spoiler',0,'دون جناح',!st.spoiler)+opt('spoiler',1,'جناح رياضي'+price('spoiler',6000),st.spoiler))+grp('دخان العادم',`<input type="range" id="smoke" min="0" max="1" step="0.05" value="${st.smoke}">`)};
+  kit:grp('الجناح الخلفي',opt('spoiler',0,'دون جناح',!st.spoiler)+opt('spoiler',1,'جناح رياضي'+price('spoiler',30000),st.spoiler))+grp('دخان العادم',`<input type="range" id="smoke" min="0" max="1" step="0.05" value="${st.smoke}">`)};
  const oldList=scr.querySelector('#carlist'),oldTop=oldList?oldList.scrollTop:null;
  scr.innerHTML=`<div class="garage">${head('مرآب السيارات — اختيار وتعديل المركبة',coins())}
  <div class="cust"><h3>تخصيص وتعديل السيارة</h3><div class="gt">${[['paint','الطلاء والزجاج'],['engine','الأداء والمحرك'],['rims','الجنوط والإطارات'],['kit','الهيكل والدخان'],['hidden','Options cachées']].map(([k,l])=>`<button data-gtab="${k}" class="${gTab===k?'on':''}">${l}</button>`).join('')}</div>
@@ -117,11 +117,11 @@ scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  if(d.car){gCar=d.car;garageUI();}
  if(d.g){const st=carState(gCar),v=+d.v,buy=(key,p)=>{if(save.set.unlock||st.parts.includes(key))return true;if(save.money<p){toast(`تحتاج ${fmt(p)} دج`);return false;}save.money-=p;st.parts.push(key);return true;};
   if(d.g==='paint'||d.g==='tint'||d.g==='rim'||d.g==='rimSize')st[d.g]=v;
-  if(d.g==='intake'&&(st.intake||buy('intake',8000)))st.intake=!st.intake;
-  if(d.g==='turbo'&&(st.turbo||buy('turbo',30000)))st.turbo=!st.turbo;
-  if(d.g==='stage'&&(!v||buy('stage'+v,v*12000)))st.stage=v;
-  if(d.g==='spoiler'&&(!v||buy('spoiler',6000)))st.spoiler=!!v;
-  if(d.g==='repair'){const cost=Math.round(st.wear*12000);if(save.set.unlock||save.money>=cost){if(!save.set.unlock)save.money-=cost;st.wear=0;st.plate=0;toast('عاد المحرك كالجديد 🔧');}else toast(`تحتاج ${fmt(cost)} دج`);}
+  if(d.g==='intake'&&(st.intake||buy('intake',40000)))st.intake=!st.intake;
+  if(d.g==='turbo'&&(st.turbo||buy('turbo',150000)))st.turbo=!st.turbo;
+  if(d.g==='stage'&&(!v||buy('stage'+v,v*60000)))st.stage=v;
+  if(d.g==='spoiler'&&(!v||buy('spoiler',30000)))st.spoiler=!!v;
+  if(d.g==='repair'){const cost=(st.blown?60000:Math.round(st.wear*12000));if(save.set.unlock||save.money>=cost){if(!save.set.unlock)save.money-=cost;st.wear=0;st.blown=false;st.plate=0;toast('عاد المحرك كالجديد 🔧');}else toast(`تحتاج ${fmt(cost)} دج`);}
   if(['o_fog','o_alt','o_hbrev'].includes(d.g)){const k=d.g.slice(2);save.opt[k]=!save.opt[k];}
   if(d.g==='o_es'){if(save.money>=5000){save.money-=5000;save.opt.es=true;save.set.us=true;applySettings();toast('شريت مود ES 🎉');}else toast(`تحتاج ${fmt(5000)} دج`);}
   if(d.g==='o_us'){save.set.us=!save.set.us;applySettings();}
