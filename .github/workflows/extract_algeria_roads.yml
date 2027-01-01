@@ -1,0 +1,72 @@
+name: Extract Algeria roads
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extract-algeria-roads
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install osmium-tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+
+      - name: Download Algeria PBF
+        run: |
+          curl -fL --retry 5 --retry-delay 10 \
+            -o "$RUNNER_TEMP/algeria-latest.osm.pbf" \
+            https://download.geofabrik.de/africa/algeria-latest.osm.pbf
+          ls -lh "$RUNNER_TEMP/algeria-latest.osm.pbf"
+
+      - name: Keep roads only
+        run: |
+          osmium tags-filter "$RUNNER_TEMP/algeria-latest.osm.pbf" \
+            w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential \
+            -o "$RUNNER_TEMP/roads.osm.pbf" --overwrite
+          ls -lh "$RUNNER_TEMP/roads.osm.pbf"
+
+      - name: Split into regions
+        run: |
+          mkdir -p data/roads
+          # bbox = min_lon,min_lat,max_lon,max_lat
+          split() {
+            osmium extract --bbox="$2" "$RUNNER_TEMP/roads.osm.pbf" -o "data/roads/$1_roads.osm.pbf" --overwrite
+          }
+          split east   4.8,34.0,9.0,37.5
+          split center 1.0,34.0,4.8,37.5
+          split west   -2.3,33.5,1.0,37.5
+          split south  -9.0,18.8,12.0,34.0
+
+      - name: Remove temporary files
+        run: rm -f "$RUNNER_TEMP/algeria-latest.osm.pbf" "$RUNNER_TEMP/roads.osm.pbf"
+
+      - name: Show sizes
+        run: |
+          ls -lh data/roads/
+          # GitHub rejects files over 100 MB
+          big=$(find data/roads -type f -size +99M)
+          if [ -n "$big" ]; then echo "::error::Too large for GitHub: $big"; exit 1; fi
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/roads/
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git commit -m "Update Algeria road extracts (OpenStreetMap, ODbL)"
+          git pull --rebase
+          git push
