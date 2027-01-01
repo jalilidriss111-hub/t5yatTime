@@ -1,7 +1,7 @@
 'use strict';
 // ===== الحفظ =====
 const SAVE_KEY='t5yat-save-v1';
-const DEF={money:0,best:{},car:'polo',owned:['polo'],cars:{},set:{steer:'wheel',sens:1,us:false,fps:60,q:2,sfx:.8,turbo:true,music:.35,nitro:'manual',unlock:true,traffic:1,npc:1,drive:'easy',bld:true,trees:true,haze:true,shadows:true,lamps:true,beam:true,mirrors:true,bloom:true,res:1,meter:false,aa:true,auto:false,assist:true,gearbox:'auto'},race:{track:'arc',time:1,weather:0}};
+const DEF={opt:{es:false,fog:false,alt:false,hbrev:false},money:0,best:{},car:'polo',owned:['polo'],cars:{},set:{steer:'wheel',sens:1,us:false,fps:60,q:2,sfx:.8,turbo:true,music:.35,nitro:'manual',unlock:true,traffic:1,npc:1,drive:'easy',bld:true,trees:true,haze:true,shadows:true,lamps:true,beam:true,mirrors:true,bloom:true,res:1,meter:false,aa:true,auto:false,assist:true,gearbox:'auto'},race:{track:'arc',time:1,weather:0}};
 let save=JSON.parse(JSON.stringify(DEF));
 try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s){save={...save,...s,set:{...save.set,...s.set},race:{...save.race,...s.race}};}}catch(e){}
 if(!save.hud2){save.hud2=1;if(save.set.steer==='arrows')save.set.steer='wheel';}

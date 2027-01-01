@@ -18,7 +18,7 @@
  const grid=qm.querySelector('.qg'),cams=$('#cams');
  // النيترو: ضغطة واحدة وتبقى مفعّلة حتى يخلص الخزان
  const old=$('#nitro'),nitro=old.cloneNode(false);old.replaceWith(nitro);nitro.removeAttribute('data-k');fill(nitro,'nitro','النيترو');
- const us=fill(Object.assign(document.createElement('button'),{id:'us'}),'light','ES / US<em>Lights mode</em>');$('#us').replaceWith(us);
+ const us=fill(Object.assign(document.createElement('button'),{id:'us'}),'light','ES / US<em>Lights mode</em>');$('#us').replaceWith(us);us.hidden=!save.opt.es;us.classList.toggle('on',save.set.us);
  const hide=mk('qhide','eye','إخفاء الأزرار'),cam=mk('qcam','cam','الكاميرا'),phone=mk('qphone','phone','الهاتف');
  for(const b of[hide,cam,phone])b.className='qt';
  grid.append(fill($('#hud [data-k=horn]'),'horn','المنبه'),fill($('#wiper'),'wiper','المساحات'),fill($('#lights'),'light','تشغيل<br>الإنارة'),

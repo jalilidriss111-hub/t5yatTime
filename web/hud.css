@@ -31,3 +31,5 @@
 .pz button{height:calc(var(--u)*17);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}
 .pz button i{font-style:normal;font-size:calc(var(--u)*5)}.pz button small{opacity:.55;font-weight:400}
 .pz button[data-resume]{border-color:#3fe0a0;color:#3fe0a0}
+
+#us[hidden]{display:none!important}

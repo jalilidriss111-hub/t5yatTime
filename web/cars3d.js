@@ -31,8 +31,8 @@ function prepCar(id,lo){
   const isP=paintTri(P,C,i,v[0][1],paint);
   body.tri(...v,col,glass?5:isP?4:0);tris.push(v);}
  // الأضواء واللوحات: قصّ أسطح الهيكل نفسه حتى تلتصق بشكل السيارة
- const patch=(x,y,w,h,front,col,mat,off,pow)=>{const sg=front?1:-1,poly=[];
-  for(let k=0;k<20;k++){const a=k/20*6.2832,c=Math.cos(a),s=Math.sin(a),e=2/(pow||2.6);poly.push([x+Math.sign(c)*Math.pow(Math.abs(c),e)*w/2,y+Math.sign(s)*Math.pow(Math.abs(s),e)*h/2]);}
+ const patch=(x,y,w,h,front,col,mat,off,pow,quad)=>{const sg=front?1:-1,poly=quad?quad.slice():[];
+  for(let k=0;k<(quad?0:20);k++){const a=k/20*6.2832,c=Math.cos(a),s=Math.sin(a),e=2/(pow||2.6);poly.push([x+Math.sign(c)*Math.pow(Math.abs(c),e)*w/2,y+Math.sign(s)*Math.pow(Math.abs(s),e)*h/2]);}
   const cand=[];for(const v of tris){const xs=v.map(p=>p[0]),ys=v.map(p=>p[1]),zz=(v[0][2]+v[1][2]+v[2][2])/3*sg;
    if(zz<.9||Math.max(...xs)<x-w/2||Math.min(...xs)>x+w/2||Math.max(...ys)<y-h/2||Math.min(...ys)>y+h/2)continue;
    const n=vnorm(vcross(vsub(v[1],v[0]),vsub(v[2],v[0])));if(Math.abs(n[2])<.18)continue;
@@ -45,16 +45,34 @@ function prepCar(id,lo){
    for(let i=1;i+1<q.length;i++){const o=p=>[p[0],p[1],p[2]+sg*off];b.tri(o(q[0]),o(q[i]),o(q[i+1]),col,mat);}
    if(q.length>2){zm+=t.z;nz++;}}
   return{mesh:b.n?b.mesh():null,z:sg*(nz?zm/nz:(front?z1-.2:-z0-.2))};};
- const g=LAMPS[id],H=g.h,Tl=g.t,L={head:[],tail:[],indL:[],indR:[],rev:[],lens:[]},pos={head:[],tail:[],indL:[],indR:[],rev:[]},led=!!LEDS[id];
- const add=(n,x,y,front,w,h,col,off,seg)=>{const r=patch(x,y,w,h,front,col,6,off||.012,seg===undefined?0:6);if(r.mesh){r.mesh.seg=seg;L[n].push(r.mesh);}if(pos[n])pos[n].push([x,y,r.z+(front?.06:-.06),seg]);};
+ const g=LAMPS[id],H=g.h,Tl=g.t,L={head:[],hi:[],tail:[],stop:[],indL:[],indR:[],fogL:[],fogR:[],rev:[],lens:[]},pos={head:[],tail:[],indL:[],indR:[],fogL:[],fogR:[],rev:[]},led=!!LEDS[id];
+ const add=(n,x,y,front,w,h,col,off,seg)=>{const r=patch(x,y,w,h,front,col,6,off||.012,seg===undefined?0:6);if(r.mesh){r.mesh.seg=seg;r.mesh.front=front;L[n].push(r.mesh);}if(pos[n])pos[n].push([x,y,r.z+(front?.06:-.06),seg]);};
  // LED: الإشارة أربع شرائح تشتعل من الداخل نحو الخارج
  const ind=(n,s,x,y,front,w,h,off)=>{if(!led)return add(n,x,y,front,w,h,[1,.55,.02],off);for(let k=0;k<4;k++)add(n,x+s*w*1.2*((k+.5)/4-.5),y,front,w*1.2/4*.92,h,[1,.62,.02],off,k);};
  const lens=(x,y,front,w,h,col,mat,off)=>{const r=patch(x,y,w,h,front,col,mat,off||.006);if(r.mesh)L.lens.push(r.mesh);};
  for(const s of[-1,1]){const side=s<0?'indR':'indL'; // +x هو يسار السيارة
   const [hx,hy,hw2,hh]=H,[tx,ty,tw,th]=Tl;
-  lens(s*hx,hy,true,hw2,hh,[.5,.55,.62],10);lens(s*(hx-hw2*.1),hy,true,hw2*.36,hh*.66,[.82,.86,.92],10,.008);
-  lens(s*tx,ty,false,tw,th,[.5,.02,.02],10);
-  add('head',s*(hx-hw2*.1),hy,true,hw2*.5,hh*.68,led?[.9,.95,1]:[1,.86,.58]);add('tail',s*tx,ty+th*.12,false,tw*.82,th*.55,[1,.07,.04]);
+  const g2=SIG[id];
+  // قطعة محدبة تُقص من سطح الهيكل: n قائمة الإضاءة، أو 0 للزجاج الثابت
+  const cut=(n,pts,front,col,off)=>{const q=pts.map(p=>[s*p[0],p[1]]);let A=0;q.forEach((p,i)=>{const r=q[(i+1)%q.length];A+=p[0]*r[1]-r[0]*p[1];});if(A<0)q.reverse();
+    const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const r=patch((x0+x1)/2,(y0+y1)/2,x1-x0,y1-y0,front,col,n?6:10,off,0,q);if(r.mesh){r.mesh.front=front;(n?L[n]:L.lens).push(r.mesh);}};
+  const line=(n,lines,front,col,th,off)=>{for(const ln of lines)for(let i=0;i+1<ln.length;i++){const a=ln[i],b=ln[i+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,ex=dx/l*th*.4,ey=dy/l*th*.4,nx=-dy/l*th/2,ny=dx/l*th/2;
+    cut(n,[[a[0]-ex-nx,a[1]-ey-ny],[b[0]+ex-nx,b[1]+ey-ny],[b[0]+ex+nx,b[1]+ey+ny],[a[0]-ex+nx,a[1]-ey+ny]],front,col,off);}};
+  const dot=(n,x,y,r,col,off)=>cut(n,Array.from({length:16},(_,k)=>[x+Math.cos(k*Math.PI/8)*r,y+Math.sin(k*Math.PI/8)*r]),true,col,off);
+  // الأمامي: الغلاف ثم حلقة وعدسة لكل دائرة (منفصلة عن الأخرى)
+  if(g2.h)cut(0,g2.h,true,[.3,.35,.42],.006);
+  for(const[x,y,r]of g2.p){dot(0,x,y,r,[.72,.76,.82],.009);dot(0,x,y,r*.72,[.16,.19,.24],.011);dot(0,x,y,r*.5,[.75,.81,.9],.013);
+    dot(g2.halo?'head':'hi',x,y,r*(g2.halo?.72:.6),g2.halo?[1,.86,.58]:[.92,.96,1],.017);}
+  line(0,g2.d,true,[.8,.85,.92],.022,.011);line('head',g2.d,true,[.9,.95,1],.02,.016);
+  // الخلفي: الغلاف أحمر داكن بشكل الضوء، والخطوط تشتعل، والفرامل تضيء الغلاف
+  cut(0,g2.t,false,[.3,.02,.025],.008);line(0,g2.l,false,[.6,.04,.04],.024,.012);line('tail',g2.l,false,[1,.07,.04],.022,.018);
+  cut('stop',g2.t,false,[.85,.03,.02],.014);
+  pos.head.push([s*g2.p[0][0],g2.p[0][1],z1+.04]);
+  // أضواء الضباب (أونتيبريار) حسب شكل كل سيارة
+  {const[fx,fy,fw,fh,kind]=g2.f,fn=s<0?'fogR':'fogL',cells=kind==='q'?[[-.28,.26],[.28,.26],[-.28,-.26],[.02,-.26]].map(([u,v])=>[u*fw,v*fh,fw*.38,fh*.38]):kind==='v'?[[0,.3],[0,-.3]].map(([u,v])=>[u*fw,v*fh,fw,fh*.34]):[[0,0,fw,fh]];
+   for(const[du,dv,cw,ch]of cells){const x=s*(fx+du),p=kind==='r'?2:6;const r=patch(x,fy+dv,cw*1.2,ch*1.2,true,[.45,.48,.52],10,.008,p);if(r.mesh)L.lens.push(r.mesh);
+    const o=patch(x,fy+dv,cw,ch,true,[1,.93,.74],6,.018,p);if(o.mesh){o.mesh.front=true;L[fn].push(o.mesh);pos[fn].push([x,fy+dv,o.z+.06]);}}}
   ind(side,s,s*(hx+hw2*.32),hy-hh*.06,true,hw2*.26,hh*.62,.016);ind(side,s,s*(tx+tw*.08),ty-th*.3,false,tw*.62,th*.26,.016);
   add('rev',s*(tx-tw*.3),ty-th*.04,false,tw*.24,th*.3,led?[.92,.96,1]:[1,.9,.68],.018);}
  // لوحة جزائرية: رقم تسلسلي (5) ثم الصنف وسنة السيارة (3) ثم الولاية (2). الأمامية بيضاء والخلفية صفراء
@@ -98,6 +116,8 @@ const fullBusy={};
 function farCar(c,depth){const d=Math.abs(c.s-P.s);if(d>60||depth)return true;
  if(!MODELS[c.id]||!carCache[c.id]){if(!fullBusy[c.id]){fullBusy[c.id]=1;LD.car(c.id).then(()=>prepCar(c.id)).catch(()=>{}).finally(()=>fullBusy[c.id]=0);}return true;}
  return d>(c.full?24:20)?!(c.full=false):!(c.full=true);}
+// الضباب: مفتاحه من المرأب، ومع خيار التناوب يضرب عكس الكلينيوتو في نفس الجهة
+const fogOn=(st,act)=>st.alt&&act?!game.blink:!!st.fog;
 function drawCar(P,id,pos,yaw,st,look,lo,depth){
  const u=P.u,base=chain(T(pos[0],pos[1],pos[2]),Ry(yaw),Rx(st.slope||0));
  if(lo){const m=lightMesh(id);if(!depth){gl.uniform3fv(u.paint,look.paint||[-1,0,0]);gl.uniform1f(u.tint,.45);}gl.uniformMatrix4fv(u.M,false,base);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);return;}
@@ -116,11 +136,15 @@ function drawCar(P,id,pos,yaw,st,look,lo,depth){
  c.lights.lens.forEach(m=>draw(m,bodyM));
  const on=(arr,e)=>{if(e<=0)return;gl.uniform1f(u.emis,e);arr.forEach(m=>draw(m,bodyM));};
  const led=!!LEDS[id],key=st.key||c,lamp=(k,v)=>led?(v?1:0):warmUp(key,k,v);
- on(c.lights.head,st.lights?(st.high?2:1.6):0);
- const br=lamp('b',st.brake),base_=st.lights?.95:0;on(c.lights.tail,br>.3?Math.max(base_,1.75*br):base_);
- for(const[arr,act,k]of[[c.lights.indL,st.indL,'l'],[c.lights.indR,st.indR,'r']]){const steady=act&&st.us?.8:0;
-  if(led){const n=act?ledSegs():0;for(const m of arr){const e=m.seg<n?1.8:steady;if(e){gl.uniform1f(u.emis,e);draw(m,bodyM);}}}
-  else{const v=act?halLevel():0;on(arr,v>.3?1.7*v:steady);}}
+ // lm: درجة زر الإنارة (1 LED، 2 ضباب، 3 خافت، 4 عالي)؛ السيارات الأخرى بلا lm تبقى على الخافت
+ const lm=st.high?4:st.lm!==undefined?st.lm:st.lights?3:0,halo=!!SIG[id].halo;
+ on(c.lights.head,!lm?0:lm===4?2:halo&&lm<3?.55:1.6);on(c.lights.hi,lm===4?2:lm===3?1.2:0);
+ const br=lamp('b',st.brake),base_=st.lights?.95:0;on(c.lights.tail,br>.3?Math.max(base_,1.75*br):base_);on(c.lights.stop,br>.3?1.1*br:0);
+ // وضع US/ES: الإشارة الأمامية تبقى مضاءة، وأثناء الغمز تنطفئ وتشتعل عاديا
+ for(const[arr,act,k]of[[c.lights.indL,st.indL,'l'],[c.lights.indR,st.indR,'r']]){
+  if(led){const n=act?ledSegs():0;for(const m of arr){const e=act?(m.seg<n?1.8:0):(st.us&&m.front?.9:0);if(e){gl.uniform1f(u.emis,e);draw(m,bodyM);}}}
+  else{const v=act?halLevel():0;for(const m of arr){const e=act?(v>.3?1.7*v:0):(st.us&&m.front?.9:0);if(e){gl.uniform1f(u.emis,e);draw(m,bodyM);}}}}
+ on(c.lights.fogL,fogOn(st,st.indL)?1.6:0);on(c.lights.fogR,fogOn(st,st.indR)?1.6:0);
  const rv=lamp('v',st.rev);on(c.lights.rev,rv>.3?1.5*rv:0);
 }
 const rimCache={};
