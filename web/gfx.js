@@ -20,7 +20,7 @@ uniform mat4 VP,M,SVP;uniform vec3 eye;out vec3 w,col,nr,rw;out vec4 sp;
 // بلا flat: سفاري (Metal) يحاكيها في كل رسمة وتولي بطيئة بزاف. القيمة نفسها في رؤوس المثلث
 out float mtv;
 void main(){vec4 q=M*vec4(p,1.);w=q.xyz;col=c.rgb;nr=mat3(M)*nrm;rw=q.xyz-eye;mtv=c.a*255.;sp=SVP*q;gl_Position=VP*q;}`;
-const main3=prog(VS,`precision mediump float;
+const main3=prog(VS,`precision highp float;
 in highp vec3 w,rw,nr;in vec3 col;in highp vec4 sp;in highp float mtv;out vec4 o;uniform highp mat4 SVP;
 uniform highp vec3 eye,hlPos,hlDir;uniform vec3 fogc,sunDir,sunCol,amb,skyTop,paint;
 uniform highp vec2 ppos;uniform highp float time,hlRange;uniform vec2 pfwd;uniform float backK,fogD,wet,night,shadowOn,hlPow,tint,emis,detail,brakeGlow,fx;uniform sampler2D atex;
@@ -113,13 +113,13 @@ void main(){
  mediump vec3 c=base*(hemi*ao+sunCol*d*mix(1.,ao,.5));
  if(fx>0.)c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.12),0.);
  vec3 r=reflect(-v,n);
- if(mt==4||mt==5){mediump float nv=max(dot(n,v),0.),F=(mt==5?.18:.12)+.72*pow(1.-nv,4.),day=1.-night*.85;
+ if(mt==4||mt==5){mediump float nv=max(dot(n,v),0.),F=(mt==5?.18:.12)+.72*pow(max(1.-nv,0.),4.),day=1.-night*.85;
    mediump vec3 env=mix(fogc*.16,skyTop*1.05,smoothstep(-.05,.3,r.y));
    env=mix(env,fogc*1.15+(sunCol*.3+.1)*day,exp(-pow((r.y-.07)*15.,2.)));
    env+=sunCol*.35*pow(max(dot(r,sunDir),0.),16.)*sh;
    if(mt==4)env*=mix(vec3(1.),base*1.5+.3,.35);
    c=mix(c,env,F);}
- else if(refl>0.){float fr=.25+.75*pow(1.-max(dot(n,v),0.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
+ else if(refl>0.){float fr=.25+.75*pow(clamp(1.-dot(n,v),0.,1.),3.);vec3 env=mix(fogc,skyTop,clamp(r.y*1.6,0.,1.));c=mix(c,env,refl*fr);}
  if(mt==4){float rd=max(dot(r,sunDir),0.),rim=1.-max(dot(n,v),0.);
    c+=sunCol*(pow(rd,520.)*2.4)*sh+base*sunCol*pow(rd,10.)*sh*.3+skyT*rim*rim*rim*.07;}
  c+=sunCol*spec*pow(max(dot(r,sunDir),0.),(mt==1||mt==19)?60.:28.)*sh*.6;

@@ -95,7 +95,7 @@ function view(asp,far,sk){const M=carM(),w=C.wc,eye=[w[0]+sk*.01*(Math.random()-
  if(!drag){yaw*=.9;pitch*=.9;}
  const a=-.09+yaw,p=-.17+pitch-(shiftT<0?0:.17*Math.sin(Math.min(1,shiftT/.75)*3.1416)),dir=[Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)];
  const E=P3(M,eye),At=P3(M,add(eye,dir,5)),fov=asp<1?1.35:1.08;
- const c=camera(E,At,fov,asp,far);c.VPn=camera(E,At,fov,asp,12,.04).VP;return c;}
+ const c=camera(E,At,fov,asp,far,1);c.VPn=camera(E,At,fov,asp,12,.07).VP;return c;}
 // ---- العدادات الحقيقية وشاشة الوسط ----
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d');}
 function upload(q,g){gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,q.t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,g.canvas);gl.activeTexture(gl.TEXTURE0);}
@@ -117,14 +117,14 @@ function cluster(){const g=sc1||(sc1=canvas(512,192)),kmh=Math.abs(P.v)*3.6;
  if(game.lights){g.fillStyle='#5db4ff';g.font='18px sans-serif';g.fillText('≣D',256,174);}
  upload(C.scr[0],g);}
 function screen2(){const g=sc2||(sc2=canvas(512,272)),d=new Date();PHONE.wallpaper(g,512,272);
- g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='bold 76px sans-serif';g.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),256,90);
- g.font='bold 24px sans-serif';g.fillStyle='#ffb13b';g.fillText(PHONE.S.paired?'📱 الهاتف مربوط':'تخياط تايم',256,160);
- g.fillStyle='#ffffff33';g.fillRect(96,212,320,10);g.fillStyle='#fff';g.fillRect(96,212,320*save.set.music,10);g.font='16px sans-serif';g.fillText('الصوت',256,244);
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='bold 110px sans-serif';g.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),256,90);
+ g.font='bold 40px sans-serif';g.fillStyle='#ffb13b';g.fillText(PHONE.S.paired?'📱 الهاتف مربوط':'تخياط تايم',256,160);
+ g.fillStyle='#ffffff33';g.fillRect(96,212,320,10);g.fillStyle='#fff';g.fillRect(96,212,320*save.set.music,10);g.font='bold 28px sans-serif';g.fillText('الصوت',256,248);
  upload(C.scr[1],g);}
 // ---- المرايا الحقيقية (مرآة واحدة في كل إطار) ----
 function mirrors(draw){const M=carM();let todo=C.mir.filter(m=>!m.fresh);if(!todo.length)todo=[C.mir[frame%3]];
  for(const q of todo){const s=q.side,p=[q.x,q.y,q.z-.02],dir=[s*.28,q.side?-.07:-.02,-1];
-  const m=camera(P3(M,p),P3(M,add(p,dir,20)),s?.46:.3,q.asp,500);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
+  const m=camera(P3(M,p),P3(M,add(p,dir,20)),s?.46:.3,q.asp,500,1);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
   gl.bindFramebuffer(gl.FRAMEBUFFER,q.f);gl.viewport(0,0,q.w,q.h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);draw(m,!!s&&!C.noOwn);q.fresh=true;}}
 // ---- الرسم ----
 const put=(u,m,M)=>{gl.uniformMatrix4fv(u.M,false,M);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);};
@@ -177,7 +177,7 @@ function draw(cam,night,dt){
  if(C.frame){put(u,frames(),M);}
  const q=quadProg();gl.useProgram(q.p);gl.uniformMatrix4fv(q.u.VP,false,cam.VPn);gl.uniformMatrix4fv(q.u.M,false,M);gl.uniform1i(q.u.s,6);gl.activeTexture(gl.TEXTURE6);
  // الشاشات والمرايا قدّام اللوحة بشوية في العمق باش ما تتداخلش معاها (بقع سوداء)
- gl.depthRange(0,.08*.9995); // المقصورة ترسم في المجال 0..0.08 (main.js)
+ gl.depthRange(0,.08*.9988); // المقصورة ترسم في المجال 0..0.08 (main.js)
  for(const o of[...C.scr,...C.mir]){gl.bindTexture(gl.TEXTURE_2D,o.t);gl.bindVertexArray(o.vao);gl.drawArrays(gl.TRIANGLES,0,o.n);}
  gl.depthRange(0,.08);
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.useProgram(main3.p);}
@@ -208,7 +208,7 @@ let holeP=null;
 function punch(cam,night){gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.colorMask(false,false,false,false);gl.depthRange(0,.08);draw2(cam,night,0);gl.colorMask(true,true,true,true);
  holeP=holeP||prog(`layout(location=0) in vec3 p;uniform mat4 VP,M;void main(){gl_Position=VP*M*vec4(p,1.);}`,`out vec4 o;void main(){o=vec4(0.);}`,['VP','M']);
- gl.depthRange(0,.08*.9995);gl.disable(gl.BLEND);gl.depthFunc(gl.LEQUAL);gl.useProgram(holeP.p);gl.uniformMatrix4fv(holeP.u.VP,false,cam.VPn);gl.uniformMatrix4fv(holeP.u.M,false,carM());
+ gl.depthRange(0,.08*.9988);gl.disable(gl.BLEND);gl.depthFunc(gl.LEQUAL);gl.useProgram(holeP.p);gl.uniformMatrix4fv(holeP.u.VP,false,cam.VPn);gl.uniformMatrix4fv(holeP.u.M,false,carM());
  gl.bindVertexArray(C.scr[1].vao);gl.drawArrays(gl.TRIANGLES,0,C.scr[1].n);gl.bindVertexArray(null);gl.depthFunc(gl.LESS);gl.depthRange(0,1);}
 return{active,view,draw:draw2,mirrors,tablet,vent,punch};
 })();

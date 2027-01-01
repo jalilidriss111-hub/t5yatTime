@@ -208,7 +208,7 @@ function render(dt){
    else if(k===5){eye=rel(sw(.45,1.6),-5.2+sw(1.2,.15),1.4+sw(2.6,.05));at=rel(.2,0,.75);fov=.78;}
    else if(k===6){eye=rel(8+sw(.5,1),sw(.33,1.5),1.6);at=rel(0,0,.8);fov=.7;}
    else{eye=rel(.3,1.5,.42);at=rel(6,.8,.6);fov=1.1;}}
-  eye=[eye[0]+j(),eye[1]+j(),eye[2]+j()];cam=CAB.active()?CAB.view(asp,Math.max(q.dist+200,W.far||0),sk):camera(eye,at,asp<1?fov*1.25:fov,asp,Math.max(q.dist+200,W.far||0));}
+  eye=[eye[0]+j(),eye[1]+j(),eye[2]+j()];cam=CAB.active()?CAB.view(asp,Math.max(q.dist+200,W.far||0),sk):camera(eye,at,asp<1?fov*1.25:fov,asp,Math.max(q.dist+200,W.far||0),game.cam<2?1.2:.35);}
  const player=game.on,cab=!!cam.VPn;
  // ١. خريطة الظل
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);let SVP=I4();
@@ -242,7 +242,7 @@ function render(dt){
  // ٣. المرايا: الوسطى في كل الكاميرات، والجانبيتان في الكاميرا الأمامية
  if(player&&!cab&&!game.ghost&&save.set.mirrors)for(const[fx,fy,fw,fh,side]of mirrorRects(cw,chh)){const s=P.st,g=[Math.sin(s.psi),Math.cos(s.psi)],mw=w*fw/cw|0,mh=h*fh/chh|0,mx=w*fx/cw|0,my=h-mh-(h*fy/chh|0),o=side*1.1;
   const ex=s.x-g[0]*.3-g[1]*o,ez=s.z-g[1]*.3+g[0]*o,py=P.y+(side?1.25:1.75);
-  const m=camera([ex,py,ez],[ex-g[0]*20-g[1]*side*4,py-.95-(P.slope||0)*20,ez-g[1]*20+g[0]*side*4],side?.5:.42,mw/mh,500);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
+  const m=camera([ex,py,ez],[ex-g[0]*20-g[1]*side*4,py-.95-(P.slope||0)*20,ez-g[1]*20+g[0]*side*4],side?.5:.42,mw/mh,500,1);for(const i of[0,4,8,12])m.VP[i]*=-1;m.rgt=m.rgt.map(v=>-v);
   gl.bindFramebuffer(gl.FRAMEBUFFER,out);gl.viewport(mx,my,mw,mh);gl.enable(gl.SCISSOR_TEST);gl.scissor(mx,my,mw,mh);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);scene(m,true);
   if(side){gl.useProgram(main3.p);drawCar(main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,slope:-Math.atan(P.slope||0)},look(save.car),false,false);}gl.disable(gl.SCISSOR_TEST);}
  if(!direct)postProcess(save.set.bloom?q:{...q,bloom:0});

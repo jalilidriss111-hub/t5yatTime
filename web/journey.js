@@ -52,7 +52,7 @@
   const c=J.chunks[k],s0=k*SL,s1=Math.min(W.len-4,s0+SL),b=new Builder(),t=new Builder(),h=new Builder(),q=Q(),rnd=hash(k+1),D_=q.name==='Ultra'?3:q.detail,lamps=[];
   let R=F;const d0=W.rev?W.len-s1:s0,d1=W.rev?W.len-s0:s1;
   const at=(s,lat,y)=>{const r=R(s,lat);return[r.x,y,r.z];};
-  const box=(bb,s,lat,y,hl,hh,hs,col,m)=>{const r=R(s,lat);bb.box(r.x,y,r.z,hl,hh,hs,col,m||0,r.yaw);};
+  const box=(bb,s,lat,y,hl,hh,hs,col,m)=>{const r=R(s,lat);bb.box(r.x,y,r.z,hl,hh,hs,col,m||0,-r.yaw);};
   const strip=(a,e,u,v,y,col,m)=>b.quad(at(a,u,y),at(a,v,y),at(e,v,y),at(e,u,y),col,m);
   // مبنى موجّه: جدران بنوافذ وسقف
   const house=(s,lat,hx,hz,ang,H,col,red)=>{const r=F(s,lat),i=r.i,tx=J.T[i][0],tz=J.T[i][1],nx=J.Nr[i][0],nz=J.Nr[i][1],ax=tx*Math.cos(ang)+nx*Math.sin(ang),az=tz*Math.cos(ang)+nz*Math.sin(ang);
