@@ -223,11 +223,17 @@ function drawSnow(E,eye,q){if(!S||S.first<0||!stex.g||!stex.r)return;const cam=m
   for(const[t,m]of[['g',c.sn[0]],['r',c.sn[1]]])if(m){gl.bindTexture(gl.TEXTURE_2D,stex[t]);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n);}}
  gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.useProgram(main3.p);}
 // منحدرات ودوران: طريق عادي بمسربين
+// سانتا كروز: منحدر من حافة الطريق حتى الأرض، باش ما يبانش معلق في الهوا
+function skirt(b,at,s,e,l,dir,y0){if(!S||S.e.id!=='cruz')return;const base=S.hy-4.2;
+ const col=x=>{const p=at(x,l,y0),h=Math.max(0,p[1]-base),r=Math.min(80,h*.75),m=at(x,l+dir*r*.45,y0),n=at(x,l+dir*r,y0);m[1]=p[1]-h*.5;n[1]=base;return[p,m,n,h];};
+ const A=col(s),B=col(e);if(A[3]<1&&B[3]<1)return;
+ b.quad(A[0],A[1],B[1],B[0],[.5,.43,.3],0);b.quad(A[1],A[2],B[2],B[1],[.38,.41,.23],0);}
 function buildLink(c){const q=S.paths[c.path],at=atP(q),rd=at,b=new Builder(),h=new Builder(),sg=[],sr=[],s0=c.k*160,s1=Math.min((q.P.length-1)*4,s0+160);
  for(let s=s0;s<s1;s+=4){const i=s/4,e=Math.min(s+4,s1),band=(u,v,y,col,m)=>b.quad(at(s,u,y),at(s,v,y),at(e,v,y),at(e,u,y),col,m);
   // عند الالتحام مع الطريق السيار ما نحطوش حاجز فوق مساربو
   const onHw=l=>{const p=at(s,l,0);return hwDist(p[0],p[2])<22.3;},merge=(c.path===0&&s<12)||(c.path===3&&onHw(-.5));
   band(-.4,10,c.path===3?.022:.016,ASPH,1);band(9.15,9.4,.04,WHITE,9);if(!merge)band(.75,.98,.04,[.96,.75,.15],9);if(i%3<2)band(4.72,4.96,.04,WHITE,9);
+  if(!(onHw(-.5)||onHw(10))){skirt(b,at,s,e,-.55,-1,0);skirt(b,at,s,e,10.15,1,0);}
   for(const l of[-.55,10.15]){if((l<0&&(merge||(c.path===0&&s<60)))||(c.path===3&&onHw(l)))continue;b.quad(at(s,l,.5),at(e,l,.5),at(e,l,.95),at(s,l,.95),[.74,.77,.81],10);const p=at(s,l,0);b.box(p[0],p[1],p[2],.07,1,.07,[.4,.42,.46],10);}
   if(c.path===2&&S.cover(S.paths[1].P.length-1)>0){const cv=S.cover(S.paths[1].P.length-1);snowQuad(sr,[at(s,-.4,0),at(s,10,0),at(e,10,0),at(e,-.4,0)],[cv,cv,cv,cv],.05,[[-.35,s/3.9],[2.3,s/3.9],[2.3,e/3.9],[-.35,e/3.9]]);}}
  c.m=mk(b);c.mh=mk(h);c.sn=[vao(sg),vao(sr)];c.lamps=[];c.on=true;}
@@ -241,6 +247,7 @@ function buildChunk(c){if(c.path!==1)return buildLink(c);
   if(sn>.3)for(const d of[-1,1])snowQuad(sg,[at(s,d*HW,-.01),at(s,d*12.6,-.01),at(s+4,d*12.6,-.01),at(s+4,d*HW,-.01)],[1,1,1,1],.02);
   for(const d of[-1,1]){band(d*9.15,d*9.4,.02,WHITE,9);band(d*.75,d*.98,.02,[.96,.75,.15],9);if(i%3<2)band(d*4.72,d*4.96,.02,WHITE,9);
    band(d*HW,d*12.6,-.01,verge,sn>.3?0:10);b.quad(at(s,d*12.6,-.015),at(s,d*18,-1.7),at(s+4,d*18,-1.7),at(s+4,d*12.6,-.015),sn>.3?[.9,.92,.96]:[.42,.45,.24],0);
+   skirt(b,at,s,s+4,d*18,d,-1.7);
    for(const[y0,y1]of[[.45,.7],[.82,1.02]])b.quad(at(s,d*9.9,y0),at(s+4,d*9.9,y0),at(s+4,d*9.9,y1),at(s,d*9.9,y1),[.74,.77,.81],10);
    const p=at(s,d*9.97,0);b.box(p[0],p[1],p[2],.07,1,.07,[.4,.42,.46],10);
    if(i%4===0){const r=at(s,d*9.8,.86);b.box(r[0],r[1],r[2],.04,.12,.09,d>0?[1,.55,.1]:[.92,.94,1],6);}
