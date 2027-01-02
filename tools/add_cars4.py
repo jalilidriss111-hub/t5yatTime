@@ -1,6 +1,12 @@
 # إيبيزا، كولراي، ليون + موديل الدوبلو الجديد. المدخل: GLB بعد tools/dedraco.py في /tmp/nc4
 import json,struct,sys,re,numpy as np
 sys.path.insert(0,'/home/claude/full/tools');import conv
+# العدسات الشفافة الخلفية تغطي الأضواء الحمراء: نحذفها
+_load=conv.load
+def load_(p):
+    P,T,C,G=_load(p);z=P[T].mean(1)[:,2];u=P[np.unique(T)][:,2]
+    k=~((G==1)&(C.mean(1)>.35)&(z<(u.min()+u.max())/2));return P,T[k],C[k],G[k]
+conv.load=load_
 w='web/';J=lambda o:json.dumps(o,separators=(',',':'))
 def nodes(path):
     b=open(path,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);bin_=b[28+n:];out={}
