@@ -25,13 +25,16 @@ def height(lat,lon):
     p=[sum(ok)/len(ok) if h is None else h for h in p];fx,fy=x-i,y-j
     return (p[0]*(1-fx)+p[1]*fx)*(1-fy)+(p[2]*(1-fx)+p[3]*fx)*fy
 def main(reg):
-    os.makedirs('data/elevation',exist_ok=True);m=HALF//STEP
-    for a in json.load(open('data/anchors.json'))['anchors']:
+    os.makedirs('data/elevation',exist_ok=True)
+    # المدن الكاملة (5×5 كم) زيادة على أحياء المعالم
+    cities=[{'id':'constantine_city','lat':36.3600,'lon':6.6090,'route':'east','half':2500,'step':25}]
+    for a in json.load(open('data/anchors.json'))['anchors']+cities:
+        HALF_,STEP_=a.get('half',HALF),a.get('step',STEP);m=HALF_//STEP_
         if reg!='all' and a.get('route','east')!=reg:continue
         kx=111320*math.cos(math.radians(a['lat']))
         # الصفوف من الجنوب للشمال، والأعمدة من الغرب للشرق
-        h=[[round(height(a['lat']+r*STEP/111320,a['lon']+c*STEP/kx),1) for c in range(-m,m+1)] for r in range(-m,m+1)]
+        h=[[round(height(a['lat']+r*STEP_/111320,a['lon']+c*STEP_/kx),1) for c in range(-m,m+1)] for r in range(-m,m+1)]
         flat=[v for r in h for v in r];print(a['id'],'min',min(flat),'max',max(flat))
-        json.dump({'attribution':'Terrain Tiles (AWS Open Data, Mapzen): SRTM','id':a['id'],'lat':a['lat'],'lon':a['lon'],'step_m':STEP,'half_m':HALF,'rows':'south to north','heights_m':h},
+        json.dump({'attribution':'Terrain Tiles (AWS Open Data, Mapzen): SRTM','id':a['id'],'lat':a['lat'],'lon':a['lon'],'step_m':STEP_,'half_m':HALF_,'rows':'south to north','heights_m':h},
                   open(f"data/elevation/{a['id']}.json",'w'),separators=(',',':'))
 if __name__=='__main__':main((sys.argv+['east'])[1])
