@@ -1,7 +1,7 @@
 'use strict';
 // ===== أحياء حقيقية حول المعالم (من OSM بمقياس 1:1): مسجد الأمير عبد القادر بقسنطينة =====
 (()=>{
-const AT=()=>EAST.S0+EDATA.at.constantine+420;   // نفس موضع الدخلة
+const AT=()=>CITY.AT.mosque();   // نفس موضع الدخلة
 const on=()=>window.PLD&&W&&W.journey&&+W.east===1;
 const near=(s,d)=>on()&&d>0&&Math.abs(s-AT())<480;
 function draw(J,c){if(!on())return;const{s0,s1,b,h,F}=c,A=AT();if(A<s0-345||A>=s1+345)return;
@@ -12,8 +12,6 @@ function draw(J,c){if(!on())return;const{s0,s1,b,h,F}=c,A=AT();if(A<s0-345||A>=s
  const roof=(p,t,y,col)=>t.forEach(([i,j,k])=>h.tri(P(p[i][0],p[i][1],y),P(p[j][0],p[j][1],y),P(p[k][0],p[k][1],y),col,0));
  const COL=[[.88,.82,.7],[.93,.9,.84],[.8,.68,.54],[.85,.76,.64],[.9,.86,.76]];
  PLD.b.forEach((x,i)=>{if(!mine(cu(x.p)))return;const col=x.m?[.94,.92,.86]:COL[i%5];walls(x.p,0,x.h,col,18);roof(x.p,x.t,x.h,x.m?[.3,.55,.45]:[.68,.5,.4]);});
- for(const[u,v,u2,v2,w]of PLD.r){if(!mine((u+u2)/2))continue;const l=Math.hypot(u2-u,v2-v)||1,a=-(v2-v)/l*w/2,e=(u2-u)/l*w/2,y=.05+w*.004;
-  b.quad(P(u+a,v+e,y),P(u2+a,v2+e,y),P(u2-a,v2-e,y),P(u-a,v-e,y),[.2,.21,.23],1);}
  const M=PLD.m;if(!M||!mine(M.dome[0]))return;
  const W_=[.93,.9,.83],GOLD=[.72,.6,.36],H=22;walls(M.p,0,H,W_,0);roof(M.p,M.t,H,[.85,.82,.75]);
  for(const p of M.in){const n=p.length;for(let i=1;i+1<n;i++)h.tri(P(p[0][0],p[0][1],H+.1),P(p[i][0],p[i][1],H+.1),P(p[i+1][0],p[i+1][1],H+.1),[.55,.5,.42],0);}

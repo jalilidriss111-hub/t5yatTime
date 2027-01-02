@@ -1,0 +1,130 @@
+{
+ "attribution": "© OpenStreetMap contributors (ODbL)",
+ "region": "east",
+ "anchors": [
+  {
+   "id": "setif",
+   "name": "عين الفوارة - سطيف",
+   "lat": 36.18944,
+   "lon": 5.405,
+   "source": "en.wikipedia.org Ain_El_Fouara_Fountain",
+   "heading_deg": 50,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 362,
+    "ways_by_type": {
+     "primary": 20,
+     "residential": 62,
+     "secondary": 2,
+     "tertiary": 5
+    },
+    "roundabout_ways": 1,
+    "named_streets": 36,
+    "nearest_road_to_anchor_m": 10
+   }
+  },
+  {
+   "id": "bridge",
+   "name": "جسر سيدي مسيد - قسنطينة",
+   "lat": 36.37302,
+   "lon": 6.61507,
+   "source": "OSM way \"Pont Sidi-M'Cid\"",
+   "heading_deg": 133.9,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 387,
+    "ways_by_type": {
+     "secondary": 17,
+     "residential": 4,
+     "tertiary": 2,
+     "primary": 19,
+     "unclassified": 7
+    },
+    "roundabout_ways": 0,
+    "named_streets": 9,
+    "nearest_road_to_anchor_m": 2
+   }
+  },
+  {
+   "id": "mosque",
+   "name": "مسجد الأمير عبد القادر - قسنطينة",
+   "lat": 36.34686,
+   "lon": 6.60328,
+   "source": "OSM relation (Overpass export)",
+   "heading_deg": 221.8,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 372,
+    "ways_by_type": {
+     "primary": 4,
+     "primary_link": 2,
+     "trunk_link": 7,
+     "trunk": 2,
+     "tertiary": 8,
+     "residential": 32,
+     "tertiary_link": 1
+    },
+    "roundabout_ways": 0,
+    "named_streets": 11,
+    "nearest_road_to_anchor_m": 59
+   }
+  },
+  {
+   "id": "annaba",
+   "name": "بازيليك القديس أوغستين - عنابة",
+   "lat": 36.88194,
+   "lon": 7.74472,
+   "source": "en.wikipedia.org Basilica_of_Saint_Augustine_(Annaba)",
+   "heading_deg": 280,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 139,
+    "ways_by_type": {
+     "trunk_link": 3,
+     "trunk": 3,
+     "unclassified": 4,
+     "residential": 2
+    },
+    "roundabout_ways": 0,
+    "named_streets": 1,
+    "nearest_road_to_anchor_m": 24
+   }
+  }
+ ]
+}
