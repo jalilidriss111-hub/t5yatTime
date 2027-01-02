@@ -1,0 +1,40 @@
+name: Mapillary coverage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Count street photos per city
+        env:
+          TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::Add the MAPILLARY_TOKEN secret first"; exit 1; }
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.parse
+          out={}
+          # مربعات صغيرة (~500م) وسط كل مدينة
+          for name,(lat,lon) in {'algiers':(36.7720,3.0580),'oran':(35.7000,-0.6400),'constantine':(36.3650,6.6120),'setif':(36.1894,5.4050),'annaba':(36.9000,7.7600)}.items():
+              q=urllib.parse.urlencode({'bbox':f'{lon-.003},{lat-.0025},{lon+.003},{lat+.0025}','fields':'id,captured_at,computed_geometry,compass_angle,is_pano','limit':2000})
+              req=urllib.request.Request('https://graph.mapillary.com/images?'+q,headers={'Authorization':'OAuth '+os.environ['TOKEN']})
+              d=json.load(urllib.request.urlopen(req,timeout=60))['data']
+              out[name]={'count':len(d),'images':d}
+              print(name,len(d))
+          os.makedirs('data/mapillary',exist_ok=True)
+          json.dump(out,open('data/mapillary/coverage.json','w'))
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mapillary
+          git diff --cached --quiet && exit 0
+          git commit -m "Mapillary coverage (CC BY-SA)"
+          git pull --rebase origin main
+          git push origin HEAD:main
