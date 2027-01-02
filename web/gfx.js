@@ -54,10 +54,12 @@ void main(){
    vec3 pane=mix(vec3(.21,.29,.33),vec3(.17,.31,.43),glass);
    base=mix(base,mix(pane,col*.8,cross_*near),mix(.26,m,near)*ok);
    m*=ok*near;spec=.6*m;refl=(.2+.2*glass)*m;glow=night*mix(.2,m,near)*ok*step(.6,h21(floor(g)))*.85; }
- else if(mt==21&&abs(n.y)<.5){ // فاسادات جزائرية: محلات تحت، بالكونات وشباك خشب، ولا طوابق عصرية
+ else if((mt==21||(mt>=64&&mt<96))&&abs(n.y)<.5){ // فاسادات جزائرية: محلات تحت، بالكونات وشباك خشب، ولا طوابق عصرية
    highp vec2 t=normalize(vec2(-n.z,n.x));highp float u=dot(w.xz,t);
-   float sty=floor(fract(col.r*7.31+col.g*3.17)*3.),gf=step(w.y,3.3);
-   highp vec2 g=vec2(u/(sty==2.?2.4:3.2),(w.y-3.3)/3.1),f=fract(g),a=clamp(fwidth(g),.002,1.);
+   float sty=floor(fract(col.r*7.31+col.g*3.17)*3.),hoff=mt==21?0.:float(mt&15)*3.1/16.;
+   highp float yr=mt==21?w.y:(mt<80?mod(w.y-hoff,3.1):w.y-hoff);
+   float gf=mt==21?step(w.y,3.3):(mt<80?1.:0.);
+   highp vec2 g=vec2(u/(sty==2.?2.4:3.2),(mt==21?(w.y-3.3):(w.y-hoff))/3.1),f=fract(g),a=clamp(fwidth(g),.002,1.);
    float near=1.-clamp(max(a.x,a.y)*3.-.4,0.,1.),id=h21(floor(g)+sty*17.);
    #define BX(x0,x1,y0,y1) ((smoothstep(x0-a.x,x0+a.x,f.x)-smoothstep(x1-a.x,x1+a.x,f.x))*(smoothstep(y0-a.y,y0+a.y,f.y)-smoothstep(y1-a.y,y1+a.y,f.y)))
    float win=0.,frm=0.,sh=0.,bal=0.,rail=0.,band=1.-smoothstep(.035,.035+a.y,f.y);
@@ -72,9 +74,9 @@ void main(){
      base=mix(base,base*.62,bal*near);base=mix(base,vec3(.08,.09,.1),rail*near*(sty==1.?.75:1.));
      float m=win*near*(1.-sh);spec=.55*m;refl=.28*m;glow=night*mix(.15,win,near)*step(.6,id)*.85; }
    else { highp float su=u/4.2,sx=fract(su),sid=h21(vec2(floor(su),sty));
-     float door=step(.1,sx)*step(sx,.9)*step(w.y,2.5),sign=step(.06,sx)*step(sx,.94)*step(2.6,w.y)*step(w.y,3.05);
+     float door=step(.1,sx)*step(sx,.9)*step(yr,2.5),sign=step(.06,sx)*step(sx,.94)*step(2.6,yr)*step(yr,3.05);
      vec3 sc=sid<.25?vec3(.62,.16,.12):sid<.5?vec3(.1,.34,.55):sid<.75?vec3(.12,.42,.24):vec3(.75,.55,.14);
-     vec3 shut=sid>.55?vec3(.5,.52,.55)*(.75+.25*step(.5,fract(w.y*7.))):mix(vec3(.12,.16,.19),vec3(.32,.38,.42),w.y*.3);
+     vec3 shut=sid>.55?vec3(.5,.52,.55)*(.75+.25*step(.5,fract(yr*7.))):mix(vec3(.12,.16,.19),vec3(.32,.38,.42),yr*.3);
      base=mix(base*.86,shut,door*near);base=mix(base,sc,sign*near);glow=night*door*step(sid,.55)*.5*near;spec=.25*door; } }
  else if(mt==20){ // رواق بأقواس مدببة
    highp vec2 t=normalize(vec2(-n.z,n.x));highp vec2 p=vec2(mod(dot(w.xz,t),6.)-3.,mod(w.y,11.));highp float x=abs(p.x);
@@ -110,7 +112,7 @@ void main(){
  float ao=1.;
  if(fx>0.&&mt!=4&&mt!=5&&mt!=6&&(dist<85.||mt==7)){ // Ultra: ظل تلامس وخامات إجرائية
    float near=1.-smoothstep(60.,220.,dist),wall=step(abs(n.y),.5);
-   if(mt==0||mt==14||mt==18||mt==20||mt==21)ao=mix(1.,mix(.62,1.,smoothstep(0.,4.5,w.y)),wall);
+   if(mt==0||mt==14||mt==18||mt==20||mt==21||(mt>=64&&mt<96))ao=mix(1.,mix(.62,1.,smoothstep(0.,4.5,w.y)),wall);
    if(mt==19){float x=abs(col.r*43.-21.5),trk=exp(-pow((mod(x-6.9,3.9)-1.95)*1.6,2.));base*=1.-.1*trk+(noise(w.xz*7.)-.5)*.22*near;spec=max(spec,.16+.1*trk);}
    else if(mt==14||mt==20){highp vec2 t=normalize(vec2(-n.z,n.x));highp vec2 g=wall>0.?vec2(dot(w.xz,t)/1.8,w.y/.9):w.xz/2.4;g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g);
      base*=1.-.14*near*max(step(f.x,.04),step(f.y,.07));base*=.93+.14*h21(floor(g));}
