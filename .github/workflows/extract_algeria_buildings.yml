@@ -29,7 +29,16 @@ jobs:
       - name: Download Algeria
         run: |
           mkdir -p /tmp/osm
-          curl -fL --retry 3 -o /tmp/osm/algeria-latest.osm.pbf https://download.geofabrik.de/africa/algeria-latest.osm.pbf
+          ok=
+          for url in https://download.geofabrik.de/africa/algeria-latest.osm.pbf \
+                     https://download.openstreetmap.fr/extracts/africa/algeria-latest.osm.pbf; do
+            echo "Trying $url"
+            if curl -fL --connect-timeout 30 --retry 5 --retry-delay 20 --retry-all-errors \
+                 -o /tmp/osm/algeria-latest.osm.pbf "$url" && osmium fileinfo /tmp/osm/algeria-latest.osm.pbf; then
+              ok=1; break
+            fi
+          done
+          [ -n "$ok" ] || { echo "::error::All download servers failed"; exit 1; }
 
       - name: Keep buildings only
         run: |
