@@ -33,7 +33,7 @@ function settingsUI(){const tabs=['العرض والقرافيك','الصوت و
  scr.querySelector('.panel').scrollTop=top;}
 function setupUI(){const r=save.race,t=TRACKS.find(x=>x.id===r.track),mode=(k,i,l)=>`<button data-race="${k}" data-v="${i}" class="${r[k]===i?'on':''}">${l}</button>`,rev=!!(r.rev&&r.free&&r.track==='mosque');
  scr.innerHTML=`<div class="page">${head('إعدادات السباق — اختيار المسار والظروف',coins())}<div class="race">
-  <div class="panel tracks"><h3>اختيار المسار والمدينة</h3><div class="tgrid">${TRACKS.map(x=>`<button data-track="${x.id}" class="tc${x.id===r.track?' on':''}"><span>${x.name}</span><canvas data-mini="${x.id}" width="180" height="100"></canvas></button>`).join('')}</div>
+  <div class="panel tracks"><h3>اختيار المسار والمدينة</h3><div class="tgrid"><button data-city="algiers" class="tc"><span>🏙️ العاصمة الحقيقية 1:1</span></button><button data-city="oran" class="tc"><span>🏙️ وهران الحقيقية 1:1</span></button>${TRACKS.map(x=>`<button data-track="${x.id}" class="tc${x.id===r.track?' on':''}"><span>${x.name}</span><canvas data-mini="${x.id}" width="180" height="100"></canvas></button>`).join('')}</div>
    <small>${t.desc}${save.best[t.id]?` · أفضل وقت ${clock(save.best[t.id])}`:''}</small></div>
   <div class="opt"><div class="panel"><h3>الوقت والطقس</h3><div class="cards">${mode('time',0,'☀️ صباح')}${mode('time',1,'🌇 غروب')}${mode('time',2,'🌙 ليل')}</div><div class="cards">${mode('weather',0,'مشمس')}${mode('weather',1,'غائم')}${mode('weather',2,'ممطر')}</div></div>
    <div class="panel"><h3>اتجاه المسار</h3><div class="cards"><button data-dir="0" class="${rev?'':'on'}">ذهاب →</button><button data-dir="1" class="${rev?'on':''}">↩ وهران ← العاصمة</button></div>
@@ -107,6 +107,7 @@ scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  if(d.set){const[a,k]=d.set.split('.');save[a][k]=JSON.parse(d.v);persist();if(k==='steer'&&save.set.steer==='tilt')askTilt();show('settings');applySettings();}
  if(d.race){save.race[d.race]=+d.v;persist();show('setup');}
  if(d.track){save.race.track=d.track;persist();show('setup');}
+ if(d.city){Object.assign(save.race,{east:1,rev:false,spot:null,trip:false,track:'mosque',free:true,real:false});persist();Promise.resolve(startRace({})).then(()=>setTimeout(()=>TOWN.visit(d.city),300));}
  if(d.dir!==undefined){save.race.rev=d.dir==='1';if(save.race.rev){save.race.track='mosque';save.race.free=true;}persist();show('setup');}
  if(d.real!==undefined){save.race.real=!(save.race.real&&!+save.race.east);if(save.race.real){save.race.east=0;save.race.trip=false;save.race.track='mosque';save.race.free=true;}persist();show('setup');}
  if(d.free!==undefined){save.race.free=!save.race.free;persist();show('setup');}
