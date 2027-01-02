@@ -31,14 +31,26 @@ function district(k,F){if(cw!==W){cache={};cw=W;}if(cache[k])return cache[k];
  if(best){const a=xz(M,0,46),b=xz(M,best.u,best.v);seg.push({a,b,w:9,t:3,u:best.u/2});}
  // البوابة: أبعد عقدة في اتجاه المدينة الأخرى
  let portal=null;const dir=window.CITYL&&CITYL[k];if(dir)for(const n of big){const[u,v]=n.split(',').map(Number),q=u*dir[0]+(v-250)*dir[1];if(!portal||q>portal.q){const s=seg.find(x=>x.k&&(x.k[0]===n||x.k[1]===n));portal={q,p:xz(M,u,v),u,s};}}
- return cache[k]={A,M,seg,portal};}
+ return cache[k]={A,M,seg,portal,far};}
 // واش البلاصة فارغة من الطرقات (باش الجبال ما تغطيهمش)
 function free(c,s,lat,r){for(const k of keys()){if(Math.abs(s-ALL[k]())>700)continue;const D=district(k,c.F),p=c.F(s,lat);
   for(const g of D.seg){const[ax,az]=g.a,dx=g.b[0]-ax,dz=g.b[1]-az,t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(p.x-ax-dx*t,p.z-az-dz*t)<r+g.w/2)return false;}}
  return true;}
+// المباني الحقيقية: ترمي لي تجي فوق طريق ولا فوق الأوتوروت
+function houses(k,D){if(D.bl)return D.bl;const out=[];
+ for(const[ht,flat,tri]of(window.CITYB&&CITYB[k])||[]){const p=[];let u=0,v=0;for(let i=0;i<flat.length;i+=2){u+=flat[i];v+=flat[i+1];p.push(xz(D.M,flat[i],flat[i+1]));}u/=p.length;v/=p.length;
+  const m=xz(D.M,u,v),R=Math.max(...p.map(q=>Math.hypot(q[0]-m[0],q[1]-m[1])));if(!D.far(m))continue;
+  const near=(q,g)=>{const[ax,az]=g.a,dx=g.b[0]-ax,dz=g.b[1]-az,t=Math.max(0,Math.min(1,((q[0]-ax)*dx+(q[1]-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(q[0]-ax-dx*t,q[1]-az-dz*t)<g.w/2+.2;};
+  if(D.seg.some(g=>near(m,g)||p.some((q,i)=>{const e=p[(i+1)%p.length];return near(q,g)||near([(q[0]+e[0])/2,(q[1]+e[1])/2],g);})))continue;
+  out.push({p,tri,ht,u});}
+ return D.bl=out;}
+const HC=[[.88,.82,.7],[.93,.9,.84],[.8,.68,.54],[.85,.76,.64],[.9,.86,.76],[.78,.74,.68]];
 const COL=[[.17,.18,.2],[.18,.19,.21],[.2,.21,.23],[.21,.22,.24],[.23,.24,.25],[.28,.27,.26],[.3,.29,.28]];
 function draw(J,c){if(!on())return;const{s0,s1,b,h,F}=c;
  for(const k of keys()){const A=ALL[k]();if(A<s0-520||A>=s1+520)continue;const D=district(k,F);
+  houses(k,D).forEach((x,n)=>{const q=A+x.u;if(q<s0||q>=s1)return;const p=x.p,y=x.ht,col=HC[n%6],V=(i,h_)=>[p[i][0],h_,p[i][1]];
+   for(let i=0;i<p.length;i++){const j=(i+1)%p.length;h.quad(V(i,0),V(j,0),V(j,y),V(i,y),col,18);}
+   for(let i=0;i<x.tri.length;i+=3)h.tri(V(x.tri[i],y),V(x.tri[i+1],y),V(x.tri[i+2],y),n%3?[.68,.5,.4]:[.6,.6,.58],0);});
   for(const s of D.seg){const q=A+s.u;if(q<s0||q>=s1)continue;const[x,z]=s.a,[x2,z2]=s.b,L=Math.hypot(x2-x,z2-z)||1,nx=-(z2-z)/L*s.w/2,nz=(x2-x)/L*s.w/2,ex=(x2-x)/L*s.w*.3,ez=(z2-z)/L*s.w*.3,y=.09-s.t*.006;
    b.quad([x-ex+nx,y,z-ez+nz],[x2+ex+nx,y,z2+ez+nz],[x2+ex-nx,y,z2+ez-nz],[x-ex-nx,y,z-ez-nz],COL[s.t],1);
    if(s.t<=2&&L>4)b.quad([x+nx*.04,y+.01,z+nz*.04],[x2+nx*.04,y+.01,z2+nz*.04],[x2-nx*.04,y+.01,z2-nz*.04],[x-nx*.04,y+.01,z-nz*.04],[.93,.93,.9],9);}
