@@ -2,7 +2,7 @@
 // ===== أحياء حقيقية حول المعالم (من OSM بمقياس 1:1): مسجد الأمير عبد القادر بقسنطينة =====
 (()=>{
 const AT=()=>CITY.AT.mosque();   // نفس موضع الدخلة
-const on=()=>window.PLD&&W&&W.journey&&+W.east===1;
+const on=()=>!window.TOWN&&window.PLD&&W&&W.journey&&+W.east===1;
 const near=(s,d)=>on()&&d>0&&Math.abs(s-AT())<480;
 function draw(J,c){if(!on())return;const{s0,s1,b,h,F}=c,A=AT();if(A<s0-345||A>=s1+345)return;
  // إطار صلب حتى لا يتشوه الحي مع المنعرج

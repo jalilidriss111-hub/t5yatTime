@@ -111,8 +111,10 @@ function drawMesh(u,m,M){gl.uniformMatrix4fv(u.M,false,M||I4());gl.bindVertexArr
 function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
  const hx=Math.sin(camYaw),hz=Math.cos(camYaw),behind=(x,z)=>game.on?-((x-P.st.x)*hx+(z-P.st.z)*hz):-1e9;
- if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,P.city?0:1);}
+ if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,P.city||W.town?0:1);}
  if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);
+  // المدينة الكاملة: القريب مرسوم في كل الاتجاهات، والبعيد لي قدامك
+  if(W.town){if(d<700&&(d<260||(dx*fwd[0]+dz*fwd[2])/d>-.1)){if(c.m)drawMesh(u,c.m,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}continue;}
   // المعلم الكبير يُرى من بعيد
   if(c.land){if(save.set.bld!==null&&d<1700&&behind(c.x,c.z)<330)drawMesh(u,c.m,c.M);continue;}
   // قطع المدينة ما تتقطعش على حساب الاتجاه: الحي بعيد على مركز القطعة

@@ -5,7 +5,7 @@ const LAT0=250;
 const ALL={setif:()=>EAST.S0+EDATA.at.setif,bridge:()=>EAST.S0+EDATA.at.constantine,mosque:()=>EAST.S0+EDATA.at.constantine+950,annaba:()=>EAST.S0+EDATA.at.annaba+250,
  bouira:()=>EAST.S0+EDATA.at.bouira,bordj:()=>EAST.S0+EDATA.at.bordj,
  blida:()=>EAST.S0+CDATA.at.blida,chiffa:()=>EAST.S0+CDATA.at.chiffa+250,medea:()=>EAST.S0+CDATA.at.medea+250,berrouaghia:()=>EAST.S0+CDATA.at.berrouaghia,bahbah:()=>EAST.S0+CDATA.at.bahbah+500,djelfa:()=>EAST.S0+CDATA.at.djelfa};
-const ROUTE={1:['bouira','bordj','setif','bridge','mosque','annaba'],2:['blida','chiffa','medea','berrouaghia','bahbah','djelfa']};
+const ROUTE={1:['bouira','bordj','setif','annaba'],2:['blida','chiffa','medea','berrouaghia','bahbah','djelfa']};
 const keys=()=>on()?ROUTE[+W.east]:[];
 // بوابة بين الشرق والوسط (RN18 في الواقع)
 const LINK={bouira:['berrouaghia',2,'البرواقية - المدية (الوسط)'],berrouaghia:['bouira',1,'البويرة (الشرق)']};
