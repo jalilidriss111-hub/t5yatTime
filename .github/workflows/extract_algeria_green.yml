@@ -1,0 +1,44 @@
+name: Extract Algeria green areas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/extract_algeria_green.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install osmium
+        run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - name: Download Algeria
+        run: |
+          for url in https://download.geofabrik.de/africa/algeria-latest.osm.pbf \
+                     https://download.openstreetmap.fr/extracts/africa/algeria-latest.osm.pbf; do
+            curl -fL --retry 5 --retry-delay 20 --retry-all-errors -o /tmp/dz.osm.pbf "$url" && osmium fileinfo /tmp/dz.osm.pbf && break
+          done
+      - name: Keep pitches, parks, forests and water
+        run: |
+          mkdir -p data/green
+          osmium tags-filter /tmp/dz.osm.pbf \
+            wr/leisure=pitch,stadium,park,garden,playground,track \
+            wr/landuse=grass,forest,cemetery,meadow,recreation_ground \
+            wr/natural=wood,water -o /tmp/green.osm.pbf
+          # bbox = min_lon,min_lat,max_lon,max_lat (same as roads)
+          osmium extract -b 4.8,34.0,9.0,37.5 /tmp/green.osm.pbf -o data/green/east_green.osm.pbf --overwrite
+          osmium extract -b 1.0,34.0,4.8,37.5 /tmp/green.osm.pbf -o data/green/center_green.osm.pbf --overwrite
+          ls -lh data/green
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/green
+          git diff --cached --quiet && exit 0
+          git commit -m "Update Algeria green areas (OpenStreetMap, ODbL)"
+          git pull --rebase origin main
+          git push origin HEAD:main
