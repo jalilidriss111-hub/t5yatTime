@@ -30,7 +30,7 @@ function endRace(){if(!game.on)return;game.on=false;persist();for(const k in inp
 function finish(){const id=save.race.track,t=P.time,reward=Math.round((W.len*1.6+P.score*2)*(1+save.race.weather*.15));save.money+=reward;
  const rec=!save.best[id]||t<save.best[id];if(rec)save.best[id]=t;endRace();screen='result';$('#hud').hidden=true;
  scr.innerHTML=win('وصلت! 🏁',`<div style="text-align:center;font-size:1.3em;line-height:2"><div>الوقت: <b>${clock(t)}</b> ${rec?'⭐ رقم قياسي جديد':''}</div><div>نقاط المناورة: <b>${fmt(P.score)}</b> (${P.nears} تجاوزات قريبة)</div><div>الربح: <b>${fmt(reward)} دج</b></div><button class="go" data-start>أعد السباق</button> <button class="go" data-go="main">القائمة</button></div>`);}
-function hit(power){const st=carState(save.car);shake=Math.min(1,shake+power*.08);st.wear=Math.min(1,st.wear+power*.0035);AU.burst(700,Math.min(.9,.2+power*.06),.3);P.combo=0;
+function hit(power){const st=carState(save.car);shake=Math.min(1,shake+power*.08);AU.burst(700,Math.min(.9,.2+power*.06),.3);P.combo=0;
  for(let i=0;i<14;i++)puff([P.st.x,P.y+.6,P.st.z],[(Math.random()-.5)*7,Math.random()*4,(Math.random()-.5)*7],[1,.75,.25],1,.12,.35+Math.random()*.3,-.01);}
 function sim(dt){
  const s=P.st,car=P.car,env=envNow();P.time+=dt;
@@ -76,7 +76,8 @@ function sim(dt){
  if(P.wasGas&&!inp.gas&&P.rpm>3800&&save.set.turbo&&carState(save.car).turbo)AU.burst(2600,.35,.4,'highpass');
  if(P.wasGas&&!inp.gas&&P.rpm>2800&&(car.pops||/RS|Golf R|AMG|Elantra N|GTI|335/i.test(car.name))&&AU.pops)AU.pops(.7); // فرقعة العادم
  P.wasGas=inp.gas;
- const st=carState(save.car);P.temp+=((inp.gas?.35+P.rpm/11000+(boost?.3:0):.2)-P.temp)*dt*.07;st.wear=Math.min(1,st.wear+dt*(P.temp>.72?.0016:.00012)*powerMult(st));
+ const st=carState(save.car);// الحرارة تطلع فقط وأنت عاصر وبسرعة: من العادي (.35) للإنذار (.76) بعد حوالي 20 كم
+ if(inp.gas&&v>20)P.temp=Math.min(1,Math.max(.35,P.temp)+v*dt*(boost?2:1)*.41/20000);else P.temp+=(.35-P.temp)*dt*(P.temp<.35?.05:.025);
  P.spin=(P.spin+v*dt/.32)%6.283;
  // الدخان وآثار العجلات
  const fx=Math.sin(s.psi),fz=Math.cos(s.psi),back=(o,side,h)=>[s.x-fx*o-fz*side,P.y+h,s.z-fz*o+fx*side];
@@ -281,7 +282,7 @@ function overlay(cam,E,q,dt,w,h,dpr){
  text(Math.round(Math.abs(P.v)*3.6),cx,cy-U,U*8,'#fff');text('km/h',cx,cy+U*4.5,U*2.3,'#9ab',false);text(P.rev||P.v<-.5?'R':P.gear,cx,cy+U*10,U*5,'#ffb13b');
  }
  const st=carState(save.car),bar=(y,v,col,l)=>{g.fillStyle='rgba(10,18,32,.75)';g.fillRect(U*4,y,U*30,U*2.2);g.fillStyle=col;g.fillRect(U*4,y,U*30*Math.min(1,v),U*2.2);text(l,U*19,y+U*1.15,U*1.9,'#fff');};
- if(P.temp>.72)bar(U*47,P.temp,'#d8432f','حرارة المحرك');else if(st.wear>.25)bar(U*47,st.wear,'#b5651d','تآكل المحرك');
+ if(P.temp>.72)bar(U*47,P.temp,'#d8432f','حرارة المحرك');
  if(P.st.drift>11&&Math.abs(P.v)>7)text(`DRIFT ${P.st.drift|0}°`,w/2,h*.3,U*5,'#ffcf5a');
  // الوقت والنقاط والتقدم
  const tx=w/2,ty=U*2;g.fillStyle='rgba(10,18,32,.75)';g.fillRect(tx-U*17,ty,U*34,U*7);text(clock(P.time),tx-U*7,ty+U*3.5,U*4,'#fff');text('★ '+fmt(P.score),tx+U*9,ty+U*3.5,U*3.2,'#ffb13b');
