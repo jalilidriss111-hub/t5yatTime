@@ -68,9 +68,9 @@ function draw(J,c){if(!on())return;const{s0,s1,b,h,F}=c;
    h.quad([x-nx*6,4.6,z-nz*6],[x+nx*6,4.6,z+nz*6],[x+nx*6,6,z+nz*6],[x-nx*6,6,z-nz*6],G,0);
    h.quad([x-nx*5,.12,z-nz*5],[x+nx*5,.12,z+nz*5],[x+nx*5+nz,.12,z+nz*5-nx],[x-nx*5+nz,.12,z-nz*5-nx],[.95,.8,.1],9);}
   // جسر سيدي مسيد: العمودين والكوابل على الطريق الحقيقي
-  if(k==='bridge'&&A>=s0&&A<s1){const M=D.M,P=(u,v,y)=>{const p=xz(M,u,v);return[p[0],y,p[1]];},a=LAT0-55,z=LAT0+55,stone=[.78,.68,.5],cab=[.2,.22,.26],yy=l=>3+19*((l-LAT0)/55)**2;
+  if(k==='bridge'&&A>=s0&&A<s1){const M=D.M,P=(u,v,y)=>{const p=xz(M,u,v);return[p[0],y,p[1]];},a=LAT0-158.8,z=LAT0,mid=(a+z)/2,half=(z-a)/2,stone=[.78,.68,.5],cab=[.2,.22,.26],yy=l=>3+19*((l-mid)/half)**2;
    const yaw=Math.atan2(M.tx,M.tz);for(const l of[a,z])for(const u of[-7,7]){const p=xz(M,u,l);h.box(p[0],0,p[1],1.4,24,1.4,stone,0,-yaw);}
-   for(const u of[-6,6])for(let l=a;l<z-1;l+=110/14){const e=l+110/14;h.quad(P(u,l,yy(l)),P(u,e,yy(e)),P(u,e,yy(e)+.5),P(u,l,yy(l)+.5),cab,0);h.quad(P(u,l,0),P(u,l+.2,0),P(u,l+.2,yy(l)),P(u,l,yy(l)),cab,0);}}}}
+   for(const u of[-6,6])for(let l=a;l<z-1;l+=(z-a)/14){const e=l+(z-a)/14;h.quad(P(u,l,yy(l)),P(u,e,yy(e)),P(u,e,yy(e)+.5),P(u,l,yy(l)+.5),cab,0);h.quad(P(u,l,0),P(u,l+.2,0),P(u,l+.2,yy(l)),P(u,l,yy(l)),cab,0);}}}}
 // إطار المعالم القديمة: نقطة (s0,lat0) تجي فوق الإحداثيات الحقيقية
 function ctx(c,key,at0,lat0){if(!window.CITYD)return c;const A=ALL[key](),M=frame(c.F,A);
  const F=(s,lat)=>{const p=xz(M,s-at0,lat-lat0+LAT0);return{x:p[0],y:0,z:p[1],yaw:Math.atan2(M.tx,M.tz),i:0};};
