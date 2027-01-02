@@ -133,7 +133,7 @@
  function dropChunk(c){for(const m of[c.m,c.mt,c.mh])if(m)freeMesh(m);if(c.lamps){const S=new Set(c.lamps);W.lamps=W.lamps.filter(l=>!S.has(l));}SGN.free(c.sg);c.sg=null;c.m=c.mt=c.mh=c.lamps=null;c.on=false;}
  // يبني قطعة واحدة في كل إطار أمام اللاعب ويمسح ما وراءه
  function stream(s,all){const rev=W.rev,cur=((rev?W.len-s:s)/SL)|0,ahead=Math.min(14,Math.ceil((Q().dist+200)/SL)),n=J.chunks.length;
-  const lo=cur-(rev?ahead:2),hi=cur+(rev?2:ahead);
+  const town=typeof P!=='undefined'&&P&&P.city,lo=cur-(rev?ahead:town?6:2),hi=cur+(rev?2:town?Math.max(6,ahead):ahead);
   for(let k=J.first;k<n;k++){const c=J.chunks[k];if(c.on&&(k<lo-1||k>hi+2))dropChunk(c);}
   const a=Math.max(J.first,lo),b=Math.min(n-1,hi);
   for(let i=0;i<=b-a;i++){const k=rev?b-i:a+i;if(!J.chunks[k].on){buildChunk(k);if(!all)return;}}}

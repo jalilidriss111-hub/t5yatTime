@@ -32,6 +32,10 @@ function district(k,F){if(cw!==W){cache={};cw=W;}if(cache[k])return cache[k];
  // البوابة: أبعد عقدة في اتجاه المدينة الأخرى
  let portal=null;const dir=window.CITYL&&CITYL[k];if(dir)for(const n of big){const[u,v]=n.split(',').map(Number),q=u*dir[0]+(v-250)*dir[1];if(!portal||q>portal.q){const s=seg.find(x=>x.k&&(x.k[0]===n||x.k[1]===n));portal={q,p:xz(M,u,v),u,s};}}
  return cache[k]={A,M,seg,portal,far,hw};}
+// قطع الأوتوروت لي فيها الحي لازم تبقى مرسومة كي تكون قريب منو
+function keep(c){if(!on()||typeof P==='undefined'||!P)return false;
+ for(const k of keys()){if(Math.abs(P.s-ALL[k]())>700)continue;const o=district(k,roadAt).M.o;if((c.x-o.x)**2+(c.z-o.z)**2<600*600)return true;}
+ return false;}
 // موضع السيارة داخل الحي: s على طول الأوتوروت و lat البعد عليه
 function locate(x,z){if(!on()||W.rev)return null;
  for(const k of keys()){if(Math.abs(P.s-ALL[k]())>700)continue;const D=district(k,roadAt),M=D.M,dx=x-M.o.x,dz=z-M.o.z,det=M.tx*M.rz-M.tz*M.rx,u=(dx*M.rz-dz*M.rx)/det,v=(M.tx*dz-M.tz*dx)/det;
@@ -97,5 +101,5 @@ const sm=sim;sim=function(dt){
 addEventListener('DOMContentLoaded',()=>{
  const ex=EAST.extra;EAST.extra=(J,c)=>{ex(J,c);draw(J,c);};
  const cl=VISIT.clear;VISIT.clear=(s,lat)=>cl(s,lat)||(on()&&lat>20&&keys().some(k=>Math.abs(s-ALL[k]())<440));});
-window.CITY={near,ctx,spots,free,district,locate,AT:ALL};
+window.CITY={near,ctx,spots,free,district,locate,keep,AT:ALL};
 })();

@@ -111,10 +111,12 @@ function drawMesh(u,m,M){gl.uniformMatrix4fv(u.M,false,M||I4());gl.bindVertexArr
 function drawScene(u,eye,fwd,q,dist,depth,player){
  // الطريق خلف السائق يختفي في الضباب ولا يُرسم، ويعود عند الرجوع
  const hx=Math.sin(camYaw),hz=Math.cos(camYaw),behind=(x,z)=>game.on?-((x-P.st.x)*hx+(z-P.st.z)*hz):-1e9;
- if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,1);}
+ if(game.on&&!depth){gl.uniform2f(u.ppos,P.st.x,P.st.z);gl.uniform2f(u.pfwd,hx,hz);gl.uniform1f(u.backK,P.city?0:1);}
  if(!depth)for(const c of W.chunks){const dx=c.x-eye[0],dz=c.z-eye[2],d=Math.hypot(dx,dz);
   // المعلم الكبير يُرى من بعيد
-  if(c.land){if(save.set.bld!==null&&d<1700&&behind(c.x,c.z)<330)drawMesh(u,c.m,c.M);continue;}if(d>dist*(W.cull||1)+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees&&!(W.lod&&d>W.lod))drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
+  if(c.land){if(save.set.bld!==null&&d<1700&&behind(c.x,c.z)<330)drawMesh(u,c.m,c.M);continue;}
+  // قطع المدينة ما تتقطعش على حساب الاتجاه: الحي بعيد على مركز القطعة
+  const town=window.CITY&&CITY.keep&&CITY.keep(c);if(town?d>Math.max(900,dist):d>dist*(W.cull||1)+120||behind(c.x,c.z)>130||dx*fwd[0]+dz*fwd[2]<-190)continue;if(!town&&d>170&&(dx*fwd[0]+dz*fwd[2])/d<.25)continue;if(c.m)drawMesh(u,c.m,c.M);if(c.mt&&save.set.trees&&!(W.lod&&d>W.lod))drawMesh(u,c.mt,c.M);if(c.mh&&save.set.bld)drawMesh(u,c.mh,c.M);}
  for(const t of traffic){const r=roadAt(t.s,t.lat),d=Math.hypot(r.x-eye[0],r.z-eye[2]);if(d>Math.min(dist,depth?50:330)||behind(r.x,r.z)>60)continue;
   npcCar(u===depth3.u?depth3:main3,t,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0)-t.turn*t.dir*t.dir,{spin:t.spin,brake:t.brake,indL:t.indL,indR:t.indR,blink:game.blink,lights:save.race.time===2,slope:-Math.atan(r.slope)*t.dir,key:t},{paint:t.paint},depth,d);}
  if(player){const s=P.st,haz=game.ind===2;drawCar(u===depth3.u?depth3:main3,save.car,[s.x,P.y,s.z],s.psi,{spin:P.spin,steer:s.steer,roll:s.roll,pitch:s.pitch,slope:-Math.atan(P.slope||0),
