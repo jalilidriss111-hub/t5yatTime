@@ -4,7 +4,7 @@
 // [المدينة، إزاحة، عمق الباركينغ، الاسم] — على اليمين في اتجاه الذهاب
 const SPOTS={1:[['setif',0,38,'عين الفوارة'],['constantine',0,40,'جسر سيدي مسيد'],['constantine',420,50,'مسجد الأمير عبد القادر'],['annaba',250,44,'كنيسة القديس أوغستين']],
  2:[['chiffa',250,46,'استراحة قردة الشفة'],['medea',250,44,'مدينة المدية'],['bahbah',500,46,'جبل الملح']]};
-const list=()=>{if(!W||!W.journey||W.rev)return[];const e=W.east;if(!e)return W.real&&window.WEST?WEST.spots():[];const D=e===2?CDATA:EDATA;return SPOTS[e].map(([k,o,w,t])=>({s:EAST.S0+D.at[k]+o,w,t}));};
+const list=()=>{if(!W||!W.journey||W.rev)return[];const e=W.east;if(!e)return W.real&&window.WEST?WEST.spots():[];if(e===1&&window.CITY)return CITY.spots();const D=e===2?CDATA:EDATA;return SPOTS[e].map(([k,o,w,t])=>({s:EAST.S0+D.at[k]+o,w,t}));};
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 // الدخلة: طريق يتفرع من الأوتوروت حتى المعلم ويرجع يلتحق بيه. o الحافة الخارجية، وعرضها 8 م
 const R=220,out=(v,d)=>20+(v.w-20)*smooth((d+R)/120)*smooth((R-d)/120);
@@ -15,7 +15,7 @@ function draw(c){const{s0,s1,h,at,box}=c,ASPH=[.19,.2,.23],WH=[.93,.93,.9],RAIL=
   for(let d=-R;d<R;d+=8){const s=v.s+d;if(s<s0||s>=s1)continue;const a=out(v,d),e=out(v,d+8);if(a<24.4&&e<24.4)continue;
    const ia=Math.max(24.2,a-8),ie=Math.max(24.2,e-8),band=(l0,m0,l1,m1,y,col,m)=>h.quad(at(s,l0,y),at(s,l1,y),at(s+8,m1,y),at(s+8,m0,y),col,m);
    band(ia,ie,Math.max(24.2,a),Math.max(24.2,e),.05,ASPH,1);band(a-.4,e-.4,a-.15,e-.15,.08,WH,9);
-   h.quad(at(s,a+.4,.5),at(s+8,e+.4,.5),at(s+8,e+.4,1),at(s,a+.4,1),RAIL,10);
+   if(!(v.city&&d>=-16&&d<16))h.quad(at(s,a+.4,.5),at(s+8,e+.4,.5),at(s+8,e+.4,1),at(s,a+.4,1),RAIL,10);
    if(ia>24.4||ie>24.4){band(24.2,24.2,ia,ie,.04,[.3,.46,.22],3);band(ia+.15,ie+.15,ia+.4,ie+.4,.08,WH,9);
     h.quad(at(s,ia-.4,.4),at(s+8,ie-.4,.4),at(s+8,ie-.4,.85),at(s,ia-.4,.85),RAIL,10);
     h.quad(at(s,24.2,.4),at(s+8,24.2,.4),at(s+8,24.2,.85),at(s,24.2,.85),RAIL,10);}}

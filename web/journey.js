@@ -62,7 +62,7 @@
    for(let e=0;e<4;e++){const m=C[e],n=C[(e+1)%4];h.quad(p(m[0],m[1],0),p(n[0],n[1],0),p(n[0],n[1],H),p(m[0],m[1],H),col,18);}
    if(red){h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx*.6,0,H+2.4),p(-hx*.6,0,H+2.4),RED,0);h.quad(p(hx,hz,H),p(-hx,hz,H),p(-hx*.6,0,H+2.4),p(hx*.6,0,H+2.4),RED,0);h.tri(p(hx,-hz,H),p(hx,hz,H),p(hx*.6,0,H+2.4),RED,0);h.tri(p(-hx,hz,H),p(-hx,-hz,H),p(-hx*.6,0,H+2.4),RED,0);}
    else h.quad(p(-hx,-hz,H),p(hx,-hz,H),p(hx,hz,H),p(-hx,hz,H),[.8,.77,.7],0);};
-  const tree=(s,lat,sz)=>{const r=F(s,lat),x=r.x,z=r.z;if(!clear(x,z,25.5)||(window.VISIT&&VISIT.clear(s,lat))||(window.ORAN&&ORAN.inOran(s))||(window.SIDE&&SIDE.skip(s,lat)))return;VEG.put(t,x,0,z,7.6*sz,[2,3,3,4,5][(rnd()*5)|0]);};
+  const tree=(s,lat,sz,abs)=>{const r=abs||F(s,lat),x=r.x,z=r.z;if(!abs&&(!clear(x,z,25.5)||(window.VISIT&&VISIT.clear(s,lat))||(window.ORAN&&ORAN.inOran(s))||(window.SIDE&&SIDE.skip(s,lat))))return;VEG.put(t,x,0,z,7.6*sz,[2,3,3,4,5][(rnd()*5)|0]);};
   const palm=(s,lat,sz)=>{if(window.SIDE&&SIDE.skip(s,lat))return;const r=F(s,lat);VEG.put(t,r.x,0,r.z,8.6*sz,(rnd()*2)|0);};
   const car=(s,lat,col)=>{box(h,s,lat,.35,.95,.65,2.15,col,10);box(h,s,lat,1,.86,.55,1.15,[.2,.26,.32],10);for(const u of[-.95,.95])for(const v of[-1.35,1.35])box(h,s+v,lat+u,0,.14,.6,.36,[.05,.05,.06]);};
   const stations=J.stations,nearSt=s=>stations.some(v=>s>v-20&&s<v+90);
@@ -84,7 +84,7 @@
     for(let n=0;n<3;n++)if(cuts[n+1]>cuts[n])strip(s,e,d*cuts[n],d*cuts[n+1],-.06,pick(n+(d>0?2:0)),g.dry?0:gr[0][1]>gr[0][0]||!D?3:0);
     if(D&&d>0){strip(s,e,cs,cs+10,-.04,[.82,.74,.56]);strip(s,e,cs+10,700,-.09,[.07,.3,.48],7);
      for(let n=0;n<4;n++){const g_=.45+rnd()*.25;box(b,s+rnd()*40,cs+7+rnd()*5,-.4,.8+rnd(),.8+rnd(),.9+rnd(),[g_,g_*.96,g_*.9]);}}
-    else if(!D&&g.hill&&!(window.PLACES&&PLACES.near(s,d))&&(!J.real||[150,290,430].every(l=>{const r=F(s+20,d*l);return clear(r.x,r.z,110);}))){const H=v=>g.hill*(.35+.65*Math.abs(Math.sin(v*.0061+d)*Math.sin(v*.0017+d*2))),col=pick(1).map(v=>v*.82);
+    else if(!D&&g.hill&&!(window.PLACES&&PLACES.near(s,d))&&!(window.CITY&&CITY.near(s,d))&&(!J.real||[150,290,430].every(l=>{const r=F(s+20,d*l);return clear(r.x,r.z,110);}))){const H=v=>g.hill*(.35+.65*Math.abs(Math.sin(v*.0061+d)*Math.sin(v*.0017+d*2))),col=pick(1).map(v=>v*.82);
      b.quad(at(s,d*150,-.1),at(s,d*290,H(s)),at(e,d*290,H(e)),at(e,d*150,-.1),col,3);b.quad(at(s,d*290,H(s)),at(s,d*430,-.1),at(e,d*430,-.1),at(e,d*290,H(e)),col,3);}
     else if(!D)strip(s,e,d*280,d*430,-.06,pick(2),3);}
    if(river){for(const d of[-24.4,24.4])box(b,s+20,d,0,.3,1.3,20,[.8,.78,.72]);}
