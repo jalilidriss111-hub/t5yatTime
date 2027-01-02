@@ -2,7 +2,7 @@
 // ===== تجهيز موديلات السيارات: فصل العجلات والطلاء والزجاج =====
 const carCache={};
 // السيارات التي أضواؤها LED (مع إشارة ديناميكية متحركة)، والباقي هالوجين
-const LEDS={g63:1,passatb8:1,lc500:1,aventador:1,a6:1,golfr:1,rs3:1,elantra:1,tiguan:1};
+const LEDS={ibiza:1,leon:1,coolray:1,g63:1,passatb8:1,lc500:1,aventador:1,a6:1,golfr:1,rs3:1,elantra:1,tiguan:1};
 // مصباح الهالوجين يشتعل وينطفئ بالتدريج
 const lampLv=new WeakMap();
 function warmUp(o,k,on){const now=performance.now()/1000;let m=lampLv.get(o);if(!m)lampLv.set(o,m={});let s=m[k];if(!s)s=m[k]={v:on?1:0,t:now};
@@ -87,7 +87,7 @@ function prepCar(id,lo){
    hub:[k%2?hw-.2:-(hw-.2),R,wz[k>>1]],front:k>>1})),lights:L,pos,R,hw,z0,z1,ymax};
 }
 // سنة كل سيارة (تظهر في لوحة الترقيم)
-const YEARS={accent:4,passatb5:99,patrol:97,passatb8:19,zr1:10,lc500:21,g63:24,aventador:13,polo:12,picanto:16,logan:15,duster:18,doblo:24,p208:19,megane:12,golf6:13,golf7:17,clio:15,a6:16,golfr:25,rs3:22,hilux:14,master:13,octavia:18,tiguan:24,e50:96,elantra:24};
+const YEARS={ibiza:19,leon:17,coolray:24,accent:4,passatb5:99,patrol:97,passatb8:19,zr1:10,lc500:21,g63:24,aventador:13,polo:12,picanto:16,logan:15,duster:18,doblo:24,p208:19,megane:12,golf6:13,golf7:17,clio:15,a6:16,golfr:25,rs3:22,hilux:14,master:13,octavia:18,tiguan:24,e50:96,elantra:24};
 function plateText(id){let h=7;for(const c of id)h=(h*131+c.charCodeAt(0))%99991;
  return String(h).padStart(5,'0')+' 1'+String(YEARS[id]||15).padStart(2,'0')+' '+[16,31,9,39,25][h%5].toString().padStart(2,'0');}
 // أرقام 5×7 كمربعات صغيرة

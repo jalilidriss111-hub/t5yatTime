@@ -12,9 +12,12 @@ const CARS=[
 {id:'lc500',name:'Lexus LC 500',hp:471,kg:1955,vmax:270,z100:4.7,drive:'R',grip:1.12,stab:0.88,turn:7.4,brake:1.1,price:200000,tag:'V8 تنفس طبيعي، تبديل سلس',R:0.35,cyl:8,pitch:1.05},
 {id:'g63',name:'Mercedes-AMG G63',hp:585,kg:2520,vmax:240,z100:4.5,drive:'A',grip:0.98,stab:0.55,turn:4.4,brake:1.0,price:300000,tag:'V8 بيتوربو، ثقيلة ومركز ثقلها عالي',R:0.39,cyl:8,pitch:0.8,tc:1},
 {id:'aventador',name:'Lamborghini Aventador LP700-4',hp:700,kg:1730,vmax:350,z100:2.9,drive:'A',grip:1.28,stab:0.9,turn:9.6,brake:1.25,price:500000,tag:'V12 شرس، تبديل عنيف ولاصقة في الأرض',R:0.34,cyl:12,pitch:1.35},
+{id:'ibiza',name:'SEAT Ibiza FR 1.5 TSI',hp:150,kg:1181,vmax:216,z100:8.0,drive:'F',grip:0.99,stab:0.74,turn:7.9,brake:0.98,price:62000,tag:'خفيفة ورشيقة في المدينة',R:0.315,cyl:4,pitch:0.9},
+{id:'leon',name:'SEAT Leon FR 2.0 TDI',hp:150,kg:1316,vmax:215,z100:8.3,drive:'F',grip:1.05,stab:0.88,turn:7.6,brake:1.04,price:105000,tag:'رياضية، مقود دقيق وثابتة في الأوتوروت',R:0.317,cyl:4,pitch:0.76},
+{id:'coolray',name:'Geely Coolray 1.5 TD',hp:177,kg:1350,vmax:200,z100:7.6,drive:'F',grip:0.98,stab:0.7,turn:6.8,brake:1.0,price:130000,tag:'SUV تيربو، انطلاقة قوية',R:0.343,cyl:4,pitch:0.88},
 {id:'logan',name:'Renault Logan',hp:75,kg:1090,vmax:162,z100:13.0,drive:'F',grip:.80,stab:.38,turn:4.5,brake:.80,price:15000,tag:'ثقيلة، تميل وتنزلق',bump:.5},
 {id:'duster',name:'Renault Duster',hp:110,kg:1340,vmax:168,z100:11.8,drive:'A',grip:.85,stab:.55,turn:4.2,brake:.84,price:28000,tag:'قوية على التراب، بطيئة في المناورة',rough:1},
-{id:'doblo',name:'Fiat Doblò 2024 1.6 HDi',hp:92,kg:1400,vmax:163,z100:13.8,drive:'F',grip:.84,stab:.55,turn:4.0,brake:.84,price:32000,tag:'نفعية واسعة، عزم جيد وتميل في المنعطفات',R:.33,cyl:4,pitch:.72,tc:1},
+{id:'doblo',name:'Fiat Doblò 2024 1.6 HDi',hp:92,kg:1400,vmax:163,z100:13.8,drive:'F',grip:.84,stab:.55,turn:4.0,brake:.84,price:32000,tag:'نفعية واسعة، عزم جيد وتميل في المنعطفات',R:0.319,cyl:4,pitch:.72,tc:1},
 {id:'p208',name:'Peugeot 208',hp:92,kg:980,vmax:185,z100:10.9,drive:'F',grip:.98,stab:.66,turn:9,brake:1.02,price:38000,tag:'خفيفة ورشيقة في الانعطاف'},
 {id:'megane',name:'Mégane Coupé',hp:130,kg:1275,vmax:200,z100:9.0,drive:'F',grip:.95,stab:.70,turn:5.8,brake:.92,price:52000,tag:'عزم قوي ومقود ثقيل'},
 {id:'golf6',name:'Golf 6 GTD',hp:170,kg:1340,vmax:220,z100:8.1,drive:'F',grip:1.04,stab:.84,turn:7.2,brake:1.06,price:68000,tag:'ديزل رياضي وعزم قوي',R:.315,cyl:4,pitch:.8,tc:1},
@@ -33,6 +36,9 @@ const CARS=[
 
 // أماكن الأضواء لكل سيارة: [البعد عن الوسط، الارتفاع، العرض، الطول] بالمتر + ارتفاع اللوحة أمام/خلف
 const LAMPS={
+ leon:{'h':[0.622,0.689,0.31,0.122],'t':[0.584,0.84,0.364,0.118],'pf':0.451,'pr':0.489},
+ coolray:{'h':[0.674,0.871,0.272,0.083],'t':[0.591,1.02,0.381,0.104],'pf':0.415,'pr':0.791},
+ ibiza:{'h':[0.598,0.676,0.331,0.154],'t':[0.641,0.87,0.246,0.158],'pf':0.459,'pr':0.459},
  accent:{h:[0.6, 0.67, 0.33, 0.14],t:[0.64, 0.85, 0.22, 0.31],pf:0.47,pr:0.8},
  passatb5:{h:[0.63, 0.71, 0.37, 0.12],t:[0.66, 0.83, 0.22, 0.25],pf:0.45,pr:0.8},
  patrol:{h:[0.63, 1.1, 0.42, 0.19],t:[0.72, 1.1, 0.13, 0.34],pf:0.78,pr:0.68},
@@ -42,7 +48,7 @@ const LAMPS={
  g63:{h:[0.63, 0.88, 0.19, 0.19],t:[0.7, 0.72, 0.27, 0.11],pf:0.65,pr:0.55},
  aventador:{h:[0.68, 0.6, 0.28, 0.14],t:[0.62, 0.77, 0.46, 0.09],pf:0.34,pr:0.59},
  picanto:{h:[.56,.82,.26,.15],t:[.65,.86,.14,.22],pf:.55,pr:.55},
- doblo:{h:[.66,.95,.26,.13],t:[.78,1.03,.11,.40],pf:.59,pr:.88},
+ doblo:{'h':[0.623,0.86,0.303,0.174],'t':[0.744,0.966,0.137,0.545],'pf':0.494,'pr':0.656},
  polo:{h:[.58,.67,.30,.13],t:[.63,.86,.22,.22],pf:.47,pr:.51},
  logan:{h:[.62,.76,.32,.13],t:[.68,.95,.19,.30],pf:.55,pr:.66},
  p208:{h:[.61,.75,.28,.13],t:[.65,.80,.30,.14],pf:.50,pr:.50},

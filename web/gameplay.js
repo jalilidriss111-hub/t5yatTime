@@ -3,7 +3,7 @@
 (()=>{
 const ENGINE=60000;
 // البداية بأضعف سيارة، والأسعار غالية
-const PRICE={accent:420000,passatb5:800000,patrol:2400000,passatb8:2900000,zr1:5200000,lc500:6000000,g63:9000000,aventador:15000000,logan:0,polo:90000,picanto:120000,master:250000,duster:300000,doblo:350000,p208:450000,megane:650000,hilux:700000,golf6:900000,golf7:1000000,octavia:1100000,clio:1300000,a6:1700000,tiguan:1900000,e50:2300000,elantra:2700000,golfr:3200000,rs3:3800000};
+const PRICE={ibiza:600000,leon:1100000,coolray:1400000,accent:420000,passatb5:800000,patrol:2400000,passatb8:2900000,zr1:5200000,lc500:6000000,g63:9000000,aventador:15000000,logan:0,polo:90000,picanto:120000,master:250000,duster:300000,doblo:350000,p208:450000,megane:650000,hilux:700000,golf6:900000,golf7:1000000,octavia:1100000,clio:1300000,a6:1700000,tiguan:1900000,e50:2300000,elantra:2700000,golfr:3200000,rs3:3800000};
 for(const c of CARS)if(c.id in PRICE)c.price=PRICE[c.id];
 if(!save.eco){save.eco=1;save.money=0;save.owned=['logan'];save.car='logan';persist();}
 /* مؤقتا: خيار فتح كل السيارات راجع للتجربة */if(!save.eco2){save.eco2=1;save.set.unlock=true;persist();}if(screen==='main')show('main');
