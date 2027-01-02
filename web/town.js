@@ -20,7 +20,7 @@ function build(){const R=data.half,tiles=new Map();
   for(let i=Math.floor(Math.min(x,x2)/CELL);i<=Math.floor(Math.max(x,x2)/CELL);i++)for(let j=Math.floor(Math.min(z,z2)/CELL);j<=Math.floor(Math.max(z,z2)/CELL);j++){const k=i+','+j;(grid.get(k)||grid.set(k,[]).get(k)).push(s);}}
  const HC=[[.88,.82,.7],[.93,.9,.84],[.8,.68,.54],[.85,.76,.64],[.9,.86,.76],[.78,.74,.68]];
  data.b.forEach(([y,f,tr],n)=>{const h=tile(f[0],f[1]).h,m=f.length/2,V=(i,yy)=>[f[i*2],yy,f[i*2+1]],col=HC[n%6];
-  for(let i=0;i<m;i++){const j=(i+1)%m;h.quad(V(i,0),V(j,0),V(j,y),V(i,y),col,18);}
+  for(let i=0;i<m;i++){const j=(i+1)%m;h.quad(V(i,0),V(j,0),V(j,y),V(i,y),col,21);}
   for(let i=0;i<tr.length;i+=3)h.tri(V(tr[i],y),V(tr[i+1],y),V(tr[i+2],y),n%3?[.68,.5,.4]:[.6,.6,.58],0);});
  for(const[k,f,tr]of(window.GREEN&&GREEN.town)||[]){const p=[];for(let i=0;i<f.length;i+=2)p.push([f[i],f[i+1]]);const c=tile(f[0],f[1]);GREENDRAW.one(c.b,c.h,k,p,tr);}
  // مسجد الأمير عبد القادر

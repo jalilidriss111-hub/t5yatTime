@@ -58,7 +58,7 @@ const COL=[[.17,.18,.2],[.18,.19,.21],[.2,.21,.23],[.21,.22,.24],[.23,.24,.25],[
 function draw(J,c){if(!on())return;const{s0,s1,b,h,F}=c;
  for(const k of keys()){const A=ALL[k]();if(A<s0-520||A>=s1+520)continue;const D=district(k,F);
   houses(k,D).forEach((x,n)=>{const q=A+x.u;if(q<s0||q>=s1)return;const p=x.p,y=x.ht,col=HC[n%6],V=(i,h_)=>[p[i][0],h_,p[i][1]];
-   for(let i=0;i<p.length;i++){const j=(i+1)%p.length;h.quad(V(i,0),V(j,0),V(j,y),V(i,y),col,18);}
+   for(let i=0;i<p.length;i++){const j=(i+1)%p.length;h.quad(V(i,0),V(j,0),V(j,y),V(i,y),col,21);}
    for(let i=0;i<x.tri.length;i+=3)h.tri(V(x.tri[i],y),V(x.tri[i+1],y),V(x.tri[i+2],y),n%3?[.68,.5,.4]:[.6,.6,.58],0);});
   if(!D.gr)D.gr=((window.GREEN&&GREEN[k])||[]).map(([t,f,tr])=>{const p=[];let u=0;for(let i=0;i<f.length;i+=2){u+=f[i];p.push(xz(D.M,f[i],f[i+1]));}return{t,p,tr,u:u/p.length};}).filter(g=>g.p.every(q=>D.far(q)));
   for(const g of D.gr){const q=A+g.u;if(q>=s0&&q<s1)GREENDRAW.one(b,h,g.t,g.p,g.tr);}
