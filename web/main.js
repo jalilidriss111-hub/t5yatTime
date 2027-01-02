@@ -63,9 +63,10 @@ function sim(dt){
  P.dist+=Math.abs(sPos-P.s);P.s=sPos;P.lat=lat;v=P.v=s.speed;const r=roadAt(sPos,lat);P.y=r.y;P.slope=r.slope;
  // الزحمة: الاصطدام والتخياط
  if(!window.T5YAT_MP_API?.isClient)updateTraffic(dt,P);P.comboT-=dt;if(P.comboT<=0)P.combo=0;P.crash-=dt;
- for(const t of traffic){const ds=t.s-P.s,dl=t.lat-P.lat;
-  if(Math.abs(ds)<4.1&&Math.abs(dl)<1.85&&t.dir>0){const rel=v-t.v;if(P.crash<=0){hit(Math.max(3,Math.abs(rel)*.7));P.crash=.6;}
-   if(Math.abs(ds)>2.6){const k=ds>0?Math.max(.3,t.v*.85/Math.max(v,1)):1.04;s.vx*=k;s.vz*=k;if(ds>0){s.x-=tx*(4.1-ds);s.z-=tz*(4.1-ds);t.v+=2;}else{t.v=Math.min(t.v,Math.max(0,v*.8));}}
+ const pd=dims(save.car);
+ for(const t of traffic){const ds=t.s-P.s,dl=t.lat-P.lat,td=dims(t.id),LX=pd.l+td.l-.15,WX=pd.w+td.w-.08;
+  if(Math.abs(ds)<LX&&Math.abs(dl)<WX&&t.dir>0){const rel=v-t.v;if(P.crash<=0){hit(Math.max(3,Math.abs(rel)*.7));P.crash=.6;}
+   if(Math.abs(ds)>LX-1.5){const k=ds>0?Math.max(.3,t.v*.85/Math.max(v,1)):1.04;s.vx*=k;s.vz*=k;if(ds>0){s.x-=tx*(LX-ds);s.z-=tz*(LX-ds);t.v+=2;}else{t.v=Math.min(t.v,Math.max(0,v*.8));}}
    else{const side=dl>0?-1:1;s.x+=nx*side*dt*5;s.z+=nz*side*dt*5;t.lat-=side*dt*2;s.vx*=1-dt;s.vz*=1-dt;}}
   if(!t.passed&&t.dir>0&&ds<-2&&ds>-14){t.passed=true;if(Math.abs(dl)<3.3&&v-t.v>4&&P.crash<=0){P.combo++;P.comboT=4;P.nears++;const pts=50*P.combo;P.score+=pts;P.nitro=Math.min(1,P.nitro+.14);msgs.push({t:1.6,s:`تجاوز بارع! +${pts}${P.combo>1?' ×'+P.combo:''}`});AU.tone(880+P.combo*60,.12,.15);}}
   if(ds>4)t.passed=false;}
@@ -165,7 +166,7 @@ function effects(cam,E,q,h,dt){
   for(const[a,act]of[[c.pos.fogL,st.indL],[c.pos.fogR,st.indR]])if(facing>0&&fogOn(st,act))put(a,[1,.9,.65],.45,.5);
   for(const[a,act]of[[c.pos.indL,st.indL],[c.pos.indR,st.indR]]){if(!act){if(st.us)for(const p of a)if(p[2]>0)one(p,[1,.55,.05],.35,.3);continue;}
    if(led){const n=ledSegs();for(const p of a)if(p[3]<n)one(p,[1,.62,.02],.75,.36);}else{const v=halLevel();if(v>.05)put(a,[1,.5,.07],.9*v,.55+.3*v);}}};
- for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0,brake:t.brake,indL:t.indL,indR:t.indR},true,r.slope*t.dir,t);}
+ for(const t of traffic){const r=roadAt(t.s,t.lat);if(Math.hypot(r.x-cam.eye[0],r.z-cam.eye[2])<260)carGlow(t.id,[r.x,r.y,r.z],r.yaw+(t.dir<0?Math.PI:0),{lights:E.night>0||E.wet>0||t.flash,high:t.flash,brake:t.brake,indL:t.indL,indR:t.indR},true,r.slope*t.dir,t);}
  if(game.on&&window.T5YAT_MP_API)for(const r of window.T5YAT_MP_API.remotes){const id=CARS.some(c=>c.id===r.car)?r.car:save.car;carGlow(id,[r.x,r.y,r.z],r.psi,{lights:r.lights,high:r.high,brake:r.brake,indL:r.indL,indR:r.indR},!MODELS[id],slopeNear(r.x,r.z,r.psi),r);}
  if(game.on){const haz=game.ind===2;carGlow(save.car,[P.st.x,P.y,P.st.z],P.st.psi,{lights:game.lights||inp.high,high:inp.high||game.lm===4,brake:inp.brake||inp.hand,rev:P.rev||P.v<-.5||(save.opt.hbrev&&!!inp.high),indL:game.ind===-1||haz,indR:game.ind===1||haz,fog:save.opt.fog||game.lm>=2,alt:save.opt.alt,us:save.set.us,lm:game.lm},false,P.slope||0,P);
   if(P.boost){const f=[Math.sin(P.st.psi),Math.cos(P.st.psi)];for(const k of[2.3,2.55,2.8])sprite(add,[P.st.x-f[0]*k,P.y+.42,P.st.z-f[1]*k],[.3,.7,1],.8,.55);}}

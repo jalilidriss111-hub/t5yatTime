@@ -95,7 +95,7 @@ function evSim(dt){
  const calm=EV.state==='idle'||EV.state==='done';
  EV.rearT-=dt;if(EV.rearT<0&&!EV.rear&&!EV.ch&&calm&&P.s>90&&v>7){EV.rear=mk(32,P.lat,v+9,v+6);if(EV.rear)say('💡 سيارة خلفك تطلب المرور');else EV.rearT=15;}
  const a=EV.rear;if(a){a.t+=dt;const pv=a.v,ds=a.s-P.s,same=Math.abs(a.lat-P.lat)<2.2;
-  a.flash=ds<0&&(a.t*4|0)%3===0;
+  a.flash=ds<0&&(a.t*10|0)%2===0;
   if(ds<-7&&same){a.v=Math.max(0,a.v+Math.max(-14*dt,Math.min(5*dt,v+(ds<-13?5:0)-a.v)));}
   else if(ds<0&&same){a.v=Math.min(a.v,v);}
   else{if(!a.passing){a.passing=true;a.fast=a.c.hp>me.hp&&a.c.vmax/3.6>v+8&&Math.random()<.6;say(a.fast?'😤 انطلق مسرعًا، سيارته أقوى':'👋 شكرًا على المرور');}a.v+=((a.fast?v+16:v+6)-a.v)*dt;}
