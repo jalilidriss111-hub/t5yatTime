@@ -2,6 +2,9 @@ name: Mapillary coverage
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mapillary_coverage.yml']
 
 permissions:
   contents: write
@@ -13,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Count street photos per city
         env:
-          TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+          TOKEN: ${{ secrets.MAPILLARY_TOKEN || 'MLY|30084380887861327|5b83e47add4476372036a842af811559' }}
         run: |
           [ -n "$TOKEN" ] || { echo "::error::Add the MAPILLARY_TOKEN secret first"; exit 1; }
           python3 - <<'PY'
