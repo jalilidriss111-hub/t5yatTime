@@ -1,0 +1,70 @@
+name: Extract Algeria buildings
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Region to extract
+        type: choice
+        default: east
+        options: [east, center, west, south, all]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extract-algeria-buildings
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install osmium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+
+      - name: Download Algeria
+        run: |
+          mkdir -p /tmp/osm
+          curl -fL --retry 3 -o /tmp/osm/algeria-latest.osm.pbf https://download.geofabrik.de/africa/algeria-latest.osm.pbf
+
+      - name: Keep buildings only
+        run: |
+          osmium tags-filter /tmp/osm/algeria-latest.osm.pbf w/building a/building \
+            -o /tmp/osm/buildings_only.osm.pbf --overwrite
+          ls -lh /tmp/osm/
+
+      - name: Extract region
+        env:
+          REGION: ${{ inputs.region }}
+        run: |
+          mkdir -p data/buildings
+          # bbox = min_lon,min_lat,max_lon,max_lat (same as roads)
+          declare -A BOX=([east]=4.8,34.0,9.0,37.5 [center]=1.0,34.0,4.8,37.5 [west]=-2.3,33.5,1.0,37.5 [south]=-9.0,18.8,12.0,34.0)
+          if [ "$REGION" = all ]; then list="east center west south"; else list="$REGION"; fi
+          for r in $list; do
+            osmium extract -b "${BOX[$r]}" /tmp/osm/buildings_only.osm.pbf -o "data/buildings/${r}_buildings.osm.pbf" --overwrite
+          done
+
+      - name: Remove temporary files
+        run: |
+          rm -rf /tmp/osm
+          ls -lh data/buildings/
+          # GitHub rejects files over 100 MB
+          big=$(find data/buildings -type f -size +99M)
+          if [ -n "$big" ]; then echo "::error::Too large for GitHub: $big"; exit 1; fi
+
+      - name: Commit and push
+        env:
+          REGION: ${{ inputs.region }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/buildings
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update Algeria building extracts: $REGION (OpenStreetMap, ODbL)"
+          git pull --rebase origin main
+          git push origin HEAD:main
