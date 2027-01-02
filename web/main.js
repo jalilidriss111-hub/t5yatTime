@@ -299,7 +299,7 @@ function overlay(cam,E,q,dt,w,h,dpr){
  // الخريطة الصغيرة
  const M=U*25,mx=w-M-U*2,my=U*2,sc=M/420,s=P.st;g.save();g.beginPath();g.roundRect(mx,my,M,M*.96,U*2);g.fillStyle='rgba(14,24,40,.85)';g.fill();g.clip();
  g.translate(mx+M/2,my+M*.62);g.rotate(-s.psi);g.scale(-sc,sc);g.translate(-s.x,-s.z);g.lineCap=g.lineJoin='round';
- g.strokeStyle='#ffc457';g.lineWidth=22;g.beginPath();for(let i=Math.max(0,P.idx-70);i<Math.min(W.N,P.idx+130);i+=3){const p=W.P[i];g.lineTo(p[0],p[1]);}g.stroke();
+ g.strokeStyle='#ffc457';g.lineWidth=22;g.beginPath();if(W.town){g.lineWidth=9;for(const[x,z,x2,z2]of TOWN.around(s.x,s.z)){g.moveTo(x,z);g.lineTo(x2,z2);}}else for(let i=Math.max(0,P.idx-70);i<Math.min(W.N,P.idx+130);i+=3){const p=W.P[i];g.lineTo(p[0],p[1]);}g.stroke();
  for(const t of traffic){const r=roadAt(t.s,t.lat);g.fillStyle=t.dir>0?'#fff':'#ff6b5a';g.beginPath();g.arc(r.x,r.z,9,0,7);g.fill();}g.restore();
  g.fillStyle='#3fc6ff';g.beginPath();g.moveTo(mx+M/2,my+M*.56);g.lineTo(mx+M/2-U*1.6,my+M*.67);g.lineTo(mx+M/2+U*1.6,my+M*.67);g.fill();
  text('الخريطة',mx+M/2,my+U*2.4,U*2.6,'#fff');

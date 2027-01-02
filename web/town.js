@@ -9,7 +9,7 @@ let HM=null,base=0;
 const raw=(i,j)=>HM.a[j*HM.n+i]/10;
 // علو الأرض (نفس تقسيم مثلثات الأرضية)
 const hAt=(x,z)=>{if(!HM)return 0;const c=Math.max(0,Math.min(HM.n-1.001,(HM.half-x)/HM.step)),r=Math.max(0,Math.min(HM.n-1.001,(z+HM.half)/HM.step)),i=c|0,j=r|0,u=c-i,v=r-j,a=raw(i,j),d=raw(i+1,j+1);
- return(u>v?a+(raw(i+1,j)-a)*u+(d-raw(i+1,j))*v:a+(d-raw(i,j+1))*u+(raw(i,j+1)-a)*v)-base;};
+ const e=raw(i+1,j),g=raw(i,j+1);return(u+v<1?a+(e-a)*u+(g-a)*v:d+(g-d)*(1-u)+(e-d)*(1-v))-base;};
 const setH=k=>{const d=window['TOWNH_'+k];HM=null;base=0;if(!d)return;const s=atob(d.h),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);HM={n:d.n,half:d.half,step:d.step,a:new Int16Array(u.buffer)};const[x,z]=data.entry[0];base=hAt(x,z);};
 const mk=b=>{if(!b.n)return null;const m=b.mesh();flatNormals(m,b);return m;};
 const load=()=>{if(cdata||busy)return;busy=true;LD.load('town_constantine.js').then(()=>LD.load('town_town_h.js')).then(()=>{cdata=window.TOWNDATA;busy=false;},()=>{busy=false;});};
@@ -17,13 +17,13 @@ const load=()=>{if(cdata||busy)return;busy=true;LD.load('town_constantine.js').t
 function build(){setH(vis?vis[0]:'town');const R=data.half,tiles=new Map();
  const tile=(x,z)=>{const i=Math.floor(x/TILE),j=Math.floor(z/TILE),k=i+','+j;let c=tiles.get(k);if(!c){c={b:new Builder(),h:new Builder(),x:(i+.5)*TILE,z:(j+.5)*TILE};tiles.set(k,c);}return c;};
  for(let x=-R-TILE;x<R+TILE;x+=TILE)for(let z=-R-TILE;z<R+TILE;z+=TILE){const g=[[.44,.5,.27],[.5,.52,.3],[.54,.5,.32]][Math.abs((x/TILE*7+z/TILE*3)|0)%3];
-  const b=tile(x+1,z+1).b,S=HM?25:TILE,V=(a,c)=>[a,hAt(a,c),c];
+  const b=tile(x+1,z+1).b,S=HM?25:TILE,V=(a,c)=>[a,hAt(a,c)-(HM?.25:0),c];
   for(let a=x;a<x+TILE;a+=S)for(let c=z;c<z+TILE;c+=S)b.quad(V(a,c),V(a+S,c),V(a+S,c+S),V(a,c+S),g,3);}
  const COL=[[.17,.18,.2],[.18,.19,.21],[.2,.21,.23],[.21,.22,.24],[.23,.24,.25],[.28,.27,.26],[.3,.29,.28]];
  grid=new Map();
  for(const s of data.roads){const[x,z,x2,z2,w,t]=s,L=Math.hypot(x2-x,z2-z)||1,nx=-(z2-z)/L*w/2,nz=(x2-x)/L*w/2,ex=(x2-x)/L*w*.3,ez=(z2-z)/L*w*.3,y=(HM?.28:.09)-t*.006,b=tile((x+x2)/2,(z+z2)/2).b;
-  const ax=x-ex,az=z-ez,dx=x2+ex-ax,dz=z2+ez-az,n=HM?Math.max(1,Math.ceil(Math.hypot(dx,dz)/9)):1,at=(k,o,h)=>{const px=ax+dx*k/n+nx*o,pz=az+dz*k/n+nz*o;return[px,hAt(px,pz)+h,pz];};
-  for(let k=0;k<n;k++){b.quad(at(k,1,y),at(k+1,1,y),at(k+1,-1,y),at(k,-1,y),COL[t],1);
+  const ax=x-ex,az=z-ez,dx=x2+ex-ax,dz=z2+ez-az,n=HM?Math.max(1,Math.ceil(Math.hypot(dx,dz)/5)):1,at=(k,o,h)=>{const px=ax+dx*k/n+nx*o,pz=az+dz*k/n+nz*o;return[px,hAt(px,pz)+h,pz];};
+  for(let k=0;k<n;k++){if(HM){b.quad(at(k,1,y),at(k+1,1,y),at(k+1,0,y),at(k,0,y),COL[t],1);b.quad(at(k,0,y),at(k+1,0,y),at(k+1,-1,y),at(k,-1,y),COL[t],1);}else b.quad(at(k,1,y),at(k+1,1,y),at(k+1,-1,y),at(k,-1,y),COL[t],1);
    if(t<=3&&L>4)b.quad(at(k,.08,y+.012),at(k+1,.08,y+.012),at(k+1,-.08,y+.012),at(k,-.08,y+.012),[.93,.93,.9],9);}
   for(let i=Math.floor(Math.min(x,x2)/CELL);i<=Math.floor(Math.max(x,x2)/CELL);i++)for(let j=Math.floor(Math.min(z,z2)/CELL);j<=Math.floor(Math.max(z,z2)/CELL);j++){const k=i+','+j;(grid.get(k)||grid.set(k,[]).get(k)).push(s);}}
  const HC=[[.88,.82,.7],[.93,.9,.84],[.8,.68,.54],[.85,.76,.64],[.9,.86,.76],[.78,.74,.68]];
@@ -72,7 +72,7 @@ const sm=sim;sim=function(dt){
  if(game.on&&W.town){traffic=[];if(typeof EV!=='undefined'&&EV){EV.cpOn=false;EV.bus=false;EV.stopS=-1e5;EV.chalT=60;EV.rearT=60;EV.rear=EV.ch=EV.chase=null;EV.state='idle';EV.radar=true;}}
  sm(dt);
  if(!game.on||!W.town)return;
- const s=P.st,m=nearest(s.x,s.z);if(HM){const fx=Math.sin(s.psi)*3,fz=Math.cos(s.psi)*3;P.y=hAt(s.x,s.z)+.2;P.slope=(hAt(s.x+fx,s.z+fz)-hAt(s.x-fx,s.z-fz))/6;}
+ const s=P.st,m=nearest(s.x,s.z);if(HM){const fx=Math.sin(s.psi)*3,fz=Math.cos(s.psi)*3;P.y=hAt(s.x,s.z)+.27;P.slope=(hAt(s.x+fx,s.z+fz)-hAt(s.x-fx,s.z-fz))/6;}
  if(m&&m.o>0){const nx=(s.x-m.px)/m.d,nz=(s.z-m.pz)/m.d,vn=s.vx*nx+s.vz*nz;s.x-=nx*m.o;s.z-=nz*m.o;if(vn>0){s.vx-=nx*vn*1.1;s.vz-=nz*vn*1.1;}
   let a=m.yaw-s.psi;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>Math.PI/2)a-=Math.sign(a)*Math.PI;s.psi+=a*Math.min(1,dt*4);}
  const e=entry(),d=Math.hypot(s.x-e.x,s.z-e.z);if(d>60)away=true;else if(away&&d<14&&!vis)leave();};
@@ -84,5 +84,6 @@ addEventListener('DOMContentLoaded',()=>{const ex=EAST.extra;EAST.extra=(J,c)=>{
   b.quad(at(s,edge(s)-.3,.09),at(s,edge(s),.09),at(s+4,edge(s+4),.09),at(s+4,edge(s+4)-.3,.09),[.93,.93,.9],9);}
  if(S>=s0&&S<s1){const G=[.05,.42,.22],r=F(S,27);for(const l of[21,34]){const p=at(S,l,0);h.box(p[0],0,p[2],.5,7,.5,G,0,-r.yaw);}h.quad(at(S,21,5),at(S,34,5),at(S,34,7),at(S,21,7),G,0);}};
  const cl=VISIT.clear;VISIT.clear=(s,lat)=>cl(s,lat)||(+save.race.east===1&&lat>18&&s>exitS()-200&&s<exitS()+120);});
-window.TOWN={exitS,visit};
+const around=(x,z)=>{const out=new Set(),ci=Math.floor(x/CELL),cj=Math.floor(z/CELL);if(grid)for(let i=ci-5;i<=ci+5;i++)for(let j=cj-5;j<=cj+5;j++)for(const g of grid.get(i+','+j)||[])out.add(g);return out;};
+window.TOWN={exitS,visit,around};
 })();

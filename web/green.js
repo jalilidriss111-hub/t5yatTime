@@ -6,7 +6,7 @@ function tree(h,x,z,sz,g=0){h.box(x,g,z,.35*sz,2.2*sz,.35*sz,[.36,.24,.14],0,0);
 // b الأرض، h المجسمات، pts نقاط [x,z]
 function one(b,h,k,pts,tri,ht){const y=.012+(k===0?.012:0),Y=(x,z)=>ht?ht(x,z):y,V=(i,dy=0)=>[pts[i][0],Y(pts[i][0],pts[i][1])+dy,pts[i][1]];
  // على الأرض المائلة نقسمو المثلثات الكبيرة
- const put=(p,q,r,d)=>{const L=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);if(ht&&d<7&&Math.max(L(p,q),L(q,r),L(r,p))>28){const m=(a,c)=>[(a[0]+c[0])/2,(a[1]+c[1])/2],a=m(p,q),c=m(q,r),e=m(r,p);put(p,a,e,d+1);put(a,q,c,d+1);put(e,c,r,d+1);put(a,c,e,d+1);return;}
+ const put=(p,q,r,d)=>{const L=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);if(ht&&d<8&&Math.max(L(p,q),L(q,r),L(r,p))>14){const m=(a,c)=>[(a[0]+c[0])/2,(a[1]+c[1])/2],a=m(p,q),c=m(q,r),e=m(r,p);put(p,a,e,d+1);put(a,q,c,d+1);put(e,c,r,d+1);put(a,c,e,d+1);return;}
   b.tri([p[0],Y(p[0],p[1]),p[1]],[q[0],Y(q[0],q[1]),q[1]],[r[0],Y(r[0],r[1]),r[1]],COL[k],k===3?0:3);};
  for(let i=0;i<tri.length;i+=3)put(pts[tri[i]],pts[tri[i+1]],pts[tri[i+2]],0);
  const n=pts.length;
