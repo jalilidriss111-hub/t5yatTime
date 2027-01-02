@@ -1,6 +1,5 @@
 {
  "attribution": "© OpenStreetMap contributors (ODbL)",
- "region": "east",
  "anchors": [
   {
    "id": "setif",
@@ -30,7 +29,9 @@
     "roundabout_ways": 1,
     "named_streets": 36,
     "nearest_road_to_anchor_m": 10
-   }
+   },
+   "region": "east",
+   "route": "east"
   },
   {
    "id": "bridge",
@@ -61,7 +62,9 @@
     "roundabout_ways": 0,
     "named_streets": 9,
     "nearest_road_to_anchor_m": 2
-   }
+   },
+   "region": "east",
+   "route": "east"
   },
   {
    "id": "mosque",
@@ -94,7 +97,9 @@
     "roundabout_ways": 0,
     "named_streets": 11,
     "nearest_road_to_anchor_m": 59
-   }
+   },
+   "region": "east",
+   "route": "east"
   },
   {
    "id": "annaba",
@@ -124,7 +129,268 @@
     "roundabout_ways": 0,
     "named_streets": 1,
     "nearest_road_to_anchor_m": 24
-   }
+   },
+   "region": "east",
+   "route": "east"
+  },
+  {
+   "id": "blida",
+   "name": "ساحة أول نوفمبر - البليدة",
+   "lat": 36.47004,
+   "lon": 2.8277,
+   "source": "geodatos.net Blida",
+   "heading_deg": 250,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 257,
+    "ways_by_type": {
+     "primary": 5,
+     "tertiary": 2,
+     "secondary": 3,
+     "residential": 77,
+     "primary_link": 1
+    },
+    "roundabout_ways": 0,
+    "named_streets": 19,
+    "nearest_road_to_anchor_m": 20
+   },
+   "region": "center",
+   "route": "center"
+  },
+  {
+   "id": "chiffa",
+   "name": "مضيق الشفة - وادي القردة",
+   "lat": 36.3907,
+   "lon": 2.7643,
+   "source": "OSM RN 1 node in the Chiffa gorge",
+   "heading_deg": 325,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 33,
+    "ways_by_type": {
+     "primary": 2,
+     "unclassified": 1,
+     "motorway": 1
+    },
+    "roundabout_ways": 0,
+    "named_streets": 1,
+    "nearest_road_to_anchor_m": 19
+   },
+   "region": "center",
+   "route": "center"
+  },
+  {
+   "id": "medea",
+   "name": "وسط المدية",
+   "lat": 36.2642,
+   "lon": 2.7539,
+   "source": "approximate town centre",
+   "heading_deg": 40,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 400,
+    "ways_by_type": {
+     "primary": 9,
+     "secondary": 11,
+     "residential": 69,
+     "tertiary": 4
+    },
+    "roundabout_ways": 4,
+    "named_streets": 8,
+    "nearest_road_to_anchor_m": 20
+   },
+   "region": "center",
+   "route": "center"
+  },
+  {
+   "id": "berrouaghia",
+   "name": "وسط البرواقية",
+   "lat": 36.135,
+   "lon": 2.911,
+   "source": "approximate town centre",
+   "heading_deg": 115,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 336,
+    "ways_by_type": {
+     "primary": 1,
+     "tertiary": 4,
+     "residential": 66,
+     "unclassified": 1,
+     "secondary": 1
+    },
+    "roundabout_ways": 0,
+    "named_streets": 1,
+    "nearest_road_to_anchor_m": 6
+   },
+   "region": "center",
+   "route": "center"
+  },
+  {
+   "id": "bahbah",
+   "name": "وسط حاسي بحبح",
+   "lat": 35.0723,
+   "lon": 3.028,
+   "source": "approximate town centre",
+   "heading_deg": 130,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 315,
+    "ways_by_type": {
+     "primary": 3,
+     "residential": 78,
+     "tertiary": 3,
+     "secondary": 2
+    },
+    "roundabout_ways": 0,
+    "named_streets": 1,
+    "nearest_road_to_anchor_m": 24
+   },
+   "region": "center",
+   "route": "center"
+  },
+  {
+   "id": "djelfa",
+   "name": "وسط الجلفة",
+   "lat": 34.67279,
+   "lon": 3.263,
+   "source": "geodatos.net Djelfa",
+   "heading_deg": 355,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 248,
+    "ways_by_type": {
+     "tertiary": 3,
+     "residential": 67,
+     "unclassified": 2
+    },
+    "roundabout_ways": 0,
+    "named_streets": 4,
+    "nearest_road_to_anchor_m": 9
+   },
+   "region": "center",
+   "route": "center"
+  },
+  {
+   "id": "bouira",
+   "name": "وسط البويرة",
+   "lat": 36.375,
+   "lon": 3.9,
+   "source": "approximate town centre",
+   "heading_deg": 345,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 605,
+    "ways_by_type": {
+     "primary": 20,
+     "secondary": 2,
+     "residential": 82,
+     "primary_link": 4,
+     "secondary_link": 1
+    },
+    "roundabout_ways": 3,
+    "named_streets": 25,
+    "nearest_road_to_anchor_m": 20
+   },
+   "region": "center",
+   "route": "east"
+  },
+  {
+   "id": "bordj",
+   "name": "وسط برج بوعريريج",
+   "lat": 36.0732,
+   "lon": 4.7611,
+   "source": "approximate town centre",
+   "heading_deg": 305,
+   "game": {
+    "lateral_offset_m": 250,
+    "entrance": {
+     "type": "slip road + connector (not in OSM)",
+     "slip_width_m": 8,
+     "connector_width_m": 9,
+     "elevation_m": 0,
+     "height_limit_m": null
+    }
+   },
+   "roads": {
+    "segments": 494,
+    "ways_by_type": {
+     "secondary": 12,
+     "residential": 64,
+     "tertiary": 25,
+     "tertiary_link": 1,
+     "primary": 8,
+     "primary_link": 1
+    },
+    "roundabout_ways": 7,
+    "named_streets": 36,
+    "nearest_road_to_anchor_m": 3
+   },
+   "region": "center",
+   "route": "east"
   }
  ]
 }

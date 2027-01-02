@@ -20,11 +20,11 @@ function extra(J,c){const{s0,s1,h,b,box,at,house,tree}=c,{cone,peak}=EAST.kit(c)
  every(m('chiffa')-240,m('medea')-210,20,s=>b.quad(at(s,-34,.02),at(s+20,-34,.02),at(s+20,-27,.02),at(s,-27,.02),[.12,.38,.45],7));
  every(m('chiffa')-100,m('chiffa')+500,75,(s,i)=>{const l=i%2?-27:37,fur=[.42,.28,.16];box(h,s,l,0,.6,.5,.6,[.55,.5,.42]);box(h,s,l,.5,.22,.55,.2,fur);box(h,s,l,1.05,.18,.32,.17,fur);box(h,s,l,1.1,.08,.18,.19,[.75,.58,.45]);});
  // مئذنة المدية
- const md=m('medea')+250;if(here(md)){const w=[.92,.89,.82];box(h,md,60,0,12,8,12,w,18);cone(md,60,7,8,14,[.3,.55,.45],0,10);box(h,md,48,0,2.2,30,2.2,w,18);cone(md,48,2.6,30,37,[.3,.55,.45],0,8);}
+ const md=m('medea')+250;if(here(md)){const w=[.92,.89,.82],{box,cone}=window.CITY?(q=>({box:q.box,cone:EAST.kit(q).cone}))(CITY.ctx(c,'medea',md,60)):{box:c.box,cone:EAST.kit(c).cone};box(h,md,60,0,12,8,12,w,18);cone(md,60,7,8,14,[.3,.55,.45],0,10);box(h,md,48,0,2.2,30,2.2,w,18);cone(md,48,2.6,30,37,[.3,.55,.45],0,8);}
  // جبل الملح
- const salt=m('bahbah')+500;for(const[o,l,r,H]of[[0,140,60,44],[70,165,45,34],[-70,160,40,28]])if(here(salt+o))peak(salt+o,l,r,H,[.78,.68,.6],true);
+ const salt=m('bahbah')+1500;for(const[o,l,r,H]of[[0,140,60,44],[70,165,45,34],[-70,160,40,28]])if(here(salt+o))peak(salt+o,l,r,H,[.78,.68,.6],true);
  // سهوب الجلفة: خيمة وقطيع غنم
- every(m('bahbah')+900,m('djelfa')-150,420,(s,i)=>{const d=i%2?-1:1;cone(s,d*62,7,0,3.4,[.36,.2,.14],0,6,.4);
+ every(m('bahbah')+960,m('djelfa')-150,420,(s,i)=>{const d=i%2?-1:1;cone(s,d*62,7,0,3.4,[.36,.2,.14],0,6,.4);
   for(let k=0;k<14;k++){const u=s+14+(k*37%23),v=d*(40+(k*53%27));box(h,u,v,.35,.4,.6,.75,[.94,.92,.86]);box(h,u+.85,v,.75,.2,.4,.25,[.14,.11,.09]);for(const p of[-.5,.5])box(h,u+p,v,0,.25,.35,.08,[.14,.11,.09]);}});}
 
 window.CENTER={data:CDATA,zones,pos,tail:225,signs,extra,name:['الجزائر ← الجلفة','الجلفة ← الجزائر']};

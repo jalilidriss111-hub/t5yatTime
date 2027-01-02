@@ -27,7 +27,7 @@ function kit(c){const{b}=c;
  const cone=(s,lat,r,y0,y1,col,mat,n=7,top=0)=>{const p=c.F(s,lat),q=(i,rad,y)=>{const a=i/n*6.2832;return[p.x+Math.cos(a)*rad,y,p.z+Math.sin(a)*rad];};
   for(let i=0;i<n;i++)b.quad(q(i,r,y0),q(i+1,r,y0),q(i+1,top,y1),q(i,top,y1),col.map(v=>v*(.82+.18*Math.cos(i/n*6.2832))),mat||0);};
  // جبل غير منتظم: حلقات بنقاط مشوشة باش ما يبانش هرم
- const peak=(s,lat,r,H,col,snow)=>{const p=c.F(s,lat),n=11,hs=(i,k)=>{const v=Math.sin((i%n)*12.9898+k*78.233+s*.137+lat*.071)*43758.5453;return v-Math.floor(v);};
+ const peak=(s,lat,r,H,col,snow)=>{if(window.CITY&&!c.rigid&&!CITY.free(c,s,lat,r))return;const p=c.F(s,lat),n=11,hs=(i,k)=>{const v=Math.sin((i%n)*12.9898+k*78.233+s*.137+lat*.071)*43758.5453;return v-Math.floor(v);};
   const R=[[1.05,-1],[.8,.3],[.55,.6],[.3,.82],[.08,.97]],q=(i,k)=>{const a=i/n*6.2832,[rr,yy]=R[k],m=.7+hs(i,k)*.6;return[p.x+Math.cos(a)*r*rr*m,k?H*yy*(.75+hs(i,k+7)*.4):-1,p.z+Math.sin(a)*r*rr*m];};
   for(let k=0;k<4;k++)for(let i=0;i<n;i++){const w=snow&&k>=2,base=w?[.9,.92,.96]:col,f=.78+hs(i,k+3)*.3;b.quad(q(i,k),q(i+1,k),q(i+1,k+1),q(i,k+1),base.map(v=>Math.min(1,v*f)),w?0:3);}
   const top=[p.x,H,p.z];for(let i=0;i<n;i++)b.tri(q(i,4),q(i+1,4),top,snow?[.95,.97,1]:col,0);};
