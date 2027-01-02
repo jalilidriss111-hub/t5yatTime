@@ -33,11 +33,18 @@ jobs:
           osmium extract -b 4.8,34.0,9.0,37.5 /tmp/green.osm.pbf -o data/green/east_green.osm.pbf --overwrite
           osmium extract -b 1.0,34.0,4.8,37.5 /tmp/green.osm.pbf -o data/green/center_green.osm.pbf --overwrite
           ls -lh data/green
+          # مدينة الجزائر ووهران: بنايات + مساحات خضراء (صغار)
+          mkdir -p data/cities
+          osmium tags-filter /tmp/dz.osm.pbf w/building w/highway wr/leisure=pitch,stadium,park,garden,playground,track \
+            wr/landuse=grass,forest,cemetery,meadow,recreation_ground wr/natural=wood,water,coastline -o /tmp/city.osm.pbf
+          osmium extract -b 3.025,36.745,3.085,36.795 /tmp/city.osm.pbf -o data/cities/algiers.osm.pbf --overwrite
+          osmium extract -b -0.675,35.675,-0.605,35.725 /tmp/city.osm.pbf -o data/cities/oran.osm.pbf --overwrite
+          ls -lh data/cities
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/green
+          git add data/green data/cities
           git diff --cached --quiet && exit 0
           git commit -m "Update Algeria green areas (OpenStreetMap, ODbL)"
           git pull --rebase origin main
