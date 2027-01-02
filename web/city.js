@@ -31,7 +31,12 @@ function district(k,F){if(cw!==W){cache={};cw=W;}if(cache[k])return cache[k];
  if(best){const a=xz(M,0,46),b=xz(M,best.u,best.v);seg.push({a,b,w:9,t:3,u:best.u/2});}
  // البوابة: أبعد عقدة في اتجاه المدينة الأخرى
  let portal=null;const dir=window.CITYL&&CITYL[k];if(dir)for(const n of big){const[u,v]=n.split(',').map(Number),q=u*dir[0]+(v-250)*dir[1];if(!portal||q>portal.q){const s=seg.find(x=>x.k&&(x.k[0]===n||x.k[1]===n));portal={q,p:xz(M,u,v),u,s};}}
- return cache[k]={A,M,seg,portal,far};}
+ return cache[k]={A,M,seg,portal,far,hw};}
+// موضع السيارة داخل الحي: s على طول الأوتوروت و lat البعد عليه
+function locate(x,z){if(!on()||W.rev)return null;
+ for(const k of keys()){if(Math.abs(P.s-ALL[k]())>700)continue;const D=district(k,roadAt),M=D.M,dx=x-M.o.x,dz=z-M.o.z,det=M.tx*M.rz-M.tz*M.rx,u=(dx*M.rz-dz*M.rx)/det,v=(M.tx*dz-M.tz*dx)/det;
+  if(Math.abs(u)<470&&v>60&&v<660&&D.hw.every(q=>(q[0]-x)**2+(q[1]-z)**2>2500))return{s:D.A+u,lat:v};}
+ return null;}
 // واش البلاصة فارغة من الطرقات (باش الجبال ما تغطيهمش)
 function free(c,s,lat,r){for(const k of keys()){if(Math.abs(s-ALL[k]())>700)continue;const D=district(k,c.F),p=c.F(s,lat);
   for(const g of D.seg){const[ax,az]=g.a,dx=g.b[0]-ax,dz=g.b[1]-az,t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(p.x-ax-dx*t,p.z-az-dz*t)<r+g.w/2)return false;}}
@@ -79,6 +84,8 @@ const sm=sim;sim=function(dt){
   if(d<70&&told!==K){told=K;msgs.push({t:4,s:'🟩 البوابة الخضرا: '+label});}
   if(d<7&&P.lat>50){told=0;Object.assign(save.race,{east:route,rev:false,spot:null,trip:false,track:'mosque',free:true});persist();Promise.resolve(startRace({})).then(()=>setTimeout(()=>place(to),150));return;}}
  if(D&&P.lat>43)W.hi=Math.max(W.hi||8.8,650);
+ // وسط المدينة: ما كاش تحدي سباق ولا سيارات تطلب المرور
+ if(D&&typeof EV!=='undefined'&&EV){EV.chalT=Math.max(EV.chalT,15);EV.rearT=Math.max(EV.rearT,15);EV.rear=null;if(EV.ch&&EV.ch.mode!=='race'){EV.ch=null;$('#ask').hidden=true;}}
  sm(dt);
  // برا الأوتوروت: ما تخرجش على الطرقات
  if(D&&game.on&&P.lat>50.5){const x=P.st.x,z=P.st.z;let m=null;
@@ -90,5 +97,5 @@ const sm=sim;sim=function(dt){
 addEventListener('DOMContentLoaded',()=>{
  const ex=EAST.extra;EAST.extra=(J,c)=>{ex(J,c);draw(J,c);};
  const cl=VISIT.clear;VISIT.clear=(s,lat)=>cl(s,lat)||(on()&&lat>20&&keys().some(k=>Math.abs(s-ALL[k]())<440));});
-window.CITY={near,ctx,spots,free,district,AT:ALL};
+window.CITY={near,ctx,spots,free,district,locate,AT:ALL};
 })();

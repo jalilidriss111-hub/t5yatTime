@@ -49,11 +49,14 @@ function sim(dt){
  const boost=(inp.nitro||P.latch||(save.set.nitro==='auto'&&inp.gas&&P.nitro>.95)||P.auto>0)&&P.nitro>0&&inp.gas;
  if(boost){if(save.set.nitro==='auto')P.auto=1;P.nitro=Math.max(0,P.nitro-dt*.28);s.vx+=Math.sin(s.psi)*5*dt;s.vz+=Math.cos(s.psi)*5*dt;}else P.auto=0;P.boost=boost;
  // الموضع على الطريق
- let bi=P.idx,bd=1e9;for(let k=-6;k<=6;k++){const i=Math.max(0,Math.min(W.N-1,P.idx+k)),d=(W.P[i][0]-s.x)**2+(W.P[i][1]-s.z)**2;if(d<bd){bd=d;bi=i;}}P.idx=bi;
+ // وسط المدينة (بعيد على الأوتوروت) الموضع يتحسب من إطار الحي
+ const city=window.CITY&&CITY.locate&&CITY.locate(s.x,s.z),span=!city&&P.city?80:6;P.city=!!city;
+ let bi=P.idx,bd=1e9;for(let k=-span;k<=span;k++){const i=Math.max(0,Math.min(W.N-1,P.idx+k)),d=(W.P[i][0]-s.x)**2+(W.P[i][1]-s.z)**2;if(d<bd){bd=d;bi=i;}}P.idx=bi;
  const tx=W.T[bi][0],tz=W.T[bi][1],nx=W.Nr[bi][0],nz=W.Nr[bi][1],dx=s.x-W.P[bi][0],dz=s.z-W.P[bi][1];
  let sPos=Math.max(0,Math.min(W.len,bi*4+dx*tx+dz*tz)),lat=dx*nx+dz*nz;
+ if(city){sPos=city.s;lat=city.lat;P.idx=Math.round(sPos/4);}
  // الحواجز
- const lo=W.lo||1.35,hi=typeof inPark==='function'&&inPark(sPos)?60:W.hi||8.8;if(lat<lo||lat>hi){const side=lat>hi?1:-1,push=lat>hi?lat-hi:lo-lat;s.x-=nx*side*push;s.z-=nz*side*push;lat=side>0?hi:lo;
+ const lo=W.lo||1.35,hi=typeof inPark==='function'&&inPark(sPos)?60:W.hi||8.8;if(!city&&(lat<lo||lat>hi)){const side=lat>hi?1:-1,push=lat>hi?lat-hi:lo-lat;s.x-=nx*side*push;s.z-=nz*side*push;lat=side>0?hi:lo;
   const vn=(s.vx*nx+s.vz*nz)*side;if(vn>0){s.vx-=nx*side*vn*1.15;s.vz-=nz*side*vn*1.15;const k=vn>4?Math.max(.8,1-vn*.012):1-dt*.12;s.vx*=k;s.vz*=k;if(vn>2)s.r*=.6;if(vn>4)hit(vn);
     else if(Math.random()<.3)puff([s.x+nx*side,P.y+.5,s.z+nz*side],[-tx*3,1+Math.random()*2,-tz*3],[1,.8,.3],1,.08,.25,-.01);}
   // ساعد السيارة ترجع موازية للطريق
