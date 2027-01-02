@@ -1,6 +1,9 @@
 name: Extract Algeria elevation
 
 on:
+  push:
+    branches: [main]
+    paths: ['tools/elevation.py']
   workflow_dispatch:
     inputs:
       region:
@@ -23,14 +26,14 @@ jobs:
 
       - name: Sample elevation around the anchors
         env:
-          REGION: ${{ inputs.region }}
+          REGION: ${{ inputs.region || 'all' }}
         run: |
           python3 tools/elevation.py "$REGION"
           ls -lh data/elevation/
 
       - name: Commit and push
         env:
-          REGION: ${{ inputs.region }}
+          REGION: ${{ inputs.region || 'all' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

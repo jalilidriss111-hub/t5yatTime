@@ -27,7 +27,9 @@ def height(lat,lon):
 def main(reg):
     os.makedirs('data/elevation',exist_ok=True)
     # المدن الكاملة (5×5 كم) زيادة على أحياء المعالم
-    cities=[{'id':'constantine_city','lat':36.3600,'lon':6.6090,'route':'east','half':2500,'step':25}]
+    cities=[{'id':'constantine_city','lat':36.3600,'lon':6.6090,'route':'east','half':2500,'step':25},
+      {'id':'algiers','lat':36.770,'lon':3.055,'route':'east','half':2900,'step':25},
+      {'id':'oran','lat':35.700,'lon':-0.640,'route':'east','half':2900,'step':25}]
     for a in json.load(open('data/anchors.json'))['anchors']+cities:
         HALF_,STEP_=a.get('half',HALF),a.get('step',STEP);m=HALF_//STEP_
         if reg!='all' and a.get('route','east')!=reg:continue
