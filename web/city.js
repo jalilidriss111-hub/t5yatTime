@@ -60,6 +60,8 @@ function draw(J,c){if(!on())return;const{s0,s1,b,h,F}=c;
   houses(k,D).forEach((x,n)=>{const q=A+x.u;if(q<s0||q>=s1)return;const p=x.p,y=x.ht,col=HC[n%6],V=(i,h_)=>[p[i][0],h_,p[i][1]];
    for(let i=0;i<p.length;i++){const j=(i+1)%p.length;h.quad(V(i,0),V(j,0),V(j,y),V(i,y),col,18);}
    for(let i=0;i<x.tri.length;i+=3)h.tri(V(x.tri[i],y),V(x.tri[i+1],y),V(x.tri[i+2],y),n%3?[.68,.5,.4]:[.6,.6,.58],0);});
+  if(!D.gr)D.gr=((window.GREEN&&GREEN[k])||[]).map(([t,f,tr])=>{const p=[];let u=0;for(let i=0;i<f.length;i+=2){u+=f[i];p.push(xz(D.M,f[i],f[i+1]));}return{t,p,tr,u:u/p.length};}).filter(g=>g.p.every(q=>D.far(q)));
+  for(const g of D.gr){const q=A+g.u;if(q>=s0&&q<s1)GREENDRAW.one(b,h,g.t,g.p,g.tr);}
   for(const s of D.seg){const q=A+s.u;if(q<s0||q>=s1)continue;const[x,z]=s.a,[x2,z2]=s.b,L=Math.hypot(x2-x,z2-z)||1,nx=-(z2-z)/L*s.w/2,nz=(x2-x)/L*s.w/2,ex=(x2-x)/L*s.w*.3,ez=(z2-z)/L*s.w*.3,y=.09-s.t*.006;
    b.quad([x-ex+nx,y,z-ez+nz],[x2+ex+nx,y,z2+ez+nz],[x2+ex-nx,y,z2+ez-nz],[x-ex-nx,y,z-ez-nz],COL[s.t],1);
    if(s.t<=2&&L>4)b.quad([x+nx*.04,y+.01,z+nz*.04],[x2+nx*.04,y+.01,z2+nz*.04],[x2-nx*.04,y+.01,z2-nz*.04],[x-nx*.04,y+.01,z-nz*.04],[.93,.93,.9],9);}

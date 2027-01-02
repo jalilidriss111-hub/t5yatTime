@@ -22,6 +22,7 @@ function build(){const R=data.half,tiles=new Map();
  data.b.forEach(([y,f,tr],n)=>{const h=tile(f[0],f[1]).h,m=f.length/2,V=(i,yy)=>[f[i*2],yy,f[i*2+1]],col=HC[n%6];
   for(let i=0;i<m;i++){const j=(i+1)%m;h.quad(V(i,0),V(j,0),V(j,y),V(i,y),col,18);}
   for(let i=0;i<tr.length;i+=3)h.tri(V(tr[i],y),V(tr[i+1],y),V(tr[i+2],y),n%3?[.68,.5,.4]:[.6,.6,.58],0);});
+ for(const[k,f,tr]of(window.GREEN&&GREEN.town)||[]){const p=[];for(let i=0;i<f.length;i+=2)p.push([f[i],f[i+1]]);const c=tile(f[0],f[1]);GREENDRAW.one(c.b,c.h,k,p,tr);}
  // مسجد الأمير عبد القادر
  const M=data.mosque,H=22,wh=[.93,.9,.83],GOLD=[.72,.6,.36];{const h=tile(...M.dome).h,p=M.p;
   p.forEach((a,i)=>{const e=p[(i+1)%p.length];h.quad([a[0],0,a[1]],[e[0],0,e[1]],[e[0],H,e[1]],[a[0],H,a[1]],wh,0);});
