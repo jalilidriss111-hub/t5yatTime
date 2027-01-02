@@ -14,5 +14,5 @@
   catch(e){box.innerHTML='تعذّر التحميل<small>تأكد من الإنترنت ثم أعد المحاولة</small>';setTimeout(()=>box.hidden=true,2500);}
   starting=false;};
  // خلفية القائمة: تُبنى بعد أول لمسة
- const wake=()=>{if(game.menu3d)return;game.menu3d=true;LD.load('sounds.js').catch(()=>{});setTimeout(()=>{if(!game.on&&!starting){buildWorld(save.race.track,Q());LD.car(save.car);}},250);};
+ const wake=()=>{if(game.menu3d)return;game.menu3d=true;LD.load('engsnd.js').then(()=>LD.load('sounds.js')).catch(()=>{});setTimeout(()=>{if(!game.on&&!starting){buildWorld(save.race.track,Q());LD.car(save.car);}},250);};
  addEventListener('pointerdown',wake,{once:true});addEventListener('keydown',wake,{once:true});}
